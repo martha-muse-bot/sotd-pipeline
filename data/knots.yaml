@@ -523,6 +523,10 @@ known_knots:
         - stf.*xl
   Omega:
     fiber: Boar
+    "10029":
+      knot_size_mm: 24
+      patterns:
+        - om\wga.*10029
     "10049":
       knot_size_mm: 26
       patterns:

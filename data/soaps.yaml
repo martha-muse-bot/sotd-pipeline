@@ -897,11 +897,14 @@ Ballenclaugh:
       - ballenclaugh.*sandman
 Barbaric Enterprises:
   patterns:
-  - barbaric( enterprises)?
+  - barbari[ck]( enterprises)?
   scents:
     Mahogany Teakwood:
       patterns:
-      - barbaric.*mahogany
+      - barbari[ck].*mahog[ao]ny
+    Skald's Solace:
+      patterns:
+      - barbari[ck].*skald.*solace
 Barbasol:
   default format: Foam
   patterns:
@@ -2334,6 +2337,10 @@ Chicago Grooming Co.:
       patterns:
       - jacmel.*vet
       wsdb_slug: chicago-grooming-co-jacmel-vetiveria-soap
+    Lavender:
+      format: Cream
+      patterns:
+      - chicago.*lavender
     Montrose Beach:
       patterns:
       - mon?trose beach
@@ -4314,9 +4321,10 @@ Hearth and Altar:
       patterns:
       - hearth.*divine attraction
       - hearth.*aphrodite
-    Forged Oud:
+    Forged Oud (Hephaestus):
       patterns:
       - hearth.*forged oud
+      - hearth.*hephaestus
     High Olympus Fougère (Zeus):
       patterns:
       - high.*olympus.*foug[eè]re
@@ -4851,6 +4859,9 @@ Jordan's:
     Blueberry Muffin:
       patterns:
       - jordan.*blueberry muffin
+    Cola:
+      patterns:
+      - jordan.*cola
     Lemon:
       patterns:
       - jordan.*lemon
@@ -5069,6 +5080,13 @@ Lather Mafia:
 Laugar:
   patterns:
   - laugar
+LAXO:
+  patterns:
+  - \blaxo\b
+  scents:
+    Antique Shop:
+      patterns:
+      - laxo.*antique shop
 Le Père Lucien:
   patterns:
   - l[ea] p[èe]e lucien
@@ -5364,7 +5382,7 @@ MacDuff's Soap Company:
       wsdb_slug: macduffs-soap-company-nyc-odyssey-soap
     Old Strathcona:
       patterns:
-      - old.*strathcona
+      - old.*strath?cona
       wsdb_slug: macduffs-soap-company-old-strathcona-soap
     Prarie Blooms:
       patterns:
@@ -6602,7 +6620,7 @@ Proraso:
       patterns:
       - proraso.*blue
       - proraso.*aloe
-      - proraso.*protect
+      - proraso.*protec?t
       wsdb_slug: proraso-aloe-and-vitamin-e-soap
     Azur Lime:
       patterns:
@@ -6737,6 +6755,9 @@ RazoRock:
       patterns:
       - razo?rock.*acqua
       wsdb_slug: razorock-acqua-soap
+    Alchemy:
+      patterns:
+      - razor\w+ck.*alchemy
     American Barber:
       patterns:
       - razorock.*american barber
@@ -7093,9 +7114,15 @@ Scipio Soap:
     Boilermaker:
       patterns:
       - scipio.*boilermaker
+    Cupecoy:
+      patterns:
+      - scipio.*cupecoy
     Eucalypto:
       patterns:
       - scipio.*eucalypto
+    Fluff:
+      patterns:
+      - scipio.*fluff
     Redrum:
       patterns:
       - scipio.*redrum
@@ -7398,6 +7425,9 @@ Southern Witchcrafts:
   - sou?thern? witc?hc?rafts?
   - ^\W*sw\b
   scents:
+    Alchemist:
+      patterns:
+      - southern w.*alchemist
     Anthropophagy:
       patterns:
       - anthropophagy
@@ -8603,7 +8633,7 @@ Talent Soap Factory:
       - (talent|tsf).*100 grand
     2 Deer:
       patterns:
-      - (talent|tsf).*2 deer
+      - (talent|tsf).*(2|two) deer
     2nd Wind:
       patterns:
       - (talent|tsf).*2nd wind
@@ -9446,6 +9476,16 @@ Two Tree Soaps:
     Rustic Mint:
       patterns:
       - two ?trees?.*rustic.*mint
+TwoFace Brothers:
+  patterns:
+  - twoface brothers
+  scents:
+    Baodao Pineapple:
+      patterns:
+      - baodao pineapple
+    Italian Bitter Orange:
+      patterns:
+      - twoface.*italian bitter orange
 Uncle Jon's Soap:
   patterns:
   - uncle jon'?s?( shave)?( soap)?
@@ -9795,6 +9835,9 @@ Whole Hog Shaving Co.:
     Thorn and Hummingbird:
       patterns:
       - whole hog.*thorn.*hummingbird
+    Turkey and Gravy:
+      patterns:
+      - whole hog.*turkey.*gravy
     Unscented:
       patterns:
       - whole hog.*unscented
@@ -9903,6 +9946,9 @@ Wholly Kaw:
       patterns:
       - \bkaw\b.*merchant
       wsdb_slug: wholly-kaw-merchant-of-tobacco-soap
+    Milano:
+      patterns:
+      - \bkaw\b.*milano
     Monaco Royale:
       patterns:
       - \bkaw\b.*monaco.*royale

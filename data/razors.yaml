@@ -267,7 +267,7 @@ Benetfink & Co.:
   Straight:
     format: Straight
     patterns:
-      - benetfink
+      - benet ?fink
 Bevel:
   Essential Disposable:
     #this is a disposable razor with a preloaded bevel de blade,
@@ -1671,6 +1671,11 @@ Koraat:
     format: Straight
     patterns:
       - koraat.*(\d{1,2}/(8|16))?
+Korff & Honsberg:
+  Straight:
+    format: Straight
+    patterns:
+      - korf+.*honsberg
 Krect:
   Spiral Slant:
     patterns:
@@ -3388,6 +3393,9 @@ Yaqi:
     patterns:
       - yaqi.*matte.*black
       - yaqi.*black.*matte
+  Mellon:
+    patterns:
+      - yaqi.*mellon
   Open Comb:
     patterns:
       - yaqi.*open.*comb(.*head)?
@@ -3428,6 +3436,9 @@ Yaqi:
   Telstar:
     patterns:
       - yaqi.*telstar
+  Tile:
+    patterns:
+      - yaqi.*tile
   Top Aggressive:
     patterns:
       - yaqi.*top.*ag+res+ive

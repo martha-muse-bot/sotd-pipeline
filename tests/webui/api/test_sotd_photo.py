@@ -35,6 +35,33 @@ class TestExtractSotdHeaderLink:
         body = "[SOTD](https://example.com/album/123)\n**Brush:** Foo\n"
         assert extract_sotd_header_link(body) == "https://example.com/album/123"
 
+    def test_nested_bold_markdown_from_my_shave_den(self) -> None:
+        """My Shave Den iOS wraps the photo URL in nested/broken bold markdown."""
+        body = (
+            "**[Nov. 3, 2026](**[**https://i.imgur.com/HkIByGH.png**]"
+            "(https://i.imgur.com/HkIByGH.png)**)**\n"
+            "* **Razor:** Karve Overlander Brass\n"
+        )
+        assert extract_sotd_header_link(body) == "https://i.imgur.com/HkIByGH.png"
+
+    def test_nested_plain_markdown_link_inside_date_link(self) -> None:
+        body = (
+            "**[May. 20, 2026]([https://i.imgur.com/zm2Sh7C.png]"
+            "(https://i.imgur.com/zm2Sh7C.png))**\n"
+            "**Razor:** X\n"
+        )
+        assert extract_sotd_header_link(body) == "https://i.imgur.com/zm2Sh7C.png"
+
+    def test_angle_bracket_autolink_in_markdown_url(self) -> None:
+        body = (
+            "# [AA SOTD - 2026-08-05]"
+            "(<https://media.wetshav.ing/posts/RS/JY/RSJYZ9bNqRshsOV.jpeg>)\n"
+        )
+        assert (
+            extract_sotd_header_link(body)
+            == "https://media.wetshav.ing/posts/RS/JY/RSJYZ9bNqRshsOV.jpeg"
+        )
+
 
 class TestPreferFirstPhotoUrl:
     def test_keeps_existing_when_set(self) -> None:

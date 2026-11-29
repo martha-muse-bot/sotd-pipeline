@@ -3034,6 +3034,10 @@ other_brushes:
     default: Synthetic
     patterns:
       - \bkent\b
+  KIKC:
+    default: Badger
+    patterns:
+      - \bkikc\b
   Knothead Brushworks:
     default: Synthetic
     patterns:

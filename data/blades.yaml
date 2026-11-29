@@ -600,6 +600,7 @@ DE:
         - person+a.*(gem)?.*diamond.*glide
         - person.*pdg
         - gem.*pdg
+        - (person+a)?.*\b(gdpg|gpdg)\b
     Lab Blue:
       patterns:
         - (person+a)?.*lab[ -]?blue
