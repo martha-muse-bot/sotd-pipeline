@@ -52,7 +52,7 @@ jobs:
           # Included webui/api suites are tmp_path-based and data-independent.
           PYTHONPATH=. pytest tests/ \
             webui/api/__tests__/test_public_main.py \
-            webui/api/__tests__/test_data_dir.py \
+            webui/api/__tests__/test_webui_data_dir.py \
             webui/api/__tests__/test_monthly_user_posts_months.py \
             webui/api/__tests__/test_admin_static.py \
             webui/api/tests/test_catalog_updater.py \
