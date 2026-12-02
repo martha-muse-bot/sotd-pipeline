@@ -1033,6 +1033,8 @@ DE:
     - gillette winner[?]
     - gillette winning
     - winner
+    - winner by gillette - 1st 3 pass shave
+    - winner by gillette - 2nd 3 pass shave
     - winner by gillette - 2nd and final 2 pass shave
     Winner Platinum:
     - gillette - winner platinum
@@ -1089,8 +1091,10 @@ DE:
     - king c gillette - 1st 3 pass shave
     - king c gillette - 1st try
     - king c gillette - 2nd 2 pass shave
+    - king c gillette - 2nd 3 pass shave
     - king c gillette - 2nd shav
     - king c gillette - 3rd and final 2 pass shave
+    - king c gillette - 3rd and final 3 pass shave
     - king c gillette - 4th and final 2 pass shave
     - king c gillette - 4th and final shave
     - king c gillette / first 2 pass shave
@@ -1486,6 +1490,7 @@ DE:
     Krona-Chrome:
     - schick krona
     Stainless (DE):
+    - japanese schick
     - schick (?)
     - schick - 2002
     - schick - de stainless
@@ -1969,6 +1974,7 @@ GEM:
     - accuforge gem coated stainless steel
     - accutec - gem stainless
     - accutec gem stainless
+    - accutec pro stainless steel
     - gem - coated single edge stainless steel
     - gem - se stainless
     - gem by personna stainless steel

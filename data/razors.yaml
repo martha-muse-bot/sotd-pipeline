@@ -205,7 +205,7 @@ Aylsworth:
     patterns:
       - drakk?ant
       - aylsworth
-      - kopp?[ae]rkant
+      - kopp?[ae]rkau?nt
 B. Payne & Sons:
   Straight:
     format: Straight
@@ -1796,10 +1796,10 @@ Maggard:
   V3:
     patterns:
       - maggard
-      - Maggard.*V3
-      - Maggard.*M3
+      - m?aggard.*V3
+      - maggard.*M3
       - V3
-      - 'MR\d{1,2}'
+      - 'mr\d{1,2}'
 Maher & Grosh:
   Straight:
     format: Straight
