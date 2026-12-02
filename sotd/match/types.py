@@ -27,6 +27,7 @@ class MatchResult:
     section: Optional[str] = None  # "known_knots", "other_knots", etc.
     priority: Optional[int] = None  # 1 = highest, 2 = medium, 3 = lowest
     score: Optional[float] = None  # Calculated score for this result
+    score_bonus: float = 0.0  # Catalog-defined per-pattern bonus (known_brushes: score_bonus)
 
     # Strategy persistence fields (Phase 4.1)
     best_result: Optional[Dict[str, Any]] = None  # Best strategy result

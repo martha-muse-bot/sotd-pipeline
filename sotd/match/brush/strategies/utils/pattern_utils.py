@@ -101,7 +101,7 @@ def compile_catalog_patterns(
         }
     """
     if metadata_fields is None:
-        metadata_fields = ["fiber", "knot_size_mm", "handle_maker"]
+        metadata_fields = ["fiber", "knot_size_mm", "handle_maker", "score_bonus"]
 
     all_patterns = []
 

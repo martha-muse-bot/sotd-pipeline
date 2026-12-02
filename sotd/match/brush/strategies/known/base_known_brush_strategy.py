@@ -52,7 +52,7 @@ class BaseKnownBrushMatchingStrategy(BaseBrushMatchingStrategy, ABC):
             lambda cat: compile_catalog_patterns(
                 cat,
                 pattern_field="patterns",
-                metadata_fields=["fiber", "knot_size_mm", "handle_maker"],
+                metadata_fields=["fiber", "knot_size_mm", "handle_maker", "score_bonus"],
             ),
         )
 
@@ -70,12 +70,17 @@ class BaseKnownBrushMatchingStrategy(BaseBrushMatchingStrategy, ABC):
         for pattern_data in self.patterns:
             if self._pattern_matches(value, pattern_data):
                 result = self._create_match_result_from_pattern(value, pattern_data)
-                return self._create_match_result(
+                match_result = self._create_match_result(
                     value,
                     result,
                     pattern_data.get("pattern", "unknown"),
                     "regex",
                 )
+                # Catalog-defined per-pattern score bonus (default 0.0)
+                bonus = pattern_data.get("score_bonus")
+                if bonus:
+                    match_result.score_bonus = float(bonus)
+                return match_result
 
         # No match found
         return self._create_match_result(

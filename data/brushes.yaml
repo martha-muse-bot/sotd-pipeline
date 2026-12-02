@@ -828,6 +828,24 @@ known_brushes:
       fiber: Synthetic
       patterns:
         - power.*rangers?.*syn
+  Rad Dinosaur Creations x Chisel & Hound:
+    Dino & Hound:
+      # 1-of-1 LG 2026 "Make a Brush" prize (C&H handle blank turned/finished by RDC,
+      # RDC Manchuridon knot). Collab strings carry two different brands, so the
+      # automated split earns multiple_brands (+125) and out-scores the flat
+      # known_brush base — score_bonus puts the thumb on the scale for this entry.
+      # Bonus needs to clear the split max: 55 base + 125 multiple_brands + 50
+      # pattern_specificity + 20 high_confidence = 250.
+      score_bonus: 100
+      patterns:
+        - dino ?\& ?hound
+      knot:
+        brand: Rad Dinosaur Creations
+        model: Manchuridon
+        fiber: Badger
+        knot_size_mm: 26
+      handle:
+        brand: Chisel & Hound
   Rad Dinosaur Creations x Summer Break Soaps:
     Authenticity:
       patterns:
@@ -3386,6 +3404,10 @@ other_brushes:
     default: Badger
     patterns:
       - spot ?prints ?3d
+  St. James of London:
+    default: Badger
+    patterns:
+      - james.*london
   Stando:
     default: Badger
     patterns:

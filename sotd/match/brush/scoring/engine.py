@@ -137,7 +137,12 @@ class ScoringEngine:
         if self.debug:
             print(f"      Modifier score: {modifier_score}")
 
-        final_score = base_score + modifier_score
+        # Catalog-defined per-pattern score bonus (default 0.0)
+        bonus = float(getattr(result, "score_bonus", 0.0) or 0.0)
+        if bonus and self.debug:
+            print(f"      Catalog score_bonus: {bonus}")
+
+        final_score = base_score + modifier_score + bonus
         if self.debug:
             print(f"      Final score: {final_score}")
 
