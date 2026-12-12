@@ -2,11 +2,11 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MismatchAnalyzerDataTable from '../MismatchAnalyzerDataTable';
+import type { MismatchItem } from '../../../services/api';
 
 describe('MismatchAnalyzerDataTable - Split Brush Removal', () => {
-  const mockItems = [
+  const mockItems: MismatchItem[] = [
     {
-      id: '1',
       original: 'Declaration Grooming B2',
       matched: {
         brand: 'Declaration Grooming',
@@ -16,13 +16,13 @@ describe('MismatchAnalyzerDataTable - Split Brush Removal', () => {
         knot_type: 'badger',
         knot_size: '26mm',
       },
+      pattern: '',
+      match_type: 'regex',
       count: 5,
-      is_complete_brush: true,
-      is_regex_match: false,
-      is_intentionally_unmatched: false,
+      examples: [],
+      comment_ids: [],
     },
     {
-      id: '2',
       original: 'Alpha Amber',
       matched: {
         brand: 'Alpha',
@@ -32,41 +32,22 @@ describe('MismatchAnalyzerDataTable - Split Brush Removal', () => {
         knot_type: 'badger',
         knot_size: '24mm',
       },
+      pattern: '',
+      match_type: 'regex',
       count: 3,
-      is_complete_brush: true,
-      is_regex_match: false,
-      is_intentionally_unmatched: false,
+      examples: [],
+      comment_ids: [],
     },
   ];
-
-  const mockCorrectMatches = {
-    brush: {
-      'declaration grooming b2': {
-        original: 'Declaration Grooming B2',
-        matched: {
-          brand: 'Declaration Grooming',
-          model: 'B2',
-          handle_maker: 'Declaration Grooming',
-          knot_maker: 'Declaration Grooming',
-          knot_type: 'badger',
-          knot_size: '26mm',
-        },
-      },
-    },
-    handle: {},
-    knot: {},
-  };
 
   const defaultProps = {
     data: mockItems,
     field: 'brush',
-    correctMatches: mockCorrectMatches,
     selectedItems: new Set<string>(),
     onItemSelection: jest.fn(),
     onCommentClick: jest.fn(),
     onBrushSplitClick: jest.fn(),
     activeRowIndex: -1,
-    onRowFocus: jest.fn(),
   };
 
   describe('Data Structure Handling', () => {
@@ -176,41 +157,6 @@ describe('MismatchAnalyzerDataTable - Split Brush Removal', () => {
       // Brush split functionality is handled elsewhere in the UI
       // Verify that the component renders without errors
       expect(screen.getByText(/✏️ Declaration Grooming B2/)).toBeInTheDocument();
-    });
-  });
-
-  describe('Keyboard Navigation', () => {
-    it('should handle keyboard navigation without split_brush considerations', () => {
-      const onRowFocus = jest.fn();
-
-      render(<MismatchAnalyzerDataTable {...defaultProps} onRowFocus={onRowFocus} />);
-
-      // The component doesn't have keyboard navigation handlers
-      // Verify that the component renders without errors
-      expect(screen.getByText(/✏️ Declaration Grooming B2/)).toBeInTheDocument();
-    });
-  });
-
-  describe('Correct Matches Integration', () => {
-    it('should handle correct matches without split_brush sections', () => {
-      const correctMatchesWithoutSplitBrush = {
-        brush: mockCorrectMatches.brush,
-        handle: mockCorrectMatches.handle,
-        knot: mockCorrectMatches.knot,
-        // No split_brush section
-      };
-
-      render(
-        <MismatchAnalyzerDataTable
-          {...defaultProps}
-          correctMatches={correctMatchesWithoutSplitBrush}
-        />
-      );
-
-      // Verify that the component handles the data correctly
-      // The component renders with edit icons and formatted text
-      expect(screen.getByText(/✏️ Declaration Grooming B2/)).toBeInTheDocument();
-      expect(screen.getByText(/✏️ Alpha Amber/)).toBeInTheDocument();
     });
   });
 

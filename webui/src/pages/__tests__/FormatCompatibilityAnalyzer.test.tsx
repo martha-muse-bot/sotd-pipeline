@@ -118,7 +118,7 @@ describe('FormatCompatibilityAnalyzer', () => {
 
   test('calls API when analyze button is clicked', async () => {
     const user = userEvent.setup();
-    const mockResults = {
+    const mockResults: api.FormatCompatibilityResponse = {
       months: ['2025-05'],
       severity_filter: 'all',
       total_issues: 2,
@@ -161,7 +161,7 @@ describe('FormatCompatibilityAnalyzer', () => {
 
   test('displays results after analysis', async () => {
     const user = userEvent.setup();
-    const mockResults = {
+    const mockResults: api.FormatCompatibilityResponse = {
       months: ['2025-05'],
       severity_filter: 'all',
       total_issues: 1,
@@ -228,7 +228,7 @@ describe('FormatCompatibilityAnalyzer', () => {
 
   test('filters results by severity', async () => {
     const user = userEvent.setup();
-    const mockResults = {
+    const mockResults: api.FormatCompatibilityResponse = {
       months: ['2025-05'],
       severity_filter: 'error',
       total_issues: 1,
@@ -287,7 +287,7 @@ describe('FormatCompatibilityAnalyzer', () => {
 
     mockGetCommentDetail.mockResolvedValueOnce(mockComment);
 
-    const mockResults = {
+    const mockResults: api.FormatCompatibilityResponse = {
       months: ['2025-05'],
       severity_filter: 'all',
       total_issues: 1,

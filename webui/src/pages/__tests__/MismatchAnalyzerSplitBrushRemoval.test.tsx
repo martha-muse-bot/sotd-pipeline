@@ -18,11 +18,14 @@ jest.mock('@/services/api', () => ({
 const mockApi = api as jest.Mocked<typeof api>;
 
 describe('MismatchAnalyzer - Split Brush Removal', () => {
-  const mockMismatchAnalysisResult = {
-    total_items: 10,
+  const mockMismatchAnalysisResult: api.MismatchAnalysisResult = {
+    field: 'brush',
+    months: ['2025-01'],
+    total_matches: 10,
+    total_mismatches: 2,
+    processing_time: 0.1,
     mismatch_items: [
       {
-        id: '1',
         original: 'Declaration Grooming B2',
         matched: {
           brand: 'Declaration Grooming',
@@ -32,14 +35,14 @@ describe('MismatchAnalyzer - Split Brush Removal', () => {
           knot_type: 'badger',
           knot_size: '26mm',
         },
+        pattern: '',
+        match_type: 'regex',
         count: 5,
-        is_split_brush: false, // This should be removed from the type
-        is_complete_brush: true,
-        is_regex_match: false,
-        is_intentionally_unmatched: false,
+        examples: [],
+        comment_ids: [],
+        is_split_brush: false,
       },
       {
-        id: '2',
         original: 'Alpha Amber',
         matched: {
           brand: 'Alpha',
@@ -49,31 +52,36 @@ describe('MismatchAnalyzer - Split Brush Removal', () => {
           knot_type: 'badger',
           knot_size: '24mm',
         },
+        pattern: '',
+        match_type: 'regex',
         count: 3,
-        is_split_brush: false, // This should be removed from the type
-        is_complete_brush: true,
-        is_regex_match: false,
-        is_intentionally_unmatched: false,
+        examples: [],
+        comment_ids: [],
+        is_split_brush: false,
       },
     ],
   };
 
-  const mockCorrectMatchesResponse = {
-    brush: {
-      'declaration grooming b2': {
-        original: 'Declaration Grooming B2',
-        matched: {
-          brand: 'Declaration Grooming',
-          model: 'B2',
-          handle_maker: 'Declaration Grooming',
-          knot_maker: 'Declaration Grooming',
-          knot_type: 'badger',
-          knot_size: '26mm',
+  const mockCorrectMatchesResponse: api.CorrectMatchesResponse = {
+    field: 'brush',
+    total_entries: 1,
+    entries: {
+      brush: {
+        'declaration grooming b2': {
+          original: 'Declaration Grooming B2',
+          matched: {
+            brand: 'Declaration Grooming',
+            model: 'B2',
+            handle_maker: 'Declaration Grooming',
+            knot_maker: 'Declaration Grooming',
+            knot_type: 'badger',
+            knot_size: '26mm',
+          },
         },
       },
+      handle: {},
+      knot: {},
     },
-    handle: {},
-    knot: {},
   };
 
   beforeEach(() => {
@@ -84,9 +92,12 @@ describe('MismatchAnalyzer - Split Brush Removal', () => {
     mockApi.getCorrectMatches.mockResolvedValue(mockCorrectMatchesResponse);
     mockApi.getCommentDetail.mockResolvedValue({
       id: '1',
-      text: 'Test comment',
+      body: 'Test comment',
       author: 'testuser',
-      timestamp: '2025-01-01T00:00:00Z',
+      created_utc: '2025-01-01T00:00:00Z',
+      thread_id: 't3_test',
+      thread_title: 'Test thread',
+      url: 'https://reddit.com/test',
     });
   });
 

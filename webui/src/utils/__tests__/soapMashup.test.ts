@@ -24,12 +24,12 @@ describe('soapMashup utils', () => {
   });
 
   it('does not infer mashup from original text alone', () => {
-    expect(
-      isSoapMashupExcluded('soap', {
-        original: "Lisa's Natural Herbal Creations Mash Up",
-        matched: { brand: "Lisa's Naturals", scent: 'Mash Up' },
-      })
-    ).toBe(false);
+    // Real rows carry `original`; it must not influence the result.
+    const item = {
+      original: "Lisa's Natural Herbal Creations Mash Up",
+      matched: { brand: "Lisa's Naturals", scent: 'Mash Up' },
+    };
+    expect(isSoapMashupExcluded('soap', item)).toBe(false);
   });
 
   it('does not flag normal soaps', () => {

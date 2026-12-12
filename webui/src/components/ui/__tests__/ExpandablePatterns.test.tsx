@@ -4,17 +4,17 @@ import ExpandablePatterns from '../ExpandablePatterns';
 
 describe('ExpandablePatterns', () => {
   const mockTopPatterns = [
-    { original: 'Barrister and Mann - Seville', count: 5 },
-    { original: 'Barrister and Mann - Seville Soap', count: 3 },
-    { original: 'B&M Seville', count: 2 },
+    { original: 'Barrister and Mann - Seville', count: 5, match_type: 'exact' },
+    { original: 'Barrister and Mann - Seville Soap', count: 3, match_type: 'exact' },
+    { original: 'B&M Seville', count: 2, match_type: 'exact' },
   ];
 
   const mockAllPatterns = [
-    { original: 'Barrister and Mann - Seville', count: 5 },
-    { original: 'Barrister and Mann - Seville Soap', count: 3 },
-    { original: 'B&M Seville', count: 2 },
-    { original: 'Barrister & Mann Seville', count: 1 },
-    { original: 'B&M - Seville', count: 1 },
+    { original: 'Barrister and Mann - Seville', count: 5, match_type: 'exact' },
+    { original: 'Barrister and Mann - Seville Soap', count: 3, match_type: 'exact' },
+    { original: 'B&M Seville', count: 2, match_type: 'exact' },
+    { original: 'Barrister & Mann Seville', count: 1, match_type: 'exact' },
+    { original: 'B&M - Seville', count: 1, match_type: 'exact' },
   ];
 
   it('renders top patterns initially', () => {

@@ -26,8 +26,11 @@ describe('MismatchAnalyzerDataTable Brush Split Functionality', () => {
   const mockBrushItem: MismatchItem = {
     original: 'Declaration Grooming B2 Badger',
     matched: {},
+    pattern: '',
+    match_type: 'none',
     mismatch_type: 'no_match',
     count: 1,
+    examples: [],
     comment_ids: [],
   };
 

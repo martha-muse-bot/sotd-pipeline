@@ -6,13 +6,13 @@ import { MismatchItem } from '../../services/api';
 // Mock data for testing strategy column
 const mockMismatchItems: MismatchItem[] = [
   {
-    id: '1',
     original: 'Semogue - Barbear Classico Cerda Boar 22mm',
     normalized: 'Semogue - Barbear Classico Cerda Boar 22mm',
     matched: {
       handle_component: 'Semogue - Barbear Classico Cerda',
       knot_component: 'Boar 22mm',
     },
+    pattern: '',
     match_type: 'split_brush',
     count: 1,
     examples: ['example1'],
@@ -20,13 +20,13 @@ const mockMismatchItems: MismatchItem[] = [
     matched_by_strategy: 'automated_split',
   },
   {
-    id: '2',
     original: 'A P ShaveCo 22mm Synbad',
     normalized: 'A P ShaveCo 22mm Synbad',
     matched: {
       brand: 'A P ShaveCo',
       model: '22mm Synbad',
     },
+    pattern: '',
     match_type: 'regex',
     count: 1,
     examples: ['example2'],
@@ -34,12 +34,12 @@ const mockMismatchItems: MismatchItem[] = [
     matched_by_strategy: 'known_brush',
   },
   {
-    id: '3',
     original: 'Unknown Brush Brand',
     normalized: 'Unknown Brush Brand',
     matched: {
       brand: 'Unknown Brush Brand',
     },
+    pattern: '',
     match_type: 'brand_default',
     count: 1,
     examples: ['example3'],
@@ -50,27 +50,13 @@ const mockMismatchItems: MismatchItem[] = [
 
 describe('MismatchAnalyzerDataTable Strategy Column', () => {
   it('should display strategy column header', () => {
-    render(
-      <MismatchAnalyzerDataTable
-        data={mockMismatchItems}
-        field='brush'
-        onRowSelect={() => {}}
-        selectedRows={[]}
-      />
-    );
+    render(<MismatchAnalyzerDataTable data={mockMismatchItems} field='brush' />);
 
     expect(screen.getByText('Strategy')).toBeInTheDocument();
   });
 
   it('should display correct strategy values for each item', () => {
-    render(
-      <MismatchAnalyzerDataTable
-        data={mockMismatchItems}
-        field='brush'
-        onRowSelect={() => {}}
-        selectedRows={[]}
-      />
-    );
+    render(<MismatchAnalyzerDataTable data={mockMismatchItems} field='brush' />);
 
     // Check that all strategy values are displayed
     expect(screen.getByText('automated_split')).toBeInTheDocument();
@@ -86,28 +72,14 @@ describe('MismatchAnalyzerDataTable Strategy Column', () => {
       },
     ];
 
-    render(
-      <MismatchAnalyzerDataTable
-        data={itemsWithMissingStrategy}
-        field='brush'
-        onRowSelect={() => {}}
-        selectedRows={[]}
-      />
-    );
+    render(<MismatchAnalyzerDataTable data={itemsWithMissingStrategy} field='brush' />);
 
     // Should display 'unknown' for missing strategy
     expect(screen.getByText('unknown')).toBeInTheDocument();
   });
 
   it('should display strategy filter options', () => {
-    render(
-      <MismatchAnalyzerDataTable
-        data={mockMismatchItems}
-        field='brush'
-        onRowSelect={() => {}}
-        selectedRows={[]}
-      />
-    );
+    render(<MismatchAnalyzerDataTable data={mockMismatchItems} field='brush' />);
 
     // The filter dropdown should be present
     const strategyHeader = screen.getByText('Strategy');
@@ -116,12 +88,7 @@ describe('MismatchAnalyzerDataTable Strategy Column', () => {
 
   it('should maintain strategy column when data changes', () => {
     const { rerender } = render(
-      <MismatchAnalyzerDataTable
-        data={mockMismatchItems}
-        field='brush'
-        onRowSelect={() => {}}
-        selectedRows={[]}
-      />
+      <MismatchAnalyzerDataTable data={mockMismatchItems} field='brush' />
     );
 
     // Change data
@@ -132,14 +99,7 @@ describe('MismatchAnalyzerDataTable Strategy Column', () => {
       },
     ];
 
-    rerender(
-      <MismatchAnalyzerDataTable
-        data={newData}
-        field='brush'
-        onRowSelect={() => {}}
-        selectedRows={[]}
-      />
-    );
+    rerender(<MismatchAnalyzerDataTable data={newData} field='brush' />);
 
     // Should display new strategy value
     expect(screen.getByText('dual_component')).toBeInTheDocument();
