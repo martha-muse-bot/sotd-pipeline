@@ -3,6 +3,7 @@
 // expect(element).toHaveTextContent(/react/i)
 // learn more: https://github.com/testing-library/jest-dom
 import '@testing-library/jest-dom';
+import { TextEncoder, TextDecoder } from 'util';
 
 // Mock browser APIs that are not available in jsdom
 global.ResizeObserver = jest.fn().mockImplementation(() => ({
@@ -45,9 +46,8 @@ Object.defineProperty(window, 'getComputedStyle', {
 
 // Mock TextEncoder/TextDecoder for React Router v7
 if (typeof global.TextEncoder === 'undefined') {
-  const { TextEncoder, TextDecoder } = require('util');
-  global.TextEncoder = TextEncoder;
-  global.TextDecoder = TextDecoder;
+  // Node's util classes differ structurally from the DOM lib types; same runtime API
+  Object.assign(global, { TextEncoder, TextDecoder });
 }
 
 // This file is automatically loaded by Jest before running tests

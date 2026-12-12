@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import BrushSplitValidator from '../BrushSplitValidator';
+import * as api from '../../services/api';
 
 // Mock the API service
 jest.mock('../../services/api', () => ({
@@ -18,9 +19,9 @@ jest.mock('../../hooks/useAvailableMonths', () => ({
 }));
 
 describe('BrushSplitValidator - Should Not Split Integration', () => {
-  const mockLoadBrushSplits = require('../../services/api').loadBrushSplits as jest.Mock;
-  const mockGetCommentDetail = require('../../services/api').getCommentDetail as jest.Mock;
-  const mockSaveBrushSplits = require('../../services/api').saveBrushSplits as jest.Mock;
+  const mockLoadBrushSplits = api.loadBrushSplits as jest.Mock;
+  const mockGetCommentDetail = api.getCommentDetail as jest.Mock;
+  const mockSaveBrushSplits = api.saveBrushSplits as jest.Mock;
 
   beforeEach(() => {
     mockLoadBrushSplits.mockClear();

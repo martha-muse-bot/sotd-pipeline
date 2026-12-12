@@ -508,7 +508,6 @@ const ProductUsage: React.FC = () => {
     } catch (err: unknown) {
       console.error('Error loading comment detail:', err);
       setError('Failed to load comment details');
-    } finally {
     }
   };
 
@@ -532,7 +531,6 @@ const ProductUsage: React.FC = () => {
         } catch (err: unknown) {
           console.error('Error loading next comment:', err);
           setError('Failed to load next comment');
-        } finally {
         }
       }
     }

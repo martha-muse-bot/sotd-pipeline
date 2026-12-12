@@ -255,19 +255,6 @@ test.describe('Match Analyzer Comment Modal', () => {
       )
       .first();
 
-    const prevButton = page
-      .locator('button')
-      .filter({
-        hasText: /prev|chevron-left/i,
-      })
-      .or(
-        page
-          .locator('svg')
-          .filter({ hasText: /chevron-left/i })
-          .locator('..')
-      )
-      .first();
-
     // If navigation buttons exist, test navigation
     const navButtonCount = await nextButton.count();
     if (navButtonCount > 0) {

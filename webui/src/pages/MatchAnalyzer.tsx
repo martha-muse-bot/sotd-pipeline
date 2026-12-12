@@ -1735,9 +1735,10 @@ const MatchAnalyzer: React.FC = () => {
                     final results after all refinements have been applied.
                   </p>
                   <p className='mb-2'>
-                    <strong>What this means:</strong> Some items that appear as "mismatches" in the
-                    match phase are actually correct matches that get refined during the enrich
-                    phase. Hover over the "Matched" column to see enrich-phase adjustments.
+                    <strong>What this means:</strong> Some items that appear as
+                    &quot;mismatches&quot; in the match phase are actually correct matches that get
+                    refined during the enrich phase. Hover over the &quot;Matched&quot; column to
+                    see enrich-phase adjustments.
                   </p>
                   <p>
                     <strong>Tip:</strong> This mode helps distinguish between truly problematic
@@ -1907,7 +1908,7 @@ const MatchAnalyzer: React.FC = () => {
                         <strong>Enrich Phase:</strong> Refines matches with additional data
                       </div>
                       <div className='text-gray-600'>
-                        Some "mismatches" are actually correct enrich-phase adjustments
+                        Some &quot;mismatches&quot; are actually correct enrich-phase adjustments
                       </div>
                     </div>
                   </div>

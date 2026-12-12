@@ -423,7 +423,7 @@ export function DataTable<TData, TValue>({
         if (cellValue == null) return '';
         if (typeof cellValue === 'object') {
           // For complex objects, try to get a meaningful string representation
-          if (cellValue.hasOwnProperty('toString')) {
+          if (Object.prototype.hasOwnProperty.call(cellValue, 'toString')) {
             return cellValue.toString();
           }
           return JSON.stringify(cellValue);

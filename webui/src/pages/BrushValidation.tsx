@@ -463,7 +463,7 @@ const BrushValidation: React.FC = () => {
             <code className='bg-blue-100 px-1 rounded'>correct_matches directory</code> (with
             strategies <code className='bg-blue-100 px-1 rounded'>correct_complete_brush</code> or{' '}
             <code className='bg-blue-100 px-1 rounded'>correct_split_brush</code>) are filtered out{' '}
-            since they are already processed and don't require user review.
+            since they are already processed and don&apos;t require user review.
           </div>
         </CardContent>
       </Card>
@@ -1055,7 +1055,7 @@ const BrushValidation: React.FC = () => {
             <div className='space-y-2'>
               {changes.map((change, index) => (
                 <div key={index} className='p-3 bg-gray-50 rounded border'>
-                  <div className='font-medium'>"{change.input_text}"</div>
+                  <div className='font-medium'>&quot;{change.input_text}&quot;</div>
                   <div className='text-sm text-gray-600'>
                     → {change.result} (stored in {change.storage_file})
                   </div>

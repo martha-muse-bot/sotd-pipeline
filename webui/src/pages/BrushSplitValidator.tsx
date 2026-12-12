@@ -314,11 +314,12 @@ const BrushSplitValidator: React.FC = () => {
             • <strong>Edit fields:</strong> Click on handle or knot fields to edit them
           </li>
           <li>
-            • <strong>Mark as "Don't Split":</strong> Check the box for brushes that shouldn't be
-            split
+            • <strong>Mark as &quot;Don&apos;t Split&quot;:</strong> Check the box for brushes that
+            shouldn&apos;t be split
           </li>
           <li>
-            • <strong>Save changes:</strong> Click "Save Changes" when you're done editing
+            • <strong>Save changes:</strong> Click &quot;Save Changes&quot; when you&apos;re done
+            editing
           </li>
           <li>
             • <strong>View comments:</strong> Click on comment links to see the original context
@@ -352,7 +353,9 @@ const BrushSplitValidator: React.FC = () => {
 
       {hasUnsavedChanges && (
         <div className='mb-4 p-4 bg-yellow-100 border border-yellow-400 text-yellow-700 rounded flex items-center justify-between'>
-          <span>⚠️ You have unsaved changes. Click "Save Changes" to confirm your validation.</span>
+          <span>
+            ⚠️ You have unsaved changes. Click &quot;Save Changes&quot; to confirm your validation.
+          </span>
           <Button
             variant='default'
             size='sm'

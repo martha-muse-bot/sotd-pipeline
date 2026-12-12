@@ -308,7 +308,7 @@ export const BrushSplitModal: React.FC<BrushSplitModalProps> = ({
                 onCheckedChange={handleShouldNotSplitChange}
               />
               <label htmlFor='shouldNotSplit' className='text-sm font-medium text-gray-700'>
-                Don't Split (use original as single component)
+                Don&apos;t Split (use original as single component)
               </label>
             </div>
 
@@ -397,15 +397,21 @@ export const BrushSplitModal: React.FC<BrushSplitModalProps> = ({
                 <div className='text-sm text-blue-800'>
                   <strong>Tips:</strong>
                   <ul className='list-disc list-inside mt-2 space-y-1'>
-                    <li>Use "Don't Split" for brushes that shouldn't be separated</li>
                     <li>
-                      Use "Revert to automatic" to remove an override and restore default parsing
+                      Use &quot;Don&apos;t Split&quot; for brushes that shouldn&apos;t be separated
                     </li>
                     <li>
-                      Use "Analyze matching" to open Brush Matching Analyzer on this string (new
-                      tab)
+                      Use &quot;Revert to automatic&quot; to remove an override and restore default
+                      parsing
                     </li>
-                    <li>Look for delimiters like "w/", "with", "/", or "-"</li>
+                    <li>
+                      Use &quot;Analyze matching&quot; to open Brush Matching Analyzer on this
+                      string (new tab)
+                    </li>
+                    <li>
+                      Look for delimiters like &quot;w/&quot;, &quot;with&quot;, &quot;/&quot;, or
+                      &quot;-&quot;
+                    </li>
                     <li>Check for fiber indicators (badger, boar, synthetic)</li>
                     <li>Ensure both components are meaningful and complete</li>
                   </ul>
