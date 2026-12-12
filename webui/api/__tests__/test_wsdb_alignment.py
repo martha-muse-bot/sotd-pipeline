@@ -92,6 +92,23 @@ MOCK_PIPELINE_DATA = {
 }
 
 
+@pytest.fixture(autouse=True)
+def isolated_wsdb_state(tmp_path, monkeypatch):
+    """Isolate every test from real data and from cross-test cache state.
+
+    - SOTD_DATA_DIR -> tmp_path/data: non-match reads/writes go through
+      get_overrides_dir(), so without this they hit the real data/overrides/.
+    - The module-level WSDB cache (1h TTL) would otherwise serve whatever an
+      earlier test (or real data) loaded first.
+    """
+    import api.wsdb_alignment as wsdb_alignment
+
+    monkeypatch.setenv("SOTD_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setattr(wsdb_alignment, "_wsdb_cache", {})
+    monkeypatch.setattr(wsdb_alignment, "_wsdb_normalized_cache", [])
+    monkeypatch.setattr(wsdb_alignment, "_wsdb_cache_timestamp", 0)
+
+
 @pytest.fixture
 def mock_data_files(tmp_path):
     """Create temporary test data files."""
@@ -107,6 +124,9 @@ def mock_data_files(tmp_path):
     software_file = wsdb_dir / "software.json"
     with software_file.open("w", encoding="utf-8") as f:
         json.dump(MOCK_WSDB_DATA, f)
+
+    # Non-matches live in the overrides dir (get_overrides_dir)
+    (data_dir / "overrides").mkdir()
 
     # Write soaps.yaml
     soaps_file = data_dir / "soaps.yaml"
@@ -846,10 +866,10 @@ class TestAliasFuzzyMatch:
 def test_load_non_matches(mock_data_files):
     """Test loading non-matches from new hierarchical YAML files."""
     # Create non-matches files (wsdb dir already exists from fixture)
-    wsdb_dir = mock_data_files / "wsdb"
+    overrides_dir = mock_data_files / "overrides"
 
     # Brand non-matches
-    brands_file = wsdb_dir / "non_matches_brands.yaml"
+    brands_file = overrides_dir / "non_matches_brands.yaml"
     brands_data = {
         "Black Mountain Shaving": ["Mountain Hare Shaving"],
     }
@@ -857,7 +877,7 @@ def test_load_non_matches(mock_data_files):
         yaml.dump(brands_data, f)
 
     # Scent non-matches
-    scents_file = wsdb_dir / "non_matches_scents.yaml"
+    scents_file = overrides_dir / "non_matches_scents.yaml"
     scents_data = {
         "Barrister and Mann": {
             "Le Grand Chypre": ["Le Petit Chypre"],
@@ -881,8 +901,8 @@ def test_load_non_matches(mock_data_files):
 
 def test_add_brand_non_match(mock_data_files):
     """Test adding brand-level non-match."""
-    wsdb_dir = mock_data_files / "wsdb"
-    brands_file = wsdb_dir / "non_matches_brands.yaml"
+    overrides_dir = mock_data_files / "overrides"
+    brands_file = overrides_dir / "non_matches_brands.yaml"
 
     # Initialize empty file
     with brands_file.open("w", encoding="utf-8") as f:
@@ -909,8 +929,8 @@ def test_add_brand_non_match(mock_data_files):
 
 def test_add_scent_non_match(mock_data_files):
     """Test adding scent-level non-match."""
-    wsdb_dir = mock_data_files / "wsdb"
-    scents_file = wsdb_dir / "non_matches_scents.yaml"
+    overrides_dir = mock_data_files / "overrides"
+    scents_file = overrides_dir / "non_matches_scents.yaml"
 
     # Initialize empty file
     with scents_file.open("w", encoding="utf-8") as f:
@@ -940,10 +960,10 @@ def test_add_scent_non_match(mock_data_files):
 
 def test_non_match_filtering_brands_mode(mock_data_files):
     """Test that non-matches are filtered in brands mode."""
-    wsdb_dir = mock_data_files / "wsdb"
+    overrides_dir = mock_data_files / "overrides"
 
     # Create non-matches file (software.json already in correct location from fixture)
-    brands_file = wsdb_dir / "non_matches_brands.yaml"
+    brands_file = overrides_dir / "non_matches_brands.yaml"
     brands_data = {
         "Barrister and Mann": ["Stirling Soap Co."],
     }
@@ -970,11 +990,11 @@ def test_non_match_filtering_brands_mode(mock_data_files):
 
 def test_non_match_filtering_brand_scent_mode(mock_data_files):
     """Test that non-matches are filtered in brand+scent mode."""
-    wsdb_dir = mock_data_files / "wsdb"
+    overrides_dir = mock_data_files / "overrides"
 
     # Create scent non-matches file (software.json already in correct location from fixture)
     # Format: Brand -> Scent -> [list of non-matching scents within same brand]
-    scents_file = wsdb_dir / "non_matches_scents.yaml"
+    scents_file = overrides_dir / "non_matches_scents.yaml"
     scents_data = {
         "Barrister and Mann": {
             "Seville": ["Leviathan"],  # BaM Seville != BaM Leviathan
@@ -1083,11 +1103,11 @@ def test_batch_analyze_excludes_assigned_slugs_from_wsdb(mock_data_files):
 
 def test_bidirectional_filtering(mock_data_files):
     """Test that non-matches work in both directions."""
-    wsdb_dir = mock_data_files / "wsdb"
+    overrides_dir = mock_data_files / "overrides"
 
     # Create non-matches file (Pipeline: BaM != WSDB: Stirling)
     # (software.json already in correct location from fixture)
-    brands_file = wsdb_dir / "non_matches_brands.yaml"
+    brands_file = overrides_dir / "non_matches_brands.yaml"
     brands_data = {
         "Barrister and Mann": ["Stirling Soap Co."],
     }
@@ -1124,8 +1144,8 @@ def test_bidirectional_filtering(mock_data_files):
 
 def test_add_brand_non_match_brand_not_in_catalog(mock_data_files):
     """Test that non-matches can be saved even when brand doesn't exist in soaps.yaml (match files mode)."""
-    wsdb_dir = mock_data_files / "wsdb"
-    brands_file = wsdb_dir / "non_matches_brands.yaml"
+    overrides_dir = mock_data_files / "overrides"
+    brands_file = overrides_dir / "non_matches_brands.yaml"
 
     # Initialize empty file
     with brands_file.open("w", encoding="utf-8") as f:
@@ -1167,8 +1187,8 @@ def test_add_brand_non_match_brand_not_in_catalog(mock_data_files):
 
 def test_duplicate_non_match_prevention(mock_data_files):
     """Test that duplicate non-matches are not added."""
-    wsdb_dir = mock_data_files / "wsdb"
-    brands_file = wsdb_dir / "non_matches_brands.yaml"
+    overrides_dir = mock_data_files / "overrides"
+    brands_file = overrides_dir / "non_matches_brands.yaml"
 
     # Initialize empty file
     with brands_file.open("w", encoding="utf-8") as f:
@@ -1208,8 +1228,8 @@ def test_duplicate_non_match_prevention(mock_data_files):
         assert "Mountain Hare Shaving" in data["Black Mountain Shaving"]
 
 
-def test_add_scent_alias_success(mock_data_files):
-    """Test successfully adding a scent alias to a brand."""
+def test_add_scent_wsdb_slug_success(mock_data_files):
+    """Test assigning a WSDB slug to a pipeline scent."""
     soaps_file = mock_data_files / "soaps.yaml"
 
     with patch("api.wsdb_alignment.PROJECT_ROOT", mock_data_files.parent):
@@ -1219,7 +1239,7 @@ def test_add_scent_alias_success(mock_data_files):
             json={
                 "pipeline_brand": "Barrister and Mann",
                 "pipeline_scent": "Seville",
-                "alias": "Seville Classic",
+                "wsdb_slug": "barrister-and-mann-seville",
             },
         )
         assert response.status_code == 200
@@ -1228,42 +1248,44 @@ def test_add_scent_alias_success(mock_data_files):
         # Verify it was written to file
         with soaps_file.open("r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
-        assert "alias" in data["Barrister and Mann"]["scents"]["Seville"]
-        assert data["Barrister and Mann"]["scents"]["Seville"]["alias"] == "Seville Classic"
+        seville = data["Barrister and Mann"]["scents"]["Seville"]
+        assert seville["wsdb_slug"] == "barrister-and-mann-seville"
 
 
-def test_add_scent_alias_duplicate(mock_data_files):
-    """Test that duplicate scent aliases are replaced (not added)."""
+def test_add_scent_wsdb_slug_duplicate(mock_data_files):
+    """Re-assigning the same WSDB slug is a no-op that reports already exists."""
     soaps_file = mock_data_files / "soaps.yaml"
 
     with patch("api.wsdb_alignment.PROJECT_ROOT", mock_data_files.parent):
-        # Add alias first time
+        # Assign slug first time
         response1 = client.post(
             "/api/wsdb-alignment/add-scent-alias",
             json={
                 "pipeline_brand": "Barrister and Mann",
                 "pipeline_scent": "Seville",
-                "alias": "Seville Classic",
+                "wsdb_slug": "barrister-and-mann-seville",
             },
         )
         assert response1.status_code == 200
 
-        # Try to add same alias again (should replace, not duplicate)
+        # Same slug again: reported as already existing, not duplicated
         response2 = client.post(
             "/api/wsdb-alignment/add-scent-alias",
             json={
                 "pipeline_brand": "Barrister and Mann",
                 "pipeline_scent": "Seville",
-                "alias": "Seville Classic",
+                "wsdb_slug": "barrister-and-mann-seville",
             },
         )
         assert response2.status_code == 200
         assert "already exists" in response2.json()["message"]
 
-        # Verify only one alias entry (not an array)
+        # Verify a single slug value (not an array)
         with soaps_file.open("r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
-        assert data["Barrister and Mann"]["scents"]["Seville"]["alias"] == "Seville Classic"
+        assert data["Barrister and Mann"]["scents"]["Seville"]["wsdb_slug"] == (
+            "barrister-and-mann-seville"
+        )
 
 
 def test_unicode_normalization_brand_scent_mode(mock_data_files):
@@ -1348,7 +1370,7 @@ def test_unicode_normalization_brand_scent_mode(mock_data_files):
         # The name might be in either form, but they should match at 100%
 
 
-def test_add_scent_alias_scent_not_found(mock_data_files):
+def test_add_scent_wsdb_slug_scent_not_found(mock_data_files):
     """Test error handling when scent is not found."""
     with patch("api.wsdb_alignment.PROJECT_ROOT", mock_data_files.parent):
         response = client.post(
@@ -1356,7 +1378,7 @@ def test_add_scent_alias_scent_not_found(mock_data_files):
             json={
                 "pipeline_brand": "Barrister and Mann",
                 "pipeline_scent": "NonExistent",
-                "alias": "Some Alias",
+                "wsdb_slug": "some-slug",
             },
         )
         assert response.status_code == 404
@@ -1506,8 +1528,14 @@ class TestBatchAnalyzeMatchFiles:
         assert len(mama_results) == 0
 
     @patch("api.wsdb_alignment.PROJECT_ROOT")
-    def test_batch_analyze_match_files_filter_by_match_type(self, mock_root, mock_data_files):
-        """Test that match_type filtering works correctly."""
+    def test_batch_analyze_match_files_skips_non_canonical_match_types(
+        self, mock_root, mock_data_files
+    ):
+        """Only exact/regex (canonical catalog) matches are analyzed.
+
+        Non-canonical match types (brand, dash_split, ...) are skipped regardless of
+        match_type_filter, since WSDB slugs can only be saved on catalog entries.
+        """
         matched_dir = mock_data_files / "matched"
         matched_dir.mkdir(exist_ok=True)
 
@@ -1520,7 +1548,7 @@ class TestBatchAnalyzeMatchFiles:
                     "soap": {
                         "original": "Barrister and Mann - Seville",
                         "matched": {"brand": "Barrister and Mann", "scent": "Seville"},
-                        "match_type": "brand",
+                        "match_type": "regex",
                     },
                 },
                 {
@@ -1531,7 +1559,7 @@ class TestBatchAnalyzeMatchFiles:
                             "brand": "Declaration Grooming",
                             "scent": "Massacre of the Innocents",
                         },
-                        "match_type": "regex",
+                        "match_type": "brand",
                     },
                 },
             ],
@@ -1552,7 +1580,6 @@ class TestBatchAnalyzeMatchFiles:
         mock_root_path = mock_data_files.parent
         mock_root.__truediv__ = lambda self, other: mock_root_path / other
 
-        # Test with match_type_filter=brand (should only return brand matches)
         response = client.post(
             "/api/wsdb-alignment/batch-analyze-match-files?months=2025-05&threshold=0.5&mode=brand_scent&match_type_filter=brand"
         )
@@ -1560,12 +1587,12 @@ class TestBatchAnalyzeMatchFiles:
         assert response.status_code == 200
         data = response.json()
 
-        # Should only have 1 entry (the brand match, not the regex match)
+        # Only the regex match survives; the brand-type match is skipped
         assert data["total_entries"] == 1
         assert len(data["pipeline_results"]) == 1
         assert data["pipeline_results"][0]["source_brand"] == "Barrister and Mann"
 
-        # Test with match_type_filter=all (should return both)
+        # match_type_filter=all does not re-admit non-canonical matches
         response_all = client.post(
             "/api/wsdb-alignment/batch-analyze-match-files?months=2025-05&threshold=0.5&mode=brand_scent&match_type_filter=all"
         )
@@ -1573,9 +1600,8 @@ class TestBatchAnalyzeMatchFiles:
         assert response_all.status_code == 200
         data_all = response_all.json()
 
-        # Should have 2 entries
-        assert data_all["total_entries"] == 2
-        assert len(data_all["pipeline_results"]) == 2
+        assert data_all["total_entries"] == 1
+        assert data_all["pipeline_results"][0]["source_brand"] == "Barrister and Mann"
 
     @patch("api.wsdb_alignment.PROJECT_ROOT")
     def test_batch_analyze_match_files_invalid_month(self, mock_root, mock_data_files):
@@ -1637,7 +1663,7 @@ class TestBatchAnalyzeMatchFiles:
                     "soap": {
                         "original": "The Artisan Soap Shoppe - Crisp Vetiver",
                         "matched": {"brand": "The Artisan Soap Shoppe", "scent": "Crisp Vetiver"},
-                        "match_type": "brand",
+                        "match_type": "regex",
                     },
                 },
             ],
@@ -1722,7 +1748,7 @@ class TestBatchAnalyzeMatchFiles:
                     "soap": {
                         "original": "Barrister and Mann - Seville",
                         "matched": {"brand": "Barrister and Mann", "scent": "Seville"},
-                        "match_type": "brand",
+                        "match_type": "regex",
                     },
                 },
             ],
@@ -1778,7 +1804,7 @@ class TestBatchAnalyzeMatchFiles:
                     "soap": {
                         "original": "Barrister and Mann - Seville",
                         "matched": {"brand": "Barrister and Mann", "scent": "Seville"},
-                        "match_type": "brand",
+                        "match_type": "regex",
                     },
                 },
             ],
@@ -1793,13 +1819,14 @@ class TestBatchAnalyzeMatchFiles:
 
         # Set up WSDB data
         wsdb_dir = mock_data_files / "wsdb"
+        overrides_dir = mock_data_files / "overrides"
         wsdb_dir.mkdir(exist_ok=True)
         software_file = wsdb_dir / "software.json"
         with software_file.open("w", encoding="utf-8") as f:
             json.dump(MOCK_WSDB_DATA, f)
 
         # Create non-matches file - Barrister and Mann should NOT match Stirling Soap Co.
-        brands_file = wsdb_dir / "non_matches_brands.yaml"
+        brands_file = overrides_dir / "non_matches_brands.yaml"
         brands_data = {
             "Barrister and Mann": ["Stirling Soap Co."],
         }
@@ -1846,7 +1873,7 @@ class TestBatchAnalyzeMatchFiles:
                     "soap": {
                         "original": "Barrister and Mann - Seville",
                         "matched": {"brand": "Barrister and Mann", "scent": "Seville"},
-                        "match_type": "brand",
+                        "match_type": "regex",
                     },
                 },
             ],
@@ -1874,13 +1901,14 @@ class TestBatchAnalyzeMatchFiles:
             }
         )
         wsdb_dir = mock_data_files / "wsdb"
+        overrides_dir = mock_data_files / "overrides"
         wsdb_dir.mkdir(exist_ok=True)
         software_file = wsdb_dir / "software.json"
         with software_file.open("w", encoding="utf-8") as f:
             json.dump(wsdb_with_leviathan, f)
 
         # Create scent non-matches file - BaM Seville != BaM Leviathan
-        scents_file = wsdb_dir / "non_matches_scents.yaml"
+        scents_file = overrides_dir / "non_matches_scents.yaml"
         scents_data = {
             "Barrister and Mann": {
                 "Seville": ["Leviathan"],
