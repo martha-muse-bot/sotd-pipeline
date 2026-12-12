@@ -1,3 +1,45 @@
+[project]
+name = "sotd-pipeline"
+version = "0.0.0"
+requires-python = ">=3.14"
+dependencies = [
+    "praw>=8.0.3,<9",
+    "prawcore",            # imported directly (sotd/fetch/reddit.py)
+    "prometheus_client>=0.20",
+    "dateparser",
+    "tqdm",
+    "pyyaml",
+    "pandas",
+    "numpy",               # imported directly (aggregate, delta_calculator)
+    "psutil",
+    "tabulate",            # pandas.to_markdown backend
+    "rich",
+    "requests",            # imported directly (fetch_via_json)
+    # WebUI API backend (shares the main env, see webui/api/README.md)
+    "fastapi",
+    "uvicorn[standard]",
+    "pydantic",
+    "python-multipart",
+    "httpx",
+    "rapidfuzz>=3.0.0",
+    "prometheus-fastapi-instrumentator",
+]
+
+[dependency-groups]
+dev = [
+    "black",
+    "ruff",
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "pytest-xdist",
+    "pyright",
+    "yamllint",
+]
+
+[tool.uv]
+package = false
+
 [tool.black]
 line-length = 100
 target-version = ["py311"]
