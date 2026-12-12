@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -76,12 +76,6 @@ const BrushValidation: React.FC = () => {
   // Data state
   const [entries, setEntries] = useState<BrushValidationEntry[]>([]);
   const [statistics, setStatistics] = useState<BrushValidationStatistics | null>(null);
-  const [pagination, setPagination] = useState<{
-    page: number;
-    page_size: number;
-    total: number;
-    pages: number;
-  } | null>(null);
   const [totalCount, setTotalCount] = useState<number>(0);
 
   // UI state
@@ -211,7 +205,6 @@ const BrushValidation: React.FC = () => {
       });
 
       setEntries(data.entries);
-      setPagination(data.pagination);
 
       // Store the total count from backend for accurate pagination
       if (data.pagination && data.pagination.total) {
@@ -421,7 +414,6 @@ const BrushValidation: React.FC = () => {
   }, []);
 
   // Backend is now handling filtering, so we use entries directly
-  const displayEntries = entries;
 
   // Calculate pagination for frontend display
   const totalEntries = totalCount || entries.length; // Use backend total count if available

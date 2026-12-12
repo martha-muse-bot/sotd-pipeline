@@ -95,7 +95,6 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
   const [dataSource, setDataSource] = useState<'catalog' | 'match_files'>('catalog');
   const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
   const [deltaMonths, setDeltaMonths] = useState<string[]>([]);
-  const [matchTypeFilter, setMatchTypeFilter] = useState<string>('brand');
   // Sort mode state
   const [sortMode, setSortMode] = useState<'count' | 'alphabetical'>('alphabetical');
   // Comment modal state

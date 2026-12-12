@@ -56,7 +56,6 @@ export const WSDBAlignmentResultExpanded: React.FC<WSDBAlignmentResultExpandedPr
     direction,
     getMatchKey,
     getConfidenceColor,
-    getConfidenceLabel,
     failedItemKeys,
     bulkNoMatchResultKey,
     onNoMatchesForResult,

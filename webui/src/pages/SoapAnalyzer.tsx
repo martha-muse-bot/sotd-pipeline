@@ -11,7 +11,6 @@ import CommentModal from '../components/domain/CommentModal';
 import DeltaMonthsInfoPanel from '../components/domain/DeltaMonthsInfoPanel';
 import { CommentDisplay } from '../components/domain/CommentDisplay';
 import { getCommentDetail, CommentDetail } from '../services/api';
-import { calculateDeltaMonths, formatDeltaMonths } from '../utils/deltaMonths';
 import { getWsdbSlug, PipelineSoap } from '../utils/wsdbLookup';
 
 interface SoapDuplicateResult {
@@ -65,25 +64,6 @@ interface NeighborSimilarityApiResponse {
   months_processed: string[];
 }
 
-interface NonMatches {
-  brand_non_matches: BrandNonMatch[];
-  scent_non_matches: ScentNonMatch[];
-}
-
-interface BrandNonMatch {
-  pipeline_brand: string;
-  wsdb_brand: string;
-  added_at: string;
-}
-
-interface ScentNonMatch {
-  pipeline_brand: string;
-  pipeline_scent: string;
-  wsdb_brand: string;
-  wsdb_scent: string;
-  added_at: string;
-}
-
 interface ApiResponse {
   message: string;
   results: SoapDuplicateResult[] | SoapPatternSuggestion[];
@@ -114,12 +94,6 @@ const SoapAnalyzer: React.FC = () => {
   // Filter state
   const [filterText, setFilterText] = useState<string>('');
 
-  // Non-matches state (for consistency with WSDBAlignmentAnalyzer)
-  const [nonMatches, setNonMatches] = useState<NonMatches>({
-    brand_non_matches: [],
-    scent_non_matches: [],
-  });
-
   // Load WSDB data, pipeline soaps, and non-matches on mount
   React.useEffect(() => {
     const loadWSDBData = async () => {
@@ -148,22 +122,8 @@ const SoapAnalyzer: React.FC = () => {
       }
     };
 
-    const loadNonMatches = async () => {
-      try {
-        const response = await fetch('/api/wsdb-alignment/non-matches');
-        if (response.ok) {
-          const data = await response.json();
-          setNonMatches(data);
-        }
-      } catch (err) {
-        console.error('Failed to load non-matches:', err);
-        // Don't show error to user, non-matches are optional - filtering happens server-side
-      }
-    };
-
     loadWSDBData();
     loadPipelineSoaps();
-    loadNonMatches();
   }, []);
 
   // Lookup function to find WSDB slug by brand and scent (using shared utility with alias support)
@@ -480,17 +440,6 @@ const SoapAnalyzer: React.FC = () => {
       if (data.success === false) {
         setError(data.message || 'Failed to save non-match');
         return;
-      }
-
-      // Reload non-matches
-      try {
-        const nonMatchesResponse = await fetch('/api/wsdb-alignment/non-matches');
-        if (nonMatchesResponse.ok) {
-          const nonMatchesData = await nonMatchesResponse.json();
-          setNonMatches(nonMatchesData);
-        }
-      } catch (err) {
-        console.error('Failed to reload non-matches:', err);
       }
 
       // Re-run analysis to see updated results

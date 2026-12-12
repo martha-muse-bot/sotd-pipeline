@@ -43,8 +43,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ChevronDown } from 'lucide-react';
-import { useState, useRef, useEffect } from 'react';
-import { SecondaryButton } from '@/components/ui/reusable-buttons';
+import { useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 
 interface DataTableProps<TData, TValue> {
@@ -207,7 +206,7 @@ export function DataTable<TData, TValue>({
           // Search in matched object if it exists
           if (rowData.matched && typeof rowData.matched === 'object') {
             const matched = rowData.matched as Record<string, unknown>;
-            for (const [key, value] of Object.entries(matched)) {
+            for (const [, value] of Object.entries(matched)) {
               if (value && typeof value === 'string' && regex.test(value)) {
                 return true;
               }
@@ -215,7 +214,7 @@ export function DataTable<TData, TValue>({
           }
 
           // Fallback: search all string fields in the row data (for test data and generic use cases)
-          for (const [key, value] of Object.entries(rowData)) {
+          for (const [, value] of Object.entries(rowData)) {
             if (value && typeof value === 'string' && regex.test(value)) {
               return true;
             }
@@ -250,7 +249,7 @@ export function DataTable<TData, TValue>({
       // Search in matched object if it exists
       if (rowData.matched && typeof rowData.matched === 'object') {
         const matched = rowData.matched as Record<string, unknown>;
-        for (const [key, value] of Object.entries(matched)) {
+        for (const [, value] of Object.entries(matched)) {
           if (value && typeof value === 'string' && value.toLowerCase().includes(searchTermLower)) {
             return true;
           }
@@ -258,7 +257,7 @@ export function DataTable<TData, TValue>({
       }
 
       // Fallback: search all string fields in the row data (for test data and generic use cases)
-      for (const [key, value] of Object.entries(rowData)) {
+      for (const [, value] of Object.entries(rowData)) {
         if (value && typeof value === 'string' && value.toLowerCase().includes(searchTermLower)) {
           return true;
         }

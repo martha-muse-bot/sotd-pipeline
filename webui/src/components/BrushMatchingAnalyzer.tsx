@@ -1,11 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Label } from '@/components/ui/label';
-import { Loader2, Search, Trophy, Target, Hash, Info, Split, Component } from 'lucide-react';
+import { Search, Trophy, Target, Hash, Info, Split, Component } from 'lucide-react';
 
 export interface BrushMatchingAnalyzerProps {
   /** Prefill / analyze this string (takes precedence over ?brush=). */
@@ -100,7 +97,6 @@ function matchedFiberFromWinner(winner: BrushMatchResult): string | null {
 function ScoreBreakdownDisplay({
   baseScore,
   modifiers,
-  modifierDetails,
   total,
 }: {
   baseScore: number;

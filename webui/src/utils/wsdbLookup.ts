@@ -84,17 +84,6 @@ function normalizeForMatching(text: string): string {
 }
 
 /**
- * Normalize a string for comparison (lowercase and trim).
- *
- * @deprecated Use normalizeForMatching instead for WSDB matching
- * @param text - String to normalize
- * @returns Normalized string
- */
-function normalizeString(text: string): string {
-  return normalizeForMatching(text);
-}
-
-/**
  * Strip trailing 'soap' (case-insensitive) from text.
  *
  * This is a virtual alias helper that computes a stripped version on-the-fly.

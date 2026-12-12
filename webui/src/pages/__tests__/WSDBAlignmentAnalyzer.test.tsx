@@ -1,5 +1,4 @@
-import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import WSDBAlignmentAnalyzer from '../WSDBAlignmentAnalyzer';
 
@@ -43,29 +42,6 @@ const mockPipelineSoaps = [
     ],
   },
 ];
-
-const mockFuzzyMatchResponse = {
-  matches: [
-    {
-      brand: 'Barrister and Mann',
-      name: 'Seville',
-      confidence: 95.5,
-      brand_score: 100,
-      scent_score: 89,
-      source: 'wsdb',
-      details: {
-        slug: 'barrister-and-mann-seville',
-        scent_notes: ['citrus', 'lavender'],
-        collaborators: [],
-        tags: ['classic'],
-        category: 'Traditional',
-      },
-    },
-  ],
-  query: { brand: 'Barrister and Mann', scent: 'Seville', source_type: 'pipeline' },
-  threshold: 0.7,
-  total_matches: 1,
-};
 
 // Helper function to set up default mocks for component mount (3 fetch calls: WSDB, pipeline, non-matches)
 const setupDefaultMocks = (
@@ -913,7 +889,7 @@ describe('WSDBAlignmentAnalyzer', () => {
         { timeout: 10000 }
       );
 
-      const analyzeButton = screen.getByText('Analyze Alignment');
+      expect(screen.getByText('Analyze Alignment')).toBeInTheDocument();
 
       // Setup mocks for batch analysis with different confidence scores
       (global.fetch as jest.Mock).mockResolvedValueOnce({

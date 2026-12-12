@@ -1,4 +1,3 @@
-import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { DeltaMonthsInfoPanel } from '../DeltaMonthsInfoPanel';
 
@@ -52,7 +51,6 @@ describe('DeltaMonthsInfoPanel', () => {
     test('correctly calculates primary months by filtering out delta months', () => {
       const selectedMonths = ['2025-01', '2025-02', '2025-03', '2024-01', '2024-02', '2020-01'];
       const deltaMonths = ['2024-01', '2024-02', '2020-01'];
-      const expectedPrimary = ['2025-01', '2025-02', '2025-03'];
 
       render(<DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />);
 
@@ -181,9 +179,7 @@ describe('DeltaMonthsInfoPanel', () => {
 
   describe('Edge Cases', () => {
     test('handles empty selectedMonths gracefully', () => {
-      const { container } = render(
-        <DeltaMonthsInfoPanel selectedMonths={[]} deltaMonths={['2024-01']} />
-      );
+      render(<DeltaMonthsInfoPanel selectedMonths={[]} deltaMonths={['2024-01']} />);
       // Should still render if deltaMonths is provided
       expect(screen.getByText('📊 Delta Months Analysis')).toBeInTheDocument();
     });

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { analyzerItemKey } from '../utils/analyzerItemKey';
+import { analyzerItemKey, selectionAddsUnmatched } from '../utils/analyzerItemKey';
 import { SortingState } from '@tanstack/react-table';
 import { Button } from '@/components/ui/button';
 import { Filter, Eye, EyeOff } from 'lucide-react';
@@ -33,7 +33,6 @@ import {
   ProposedData,
   getVerifiedData,
   getProposedData,
-  getValidatedMonths,
 } from '@/services/api';
 
 import LoadingSpinner from '@/components/layout/LoadingSpinner';
@@ -49,7 +48,6 @@ import DeltaMonthsInfoPanel from '@/components/domain/DeltaMonthsInfoPanel';
 import BrushSplitModal from '@/components/forms/BrushSplitModal';
 import { BrushSplit } from '@/types/brushSplit';
 import { structureBrushDataForAPI } from '@/utils/brushDataUtils';
-import { calculateDeltaMonths, formatDeltaMonths } from '@/utils/deltaMonths';
 
 const MatchAnalyzer: React.FC = () => {
   const [selectedField, setSelectedField] = useState<string>('razor');
@@ -113,7 +111,6 @@ const MatchAnalyzer: React.FC = () => {
   const [reviewMode, setReviewMode] = useState<'live' | 'agent_review'>('live');
   const [verifiedData, setVerifiedData] = useState<VerifiedData | null>(null);
   const [proposedData, setProposedData] = useState<ProposedData | null>(null);
-  const [validatedMonths, setValidatedMonths] = useState<string[]>([]);
   const [agentLoading, setAgentLoading] = useState(false);
 
   // Brush split modal state
@@ -122,7 +119,6 @@ const MatchAnalyzer: React.FC = () => {
     MismatchAnalysisResult['mismatch_items'][0] | null
   >(null);
   const [existingBrushSplit, setExistingBrushSplit] = useState<BrushSplit | undefined>(undefined);
-  const [savingBrushSplit, setSavingBrushSplit] = useState(false);
 
   // YAML brush splits state for lookup
   const [yamlBrushSplits, setYamlBrushSplits] = useState<BrushSplit[]>([]);
@@ -310,13 +306,6 @@ const MatchAnalyzer: React.FC = () => {
   useEffect(() => {
     fetchQueueErrors();
   }, [selectedField, selectedMonths, fetchQueueErrors]);
-
-  // Load validated months on mount
-  useEffect(() => {
-    getValidatedMonths()
-      .then(data => setValidatedMonths(data.months))
-      .catch(() => {});
-  }, []);
 
   // Load agent data handler
   const loadAgentData = useCallback(async (month: string) => {
@@ -588,8 +577,6 @@ const MatchAnalyzer: React.FC = () => {
     if (!selectedBrushItem) return;
 
     try {
-      setSavingBrushSplit(true);
-
       // Call the API to save the brush split
       const response = await saveBrushSplit({
         original: split.original,
@@ -616,15 +603,11 @@ const MatchAnalyzer: React.FC = () => {
     } catch (error) {
       console.error('Failed to save brush split:', error);
       setError(handleApiError(error));
-    } finally {
-      setSavingBrushSplit(false);
     }
   };
 
   const handleBrushSplitDelete = async (original: string) => {
     try {
-      setSavingBrushSplit(true);
-
       const response = await deleteBrushSplit(original);
 
       if (response.success) {
@@ -642,8 +625,6 @@ const MatchAnalyzer: React.FC = () => {
       console.error('Failed to delete brush split:', error);
       setError(handleApiError(error));
       throw error;
-    } finally {
-      setSavingBrushSplit(false);
     }
   };
 
@@ -1592,7 +1573,6 @@ const MatchAnalyzer: React.FC = () => {
     // });
 
     // Count regex matches specifically
-    const regexMatches = returnedItems.filter(item => item.match_type === 'regex');
     const unconfirmedRegexMatches = returnedItems.filter(
       item => item.match_type === 'regex' && !isItemConfirmed(item)
     );
@@ -1696,27 +1676,12 @@ const MatchAnalyzer: React.FC = () => {
     }
   }, [visibleSelectedCount, visibleRows, visibleItemKeys, selectedItems]);
 
-  const shouldShowReasonInput = useMemo(() => {
-    if (selectedItems.size === 0) return false;
-
-    // Only show reason input if we're adding items (not removing)
-    let hasAddItems = false;
-
-    if (results?.mismatch_items) {
-      results.mismatch_items
-        .filter((item, index) => {
-          const itemKey = `${selectedField}:${index}`;
-          return selectedItems.has(itemKey);
-        })
-        .forEach(item => {
-          if (item.mismatch_type !== 'intentionally_unmatched') {
-            hasAddItems = true;
-          }
-        });
-    }
-
-    return hasAddItems;
-  }, [selectedItems, results?.mismatch_items]);
+  const shouldShowReasonInput = useMemo(
+    () =>
+      selectedItems.size > 0 &&
+      selectionAddsUnmatched(selectedField, results?.mismatch_items ?? [], selectedItems),
+    [selectedField, selectedItems, results?.mismatch_items]
+  );
 
   return (
     <div ref={containerRef} className='w-full p-4 max-w-full overflow-x-hidden'>

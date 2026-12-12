@@ -13,11 +13,8 @@ import {
 } from '@/components/ui/select';
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -50,7 +47,7 @@ import {
 } from '@/services/api';
 import { handleApiError } from '@/services/api';
 import LoadingSpinner from '@/components/layout/LoadingSpinner';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import CellTooltip from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { ChevronDown, X, ArrowUp, ArrowDown, Minus } from 'lucide-react';
@@ -445,16 +442,6 @@ const ReportPlacementOverTime: React.FC = () => {
     }
   };
 
-  const toggleItem = (item: string, checked: boolean) => {
-    if (checked) {
-      if (item && !selectedItems.includes(item)) {
-        setSelectedItems(prev => [...prev, item]);
-      }
-    } else {
-      setSelectedItems(prev => prev.filter(i => i !== item));
-    }
-  };
-
   const addItem = (item: string) => {
     if (item && !selectedItems.includes(item)) {
       setSelectedItems(prev => [...prev, item]);
@@ -464,10 +451,6 @@ const ReportPlacementOverTime: React.FC = () => {
 
   const removeItem = (item: string) => {
     setSelectedItems(prev => prev.filter(i => i !== item));
-  };
-
-  const clearAllItems = () => {
-    setSelectedItems([]);
   };
 
   // Reset chart window to full series whenever new series data loads.

@@ -3,7 +3,6 @@
  * Tests core functionality and component structure.
  */
 
-import React from 'react';
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import BrushValidation from '../BrushValidation';

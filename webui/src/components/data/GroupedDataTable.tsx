@@ -1,15 +1,11 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ColumnDef, Row, SortingState } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/data-table';
 import MashupExclusionBadge from '../ui/MashupExclusionBadge';
 import SampleUsageBadge from '../ui/SampleUsageBadge';
 import { isGroupedSoapMashupExcluded } from '../../utils/soapMashup';
-import {
-  getSoapSampleType,
-  isGroupedSoapSampleUsage,
-  mismatchItemShowsSampleUsage,
-} from '../../utils/soapSample';
-import { GroupedDataItem, AnalyzerDataItem, isGroupedDataItem } from '../../services/api';
+import { getSoapSampleType, isGroupedSoapSampleUsage } from '../../utils/soapSample';
+import { GroupedDataItem, AnalyzerDataItem } from '../../services/api';
 import ExpandablePatterns from '../ui/ExpandablePatterns';
 
 interface GroupedDataTableProps {
@@ -35,12 +31,9 @@ interface GroupedDataTableProps {
 const GroupedDataTable: React.FC<GroupedDataTableProps> = ({
   data,
   field,
-  onCommentClick,
-  commentLoading,
   selectedItems = new Set(),
   onItemSelection,
   onVisibleRowsChange,
-  onBrushSplitClick,
   activeRowIndex = -1,
   keyboardNavigationEnabled = false,
   sorting: externalSorting,

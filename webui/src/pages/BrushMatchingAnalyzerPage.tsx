@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrushMatchingAnalyzer } from '@/components/BrushMatchingAnalyzer';
 
 export function BrushMatchingAnalyzerPage() {

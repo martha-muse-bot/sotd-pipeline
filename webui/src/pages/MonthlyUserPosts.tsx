@@ -36,7 +36,6 @@ const MonthlyUserPosts: React.FC = () => {
   // Comment modal state
   const [selectedComment, setSelectedComment] = useState<CommentDetail | null>(null);
   const [commentModalOpen, setCommentModalOpen] = useState(false);
-  const [commentLoading, setCommentLoading] = useState(false);
   const [allComments, setAllComments] = useState<CommentDetail[]>([]);
   const [currentCommentIndex, setCurrentCommentIndex] = useState<number>(0);
   const [remainingCommentIds, setRemainingCommentIds] = useState<string[]>([]);
@@ -323,8 +322,6 @@ const MonthlyUserPosts: React.FC = () => {
     }
 
     try {
-      setCommentLoading(true);
-
       // Always load just the clicked comment initially for fast response
       const comment = await getCommentDetail(commentId, selectedMonths);
       setSelectedComment(comment);
@@ -344,30 +341,7 @@ const MonthlyUserPosts: React.FC = () => {
       console.error('Error loading comment detail:', err);
       setError('Failed to load comment details');
     } finally {
-      setCommentLoading(false);
     }
-  };
-
-  // Helper function to extract usage dates for a product
-  const getProductUsageDates = (commentIds: string[]): string[] => {
-    if (!aggregatedAnalysis || !commentIds || commentIds.length === 0) {
-      return [];
-    }
-
-    const usageDates: string[] = [];
-    const commentsByDate = aggregatedAnalysis.comments_by_date;
-
-    // For each comment ID, find which date it corresponds to
-    commentIds.forEach(commentId => {
-      for (const [date, dateCommentIds] of Object.entries(commentsByDate)) {
-        if (dateCommentIds.includes(commentId)) {
-          usageDates.push(date);
-          break;
-        }
-      }
-    });
-
-    return usageDates.sort(); // Sort dates chronologically
   };
 
   // Build (date, commentId) pairs from comments_by_date so date labels match the comment opened (fixes wrong-date link bug).
@@ -445,7 +419,6 @@ const MonthlyUserPosts: React.FC = () => {
 
   // Generate markdown for calendar view
   const generateCalendarMarkdown = (
-    month: string,
     monthAnalysis: UserPostingAnalysis,
     year: number,
     monthNum: number,
@@ -712,7 +685,6 @@ const MonthlyUserPosts: React.FC = () => {
         // Load next comment from remaining IDs
         const nextCommentId = remainingCommentIds[0];
         try {
-          setCommentLoading(true);
           const nextComment = await getCommentDetail(nextCommentId, selectedMonths);
           setAllComments([...allComments, nextComment]);
           setRemainingCommentIds(remainingCommentIds.slice(1));
@@ -722,7 +694,6 @@ const MonthlyUserPosts: React.FC = () => {
           console.error('Error loading next comment:', err);
           setError('Failed to load next comment');
         } finally {
-          setCommentLoading(false);
         }
       }
     }
@@ -750,7 +721,7 @@ const MonthlyUserPosts: React.FC = () => {
     setCopySuccess(prev => ({ ...prev, [key]: false }));
 
     try {
-      const markdown = generateCalendarMarkdown(month, monthAnalysis, year, monthNum, includeUrls);
+      const markdown = generateCalendarMarkdown(monthAnalysis, year, monthNum, includeUrls);
       const success = await copyToClipboard(markdown);
 
       if (success) {

@@ -1,5 +1,4 @@
-import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MonthSelector from '../MonthSelector';
 
@@ -355,7 +354,6 @@ describe('MonthSelector', () => {
 
   describe('Single Select Mode', () => {
     it('should handle single month selection in single select mode', async () => {
-      const user = userEvent.setup();
       const onMonthsChange = jest.fn();
       await act(async () => {
         render(
@@ -376,7 +374,6 @@ describe('MonthSelector', () => {
     });
 
     it('should handle month change in single select mode', async () => {
-      const user = userEvent.setup();
       const onMonthsChange = jest.fn();
       await act(async () => {
         render(

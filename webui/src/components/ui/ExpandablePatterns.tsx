@@ -18,7 +18,6 @@ const ExpandablePatterns: React.FC<ExpandablePatternsProps> = ({
   topPatterns,
   allPatterns,
   remainingCount,
-  maxInitial = 3,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 

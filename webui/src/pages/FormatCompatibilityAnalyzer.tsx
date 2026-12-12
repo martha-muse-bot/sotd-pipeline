@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Button } from '@/components/ui/button';
+import React, { useState, useCallback } from 'react';
 import MonthSelector from '@/components/forms/MonthSelector';
 import FormatCompatibilityTable from '@/components/data/FormatCompatibilityTable';
 import CommentModal from '@/components/domain/CommentModal';
@@ -9,11 +8,9 @@ import ErrorDisplay from '@/components/feedback/ErrorDisplay';
 import {
   analyzeFormatCompatibility,
   FormatCompatibilityResponse,
-  FormatCompatibilityResult,
   getCommentDetail,
   CommentDetail,
 } from '@/services/api';
-import { calculateDeltaMonths, formatDeltaMonths } from '@/utils/deltaMonths';
 import { handleApiError } from '@/services/api';
 
 const FormatCompatibilityAnalyzer: React.FC = () => {

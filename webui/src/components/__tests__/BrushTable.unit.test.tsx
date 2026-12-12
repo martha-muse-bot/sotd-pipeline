@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import BrushTable from '../data/BrushTable';
-import { BrushData } from '../../utils/brushDataTransformer';
 
 // Mock the DataTable component
 jest.mock('@/components/ui/data-table', () => ({

@@ -2,13 +2,7 @@ import React, { useMemo, useState, useCallback } from 'react';
 import { ColumnDef, Row, SortingState } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/data-table';
 import { CommentDisplay } from '../domain/CommentDisplay';
-import {
-  MismatchItem,
-  BrushMatchedData,
-  isBrushMatchedData,
-  AnalyzerDataItem,
-  isGroupedDataItem,
-} from '../../services/api';
+import { MismatchItem, AnalyzerDataItem, isGroupedDataItem } from '../../services/api';
 import EnrichPhaseModal from '../ui/EnrichPhaseModal';
 import HeaderFilter, { HeaderFilterOption } from '../ui/header-filter';
 import { hasEnrichPhaseChanges } from '../../utils/enrichPhaseUtils';
@@ -29,24 +23,6 @@ import {
   isGroupedSoapSampleUsage,
   mismatchItemShowsSampleUsage,
 } from '../../utils/soapSample';
-
-// Helper function to check if brush was split into handle/knot components
-const isBrushSplit = (matched: Record<string, unknown>): boolean => {
-  if (!matched || typeof matched !== 'object') return false;
-
-  // Check if it has handle/knot components (this is the key indicator)
-  const hasHandle = matched.handle && typeof matched.handle === 'object' && matched.handle !== null;
-  const hasKnot = matched.knot && typeof matched.knot === 'object' && matched.knot !== null;
-
-  // If it has both handle and knot components, it's a split brush
-  if (hasHandle && hasKnot) return true;
-
-  // Fallback: if top-level brand and model are missing, it's likely a split brush
-  const hasTopLevelBrand = matched.brand && matched.brand !== null && matched.brand !== undefined;
-  const hasTopLevelModel = matched.model && matched.model !== null && matched.model !== undefined;
-
-  return !hasTopLevelBrand && !hasTopLevelModel;
-};
 
 // Helper function to determine brush type
 const getBrushType = (

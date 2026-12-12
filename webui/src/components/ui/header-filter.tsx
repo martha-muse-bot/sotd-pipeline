@@ -38,7 +38,6 @@ export const HeaderFilter: React.FC<HeaderFilterProps> = ({
   onSelectionChange,
   searchPlaceholder = 'Search...',
   showCounts = true,
-  maxHeight = '300px',
   onSort,
   sortDirection = null,
   showSortIndicator = true,
@@ -83,26 +82,6 @@ export const HeaderFilter: React.FC<HeaderFilterProps> = ({
   const handleSelectVisible = () => {
     const visibleValues = new Set(filteredOptions.map(option => option.value));
     onSelectionChange(visibleValues);
-  };
-
-  // Get display text for the filter button
-  const getDisplayText = () => {
-    if (selectedValues.size === 0) {
-      return title;
-    }
-
-    if (selectedValues.size === options.length) {
-      return `${title} (All)`;
-    }
-
-    if (selectedValues.size <= 2) {
-      const selectedLabels = options
-        .filter(option => selectedValues.has(option.value))
-        .map(option => option.label);
-      return `${title}: ${selectedLabels.join(', ')}`;
-    }
-
-    return `${title} (${selectedValues.size})`;
   };
 
   const hasActiveFilter = selectedValues.size > 0 && selectedValues.size < options.length;

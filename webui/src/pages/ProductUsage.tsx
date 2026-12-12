@@ -32,7 +32,6 @@ import {
 import { Product, ProductUsageAnalysis, ProductYearlySummary } from '@/types/productUsage';
 import MonthSelector from '@/components/forms/MonthSelector';
 import { isPublicBuild } from '@/lib/buildMode';
-import axios from 'axios';
 
 const ProductUsage: React.FC = () => {
   const navigate = useNavigate();
@@ -58,7 +57,6 @@ const ProductUsage: React.FC = () => {
   // Comment modal state
   const [selectedComment, setSelectedComment] = useState<CommentDetail | null>(null);
   const [commentModalOpen, setCommentModalOpen] = useState(false);
-  const [commentLoading, setCommentLoading] = useState(false);
   const [allComments, setAllComments] = useState<CommentDetail[]>([]);
   const [currentCommentIndex, setCurrentCommentIndex] = useState<number>(0);
   const [remainingCommentIds, setRemainingCommentIds] = useState<string[]>([]);
@@ -75,8 +73,6 @@ const ProductUsage: React.FC = () => {
   useEffect(() => {
     const monthsParam = searchParams.get('months');
     const productTypeParam = searchParams.get('productType');
-    const brandParam = searchParams.get('brand');
-    const modelParam = searchParams.get('model');
 
     if (monthsParam) {
       // Parse comma-separated months
@@ -494,8 +490,6 @@ const ProductUsage: React.FC = () => {
     }
 
     try {
-      setCommentLoading(true);
-
       // Always load just the clicked comment initially for fast response
       const comment = await getCommentDetail(commentId, selectedMonths);
       setSelectedComment(comment);
@@ -515,7 +509,6 @@ const ProductUsage: React.FC = () => {
       console.error('Error loading comment detail:', err);
       setError('Failed to load comment details');
     } finally {
-      setCommentLoading(false);
     }
   };
 
@@ -531,7 +524,6 @@ const ProductUsage: React.FC = () => {
         // Load next comment from remaining IDs
         const nextCommentId = remainingCommentIds[0];
         try {
-          setCommentLoading(true);
           const nextComment = await getCommentDetail(nextCommentId, selectedMonths);
           setAllComments([...allComments, nextComment]);
           setRemainingCommentIds(remainingCommentIds.slice(1));
@@ -541,7 +533,6 @@ const ProductUsage: React.FC = () => {
           console.error('Error loading next comment:', err);
           setError('Failed to load next comment');
         } finally {
-          setCommentLoading(false);
         }
       }
     }
@@ -722,7 +713,6 @@ const ProductUsage: React.FC = () => {
 
   // Generate markdown for calendar view
   const generateCalendarMarkdown = (
-    month: string,
     monthAnalysis: ProductUsageAnalysis,
     year: number,
     monthNum: number,
@@ -902,7 +892,7 @@ const ProductUsage: React.FC = () => {
     setCopySuccess(prev => ({ ...prev, [key]: false }));
 
     try {
-      const markdown = generateCalendarMarkdown(month, monthAnalysis, year, monthNum, includeUrls);
+      const markdown = generateCalendarMarkdown(monthAnalysis, year, monthNum, includeUrls);
       const success = await copyToClipboard(markdown);
 
       if (success) {
