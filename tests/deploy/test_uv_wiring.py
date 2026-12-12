@@ -17,3 +17,20 @@ def test_dockerfile_installs_from_lock(name):
     assert "ENV PATH=/opt/venv/bin:$PATH" in text
     assert "pip install" not in text
     assert "requirements" not in text
+
+
+def _workflow() -> str:
+    return (ROOT / ".github/workflows/build.yml").read_text()
+
+
+def test_ci_triggers_on_lock_changes():
+    wf = _workflow()
+    assert "- 'pyproject.toml'" in wf and "- 'uv.lock'" in wf
+    assert "requirements" not in wf
+
+
+def test_ci_installs_from_lock():
+    wf = _workflow()
+    assert "astral-sh/setup-uv@" in wf and 'version: "0.12.1"' in wf
+    assert "uv sync --locked" in wf
+    assert "pip install" not in wf

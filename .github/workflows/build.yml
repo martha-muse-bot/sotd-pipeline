@@ -5,7 +5,8 @@ on:
     paths:
       - 'webui/**'
       - 'sotd/**'
-      - 'requirements.txt'
+      - 'pyproject.toml'
+      - 'uv.lock'
       - 'deploy/**'
       - '.dockerignore'
       - '.github/workflows/build.yml'
@@ -31,12 +32,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.1"
+          enable-cache: true
       - name: Install python deps
-        run: pip install -r requirements.txt -r requirements-dev.txt
+        run: uv sync --locked
       - name: Ruff + black check
         run: |
-          ruff check sotd webui/api
-          black --check sotd webui/api
+          uv run ruff check sotd webui/api
+          uv run black --check sotd webui/api
       - name: Python tests (scoped to CI-verifiable suites)
         run: |
           # -m "not perf": wall-clock performance-threshold tests are load-sensitive on
@@ -50,7 +55,7 @@ jobs:
           #   webui/api/__tests__/test_wsdb_alignment.py (18 tests read data/ match files)
           #   webui/api/__tests__/test_report_rankings.py::test_report_rankings_series_requires_items
           # Included webui/api suites are tmp_path-based and data-independent.
-          PYTHONPATH=. pytest tests/ \
+          PYTHONPATH=. uv run pytest tests/ \
             webui/api/__tests__/test_public_main.py \
             webui/api/__tests__/test_webui_data_dir.py \
             webui/api/__tests__/test_monthly_user_posts_months.py \

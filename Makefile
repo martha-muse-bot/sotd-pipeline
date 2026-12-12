@@ -1,4 +1,4 @@
-.PHONY: all lint format typecheck test coverage fetch extract match enrich aggregate pipeline performance-test install install-dev preprocess test-all test-python test-react test-e2e test-watch test-coverage test-parallel test-slow test-fast test-unit test-integration test-api start-servers stop-servers server-status restart-servers lint-count lint-e501 lint-f401 lint-f841 lint-auto-fix lint-format lint-systematic publish-data build-public build-images help
+.PHONY: all lint format typecheck test coverage fetch extract match enrich aggregate pipeline performance-test install install-dev preprocess test-all test-python test-react test-e2e test-watch test-coverage test-parallel test-slow test-fast test-unit test-integration test-api start-servers stop-servers server-status restart-servers lint-count lint-e501 lint-f401 lint-f841 lint-auto-fix lint-format lint-systematic publish-data build-public build-images lock upgrade-deps help
 
 # List available targets (those with ## help comments)
 help:  ## list available make targets
@@ -8,42 +8,42 @@ all: preprocess lint format typecheck test
 
 # Preprocess YAML catalogs
 preprocess:
-	python sotd/utils/yaml_preprocessor.py
+	uv run python sotd/utils/yaml_preprocessor.py
 
 # Lint with Ruff
 lint:
-	ruff check .
+	uv run ruff check .
 
 # Enhanced linting targets for systematic error fixing
 lint-count:
 	@echo "=== LINTER ERROR COUNTS ==="
-	@echo "Total errors: $$(ruff check . | wc -l)"
-	@echo "E501 (line length): $$(ruff check . --select E501 | wc -l)"
-	@echo "F401 (unused imports): $$(ruff check . --select F401 | wc -l)"
-	@echo "F841 (unused variables): $$(ruff check . --select F841 | wc -l)"
-	@echo "E401 (multiple imports): $$(ruff check . --select E401 | wc -l)"
-	@echo "I001 (import sorting): $$(ruff check . --select I001 | wc -l)"
+	@echo "Total errors: $$(uv run ruff check . | wc -l)"
+	@echo "E501 (line length): $$(uv run ruff check . --select E501 | wc -l)"
+	@echo "F401 (unused imports): $$(uv run ruff check . --select F401 | wc -l)"
+	@echo "F841 (unused variables): $$(uv run ruff check . --select F841 | wc -l)"
+	@echo "E401 (multiple imports): $$(uv run ruff check . --select E401 | wc -l)"
+	@echo "I001 (import sorting): $$(uv run ruff check . --select I001 | wc -l)"
 
 lint-e501:
 	@echo "=== E501 LINE LENGTH ERRORS ==="
-	ruff check . --select E501
+	uv run ruff check . --select E501
 
 lint-f401:
 	@echo "=== F401 UNUSED IMPORT ERRORS ==="
-	ruff check . --select F401
+	uv run ruff check . --select F401
 
 lint-f841:
 	@echo "=== F841 UNUSED VARIABLE ERRORS ==="
-	ruff check . --select F841
+	uv run ruff check . --select F841
 
 lint-auto-fix:
 	@echo "=== AUTO-FIXING FIXABLE ERRORS ==="
-	ruff check . --fix
+	uv run ruff check . --fix
 
 lint-format:
 	@echo "=== FORMATTING FILES (fixes most E501 errors) ==="
-	ruff format .
-	black .
+	uv run ruff format .
+	uv run black .
 
 # Systematic linter error fixing workflow
 lint-systematic:
@@ -66,13 +66,13 @@ lint-systematic:
 
 # Format code: Black first, then Ruff's auto-formatter (optional)
 format: ruff-format
-	black .
+	uv run black .
 
 ruff-format:
-	ruff format .
+	uv run ruff format .
 
 typecheck:
-	pyright
+	uv run pyright
 
 # =============================================================================
 # SERVER MANAGEMENT
@@ -118,7 +118,7 @@ test-all: test-python test-react test-e2e
 
 # Python pipeline tests (default test target)
 test-python:
-	PYTHONPATH=. pytest tests/
+	PYTHONPATH=. uv run pytest tests/
 
 # React/TypeScript unit tests (with server management)
 test-react: restart-servers
@@ -207,38 +207,38 @@ test-e2e-watch: start-servers
 
 # Fast Python tests (parallel, quiet)
 test-fast:
-	PYTHONPATH=. pytest tests/ -n 4 -q
+	PYTHONPATH=. uv run pytest tests/ -n 4 -q
 
 # Parallel Python tests (auto-detect cores)
 test-parallel:
-	PYTHONPATH=. pytest tests/ -n auto -q
+	PYTHONPATH=. uv run pytest tests/ -n auto -q
 
 # Slow Python tests (with timing info)
 test-slow:
-	PYTHONPATH=. pytest tests/ --durations=10 -v
+	PYTHONPATH=. uv run pytest tests/ --durations=10 -v
 
 # Python tests with coverage
 test-coverage:
-	pytest --cov=sotd --cov-report=term-missing tests/
+	uv run pytest --cov=sotd --cov-report=term-missing tests/
 
 # Python tests with HTML coverage report
 test-coverage-html:
-	pytest --cov=sotd --cov-report=html tests/
+	uv run pytest --cov=sotd --cov-report=html tests/
 	@echo "Coverage report available at htmlcov/index.html"
 
 # Python integration tests (requires API server)
 test-integration:
-	PYTHONPATH=. pytest tests/ -m integration
+	PYTHONPATH=. uv run pytest tests/ -m integration
 
 # Python integration directory tests (no API server required)
 test-integration-dir:
-	PYTHONPATH=. pytest tests/integration/
+	PYTHONPATH=. uv run pytest tests/integration/
 
 # Production catalog integration tests (uses production YAML catalogs)
 # These tests validate catalog integrity and should be run separately
 # Uses pytest marker to select only production tests
 test-production:
-	PYTHONPATH=. pytest tests/integration/ -m production -v
+	PYTHONPATH=. uv run pytest tests/integration/ -m production -v
 
 # =============================================================================
 # REACT TEST VARIATIONS (WITH SERVER MANAGEMENT)
@@ -313,42 +313,49 @@ test-e2e-ui: start-servers
 
 # Individual phase targets (with --force flag as per development rules)
 fetch:
-	python sotd/fetch/run.py --month 2025-05 --force
+	uv run python sotd/fetch/run.py --month 2025-05 --force
 
 extract:
-	python sotd/extract/run.py --month 2025-05 --force
+	uv run python sotd/extract/run.py --month 2025-05 --force
 
 match:
-	python sotd/match/run.py --month 2025-05 --force
+	uv run python sotd/match/run.py --month 2025-05 --force
 
 enrich:
-	python sotd/enrich/run.py --month 2025-05 --force
+	uv run python sotd/enrich/run.py --month 2025-05 --force
 
 aggregate:
-	python sotd/aggregate/run.py --month 2025-05 --force
+	uv run python sotd/aggregate/run.py --month 2025-05 --force
 
 # Pipeline targets (using unified run.py orchestration)
 pipeline:
-	python run.py --month 2025-05 --force
+	uv run python run.py --month 2025-05 --force
 
 pipeline-debug:
-	python run.py --month 2025-05 --force --debug
+	uv run python run.py --month 2025-05 --force --debug
 
 # Performance testing
 performance-test:
-	python run.py aggregate --month 2025-01 --force --debug
-	python run.py aggregate --month 2025-02 --force --debug
+	uv run python run.py aggregate --month 2025-01 --force --debug
+	uv run python run.py aggregate --month 2025-02 --force --debug
 
 # =============================================================================
 # INSTALLATION TARGETS
 # =============================================================================
 
-# Install dependencies
+# Install dependencies from uv.lock (install = runtime only, removes dev tools from .venv)
 install:
-	pip install -r requirements.txt
+	uv sync --no-dev
 
 install-dev:
-	pip install -r requirements-dev.txt
+	uv sync
+
+lock:  ## re-lock after editing deps in pyproject.toml
+	uv lock
+
+upgrade-deps:  ## upgrade all locked deps to latest allowed, then sync .venv
+	uv lock --upgrade
+	uv sync
 
 # Install webui dependencies
 install-webui:
