@@ -10,9 +10,6 @@ mismatch analysis then ran with no patterns at all) even with
 convention shared by the rest of the #23 series).
 """
 
-import os
-from pathlib import Path
-
 import pytest
 
 from sotd.match.tools.analyzers.mismatch_analyzer import MismatchAnalyzer
@@ -78,9 +75,7 @@ def foreign_cwd(tmp_path, monkeypatch):
 
 
 class TestMismatchAnalyzerDefaultPaths:
-    def test_loads_from_sotd_data_dir_foreign_cwd(
-        self, fixture_data_dir, foreign_cwd, monkeypatch
-    ):
+    def test_loads_from_sotd_data_dir_foreign_cwd(self, fixture_data_dir, foreign_cwd, monkeypatch):
         """Catalog patterns load from SOTD_DATA_DIR, not the CWD."""
         monkeypatch.setenv("SOTD_DATA_DIR", str(fixture_data_dir))
         analyzer = MismatchAnalyzer()
@@ -90,9 +85,7 @@ class TestMismatchAnalyzerDefaultPaths:
         assert patterns[0]["brand"] == "ReproBrand"
         assert patterns[0]["model"] == "ReproModel"
 
-    def test_loads_all_fields_from_sotd_data_dir(
-        self, fixture_data_dir, foreign_cwd, monkeypatch
-    ):
+    def test_loads_all_fields_from_sotd_data_dir(self, fixture_data_dir, foreign_cwd, monkeypatch):
         """Every field resolves its catalog from the run data dir."""
         monkeypatch.setenv("SOTD_DATA_DIR", str(fixture_data_dir))
         analyzer = MismatchAnalyzer()
@@ -114,9 +107,7 @@ class TestMismatchAnalyzerDefaultPaths:
         assert len(patterns) > 100
         assert any(p.get("brand") == "Merkur" for p in patterns)
 
-    def test_missing_catalog_returns_empty(
-        self, tmp_path, foreign_cwd, monkeypatch
-    ):
+    def test_missing_catalog_returns_empty(self, tmp_path, foreign_cwd, monkeypatch):
         """A data dir with no catalog file still loads [] (no raise)."""
         empty_dir = tmp_path / "empty_data"
         empty_dir.mkdir()

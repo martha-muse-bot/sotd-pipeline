@@ -86,9 +86,7 @@ def _assert_matches(razor, blade, soap):
 
 
 class TestMatcherDefaultCatalogPaths:
-    def test_sotd_data_dir_from_foreign_cwd(
-        self, foreign_cwd, fixture_data_dir, monkeypatch
-    ):
+    def test_sotd_data_dir_from_foreign_cwd(self, foreign_cwd, fixture_data_dir, monkeypatch):
         """SOTD_DATA_DIR is honoured from a foreign CWD; all three paths
         resolve into it and the matchers match."""
         monkeypatch.setenv("SOTD_DATA_DIR", str(fixture_data_dir))
@@ -102,9 +100,7 @@ class TestMatcherDefaultCatalogPaths:
         assert soap.catalog_path == fixture_data_dir / "soaps.yaml"
         _assert_matches(razor, blade, soap)
 
-    def test_no_env_var_from_foreign_cwd_anchors_at_repo_root(
-        self, foreign_cwd
-    ):
+    def test_no_env_var_from_foreign_cwd_anchors_at_repo_root(self, foreign_cwd):
         """With no env var, a foreign CWD still resolves to the repo-root
         data dir."""
         razor = RazorMatcher()
@@ -116,9 +112,7 @@ class TestMatcherDefaultCatalogPaths:
         assert soap.catalog_path == REAL_DATA / "soaps.yaml"
         _assert_matches(razor, blade, soap)
 
-    def test_explicit_path_wins(
-        self, foreign_cwd, fixture_data_dir, monkeypatch
-    ):
+    def test_explicit_path_wins(self, foreign_cwd, fixture_data_dir, monkeypatch):
         """An explicit catalog_path still wins over SOTD_DATA_DIR."""
         monkeypatch.setenv("SOTD_DATA_DIR", str(fixture_data_dir / "other"))
 
