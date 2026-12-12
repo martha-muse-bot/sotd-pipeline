@@ -6,12 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Essential Commands
 - `make all` - Complete development workflow (preprocess + lint + format + typecheck + test)
-- `make test` - Run Python tests with pytest (`PYTHONPATH=. pytest tests/`)
+- `make test` - Run Python tests with pytest (`PYTHONPATH=. uv run pytest tests/`)
 - `make lint` - Lint code with Ruff
 - `make typecheck` - Type check with Pyright
 - `make test-coverage` - Run tests with coverage reporting
 
-**Note**: Makefile targets call bare `python`/`pytest`, so activate the venv first (`source .venv/bin/activate`).
+**Note**: Makefile targets run through `uv run`, so no venv activation is needed. `uv sync` installs/refreshes `.venv` from `uv.lock` (`.venv/bin/python …` invocations keep working).
 
 ### WebUI Commands
 The React/TypeScript WebUI is optional; see `webui/README.md`. Test targets wrap `webui/scripts/manage-servers.sh` (servers start/stop automatically):
@@ -183,11 +183,12 @@ Data persists at each stage, enabling individual phase re-runs and debugging.
 - **Structure**: Tests mirror source structure (`tests/{module}/test_*.py`)
 - **Integration**: `tests/integration/` (e.g. `test_real_catalog_integration.py`, `test_correct_matches_integration.py`); production-catalog tests run via `make test-production`
 - **Skipped tests**: Documented with reasons and action items in `docs/skipped_tests.md`
-- **Run single test**: `PYTHONPATH=. pytest tests/path/to/test_file.py::test_function`
+- **Run single test**: `PYTHONPATH=. uv run pytest tests/path/to/test_file.py::test_function`
 
 ## Configuration
 
 - **Python 3.14** (enforced by pyrightconfig.json)
+- **Dependencies**: `pyproject.toml` + `uv.lock` (uv 0.12.1). After editing deps run `make lock`; `make upgrade-deps` to upgrade. Never `pip install` into `.venv` (the next `uv sync` removes it). CI and all images install with `uv sync --locked`.
 - **Black formatting** with 100-char line length
 - **Ruff linting** (E, F, I rules)
 - **Reddit API**: Requires `praw.ini` in the project root (gitignored); only needed for `fetch`

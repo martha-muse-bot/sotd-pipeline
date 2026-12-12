@@ -394,5 +394,4 @@ lsof -i :8000  # Backend
 
 **Backend errors:**
 - Check `webui/logs/api_errors.log` for error details
-- Verify Python virtual environment is activated
-- Ensure all Python dependencies are installed: `pip install -r requirements-dev.txt` 
+- Ensure all Python dependencies are installed: `uv sync` (from the project root)

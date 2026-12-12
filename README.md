@@ -77,16 +77,13 @@ These are the most commonly edited “control” files (all under `data/`):
 
 ### Setup
 
-1. **Create and activate virtual environment:**
-```bash
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-```
+1. **Install [uv](https://docs.astral.sh/uv/getting-started/installation/)** (0.12.1 or later).
 
-2. **Install Python dependencies:**
+2. **Install Python dependencies** (creates `.venv` from `uv.lock`, including dev tools):
 ```bash
-pip install -r requirements-dev.txt
+uv sync
 ```
+Run commands with `uv run …` (e.g. `uv run python run.py --month 2025-05 --force`); the Makefile does this for you.
 
 3. **Install WebUI dependencies (optional):**
 ```bash
@@ -281,10 +278,10 @@ This significantly improves debugging efficiency when working with regex pattern
 
 ## 🔧 Configuration
 
-- **Python**: 3.11 (required, enforced by pyrightconfig.json)
-- **Environment**: Virtual environment with `.venv`
+- **Python**: 3.14 (required, enforced by pyrightconfig.json)
+- **Environment**: `.venv`, managed by uv
 - **Dependencies**: 
-  - Python: See `requirements.txt` (runtime) and `requirements-dev.txt` (development)
+  - Python: `pyproject.toml` (runtime `dependencies` + `dev` group), pinned in `uv.lock`
   - WebUI: Node.js and npm (see `webui/package.json`)
 - **Configuration**: `pyproject.toml`, `pyrightconfig.json`
 

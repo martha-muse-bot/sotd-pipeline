@@ -1,8 +1,8 @@
 # SOTD Public + Admin Containers — NAS Deployment Runbook
 
 The SOTD web UI ships as three container images, built by GitHub Actions on
-every push to `master` (paths: `webui/`, `sotd/`, `requirements.txt`,
-`deploy/`, `.dockerignore`, this workflow) and published to GHCR
+every push to `master` (paths: `webui/`, `sotd/`, `pyproject.toml`,
+`uv.lock`, `deploy/`, `.dockerignore`, this workflow) and published to GHCR
 (`ghcr.io/nmrs`, public packages — no registry credential needed on the NAS):
 
 > **Prerequisite — `nas` ssh alias**: the publish commands below use

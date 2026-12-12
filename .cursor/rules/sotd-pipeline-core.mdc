@@ -25,10 +25,10 @@ This is a Python 3.11 data processing pipeline that extracts, processes, and ana
 - **Exception**: Only update YAML files when the user explicitly requests it or gives permission.
 
 ## Development Environment
-- **Python Version**: 3.11 (enforced by pyrightconfig.json)
+- **Python Version**: 3.14 (enforced by pyrightconfig.json)
 - **Virtual Environment**: Use `.venv` directory
-- **Virtual Environment Activation (MANDATORY)**: **ALWAYS activate the virtual environment before installing any packages or running any commands.** Use `source .venv/bin/activate` or ensure the virtual environment is active before any pip install, make commands, or development operations. This prevents package conflicts and ensures consistent development environment.
-- **Package Manager**: pip with requirements.txt/requirements-dev.txt
+- **Running commands**: use `uv run <cmd>` (or `make` targets, which already do); `.venv/bin/python` also works. No activation needed.
+- **Package Manager**: uv — deps in `pyproject.toml`, pinned in `uv.lock`. Add/remove with `uv add` / `uv remove` (or edit then `make lock`); never `pip install` into `.venv`.
 - **Code Style**: Black (100 char line length)
 - **Linting**: Ruff (E, F, I rules)
 - **Type Checking**: Pyright in standard mode

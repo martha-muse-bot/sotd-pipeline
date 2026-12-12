@@ -6,16 +6,14 @@ FastAPI backend for the SOTD pipeline analyzer web UI.
 
 **Note:** The API uses the main project's virtual environment to access the SOTD pipeline modules.
 
-1. Activate the main project's virtual environment:
+1. Install dependencies into the main project's `.venv` (API deps are part of the project's runtime deps):
 ```bash
 # From the project root
-source .venv/bin/activate
+uv sync
+source .venv/bin/activate   # or prefix commands below with `uv run`
 ```
 
-2. Install API dependencies (if not already installed):
-```bash
-pip install fastapi uvicorn[standard] pydantic python-multipart httpx pytest
-```
+2. (No separate API install step.)
 
 3. Run the development server:
 ```bash
