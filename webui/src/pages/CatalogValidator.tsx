@@ -102,8 +102,8 @@ const CatalogValidator: React.FC = () => {
     }
   };
 
-  // Helper function to get filtered issues
-  const getFilteredIssues = () => {
+  // Filtered issues for the current display mode
+  const filteredIssues = useMemo(() => {
     if (!results?.issues) return [];
 
     switch (displayMode) {
@@ -130,10 +130,8 @@ const CatalogValidator: React.FC = () => {
       default:
         return results.issues;
     }
-  };
+  }, [results, displayMode]);
 
-  // Memoized filtered issues
-  const filteredIssues = useMemo(() => getFilteredIssues(), [results, displayMode]);
   const areAllSelected = useMemo(
     () =>
       filteredIssues.length > 0 && filteredIssues.every((_, index) => selectedIssues.has(index)),
@@ -351,13 +349,11 @@ const CatalogValidator: React.FC = () => {
   const handleIssueSelectRef = useRef(handleIssueSelect);
   const handleAutoFixSelectedRef = useRef(handleAutoFixSelected);
 
+  // No deps: refresh the refs after every render (latest-ref pattern)
   useEffect(() => {
     handleIssueSelectRef.current = handleIssueSelect;
-  }, [handleIssueSelect]);
-
-  useEffect(() => {
     handleAutoFixSelectedRef.current = handleAutoFixSelected;
-  }, [handleAutoFixSelected]);
+  });
 
   // Keyboard navigation handler
   useEffect(() => {

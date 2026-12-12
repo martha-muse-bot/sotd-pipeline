@@ -301,6 +301,10 @@ const BrushValidation: React.FC = () => {
   }, []);
 
   // Handle validation action
+  const addChange = useCallback((change: ChangeRecord) => {
+    setChanges(prev => [...prev, change]);
+  }, []);
+
   const handleValidate = useCallback(
     async (entry: BrushValidationEntry) => {
       if (!entry || !currentMonth) return;
@@ -348,7 +352,7 @@ const BrushValidation: React.FC = () => {
         });
       }
     },
-    [entries, currentMonth, loadValidationData, loadStatistics]
+    [entries, currentMonth, loadValidationData, loadStatistics, addChange]
   );
 
   // Handle override action
@@ -401,14 +405,10 @@ const BrushValidation: React.FC = () => {
         });
       }
     },
-    [entries, currentMonth, loadValidationData, loadStatistics]
+    [entries, currentMonth, loadValidationData, loadStatistics, addChange]
   );
 
   // Change tracking functions
-  const addChange = useCallback((change: ChangeRecord) => {
-    setChanges(prev => [...prev, change]);
-  }, []);
-
   const clearChanges = useCallback(() => {
     setChanges([]);
   }, []);

@@ -72,6 +72,9 @@ const CommentModal: React.FC<CommentModalProps> = ({
     setIsEditing(false);
     setSaveMessage(null);
     setSaveError(null);
+    // Keyed on identity (id/month), not the object: a parent re-render that
+    // re-creates the same comment must not wipe in-progress edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, comment?.id, comment?.month]);
 
   // Handle keyboard navigation - must run unconditionally (Rules of Hooks)

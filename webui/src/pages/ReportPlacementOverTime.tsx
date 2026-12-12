@@ -422,6 +422,9 @@ const ReportPlacementOverTime: React.FC = () => {
     ) {
       handleLoadSeries();
     }
+    // Fires only on the by-position -> by-item transition; handleLoadSeries is
+    // re-created each render and reads current state, so it is not a trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewMode, selectedTableId, selectedItems.length]);
 
   const handleLoadSeries = async (itemsOverride?: string[]) => {

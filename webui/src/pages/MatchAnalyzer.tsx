@@ -665,8 +665,6 @@ const MatchAnalyzer: React.FC = () => {
 
   // Count selected items that are currently visible on the page
   const visibleSelectedCount = useMemo(() => {
-    if (!visibleRows.length) return 0;
-
     return visibleItemKeys.filter(key => selectedItems.has(key)).length;
   }, [visibleItemKeys, selectedItems]);
 
@@ -819,6 +817,12 @@ const MatchAnalyzer: React.FC = () => {
       setMarkingCorrect(false);
     }
   };
+
+  // Latest-ref so the keyboard listener can call it without re-subscribing every render
+  const handleMarkAsCorrectRef = useRef(handleMarkAsCorrect);
+  useEffect(() => {
+    handleMarkAsCorrectRef.current = handleMarkAsCorrect;
+  });
 
   const handleRemoveFromCorrect = async () => {
     if (selectedItems.size === 0) {
@@ -1470,10 +1474,7 @@ const MatchAnalyzer: React.FC = () => {
           event.preventDefault();
           if (activeRowIndex >= 0 && activeRowIndex < visibleRows.length) {
             const item = visibleRows[activeRowIndex];
-            // Use the same key logic as visibleItemKeys to handle both grouped and regular data
-            const itemKey = isGroupedDataItem(item)
-              ? `${selectedField}:${item.matched_string?.toLowerCase() || 'unknown'}`
-              : `${selectedField}:${item.original?.toLowerCase() || 'unknown'}`;
+            const itemKey = analyzerItemKey(selectedField, item);
             const isCurrentlySelected = selectedItems.has(itemKey);
             handleItemSelection(itemKey, !isCurrentlySelected);
           }
@@ -1481,7 +1482,7 @@ const MatchAnalyzer: React.FC = () => {
         case 'Enter':
           event.preventDefault();
           if (selectedItems.size > 0 && !markingCorrect) {
-            handleMarkAsCorrect();
+            handleMarkAsCorrectRef.current();
           }
           break;
         case 'Escape':
@@ -1501,7 +1502,6 @@ const MatchAnalyzer: React.FC = () => {
     selectedItems,
     handleItemSelection,
     markingCorrect,
-    handleMarkAsCorrect,
   ]);
 
   // Reset active row when data changes

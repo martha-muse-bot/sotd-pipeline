@@ -1084,12 +1084,17 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
     isItemConfirmed,
     field,
     onBrushSplitClick,
+    matchTypeOptions,
     brushTypeOptions,
     strategyOptions,
     matchTypeFilter,
     brushTypeFilter,
     strategyFilter,
     sorting,
+    setMatchTypeFilter,
+    setBrushTypeFilter,
+    setStrategyFilter,
+    setSorting,
   ]);
 
   return (

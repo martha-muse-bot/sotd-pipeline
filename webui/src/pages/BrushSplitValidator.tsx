@@ -36,7 +36,7 @@ const BrushSplitValidator: React.FC = () => {
   const [remainingCommentIds, setRemainingCommentIds] = useState<string[]>([]);
 
   // Load brush splits from selected months
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     if (selectedMonths.length === 0) {
       setBrushSplits([]);
       return;
@@ -53,7 +53,7 @@ const BrushSplitValidator: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedMonths, showMatched]);
 
   // Load YAML brush splits
   const loadYamlData = async () => {
@@ -73,7 +73,7 @@ const BrushSplitValidator: React.FC = () => {
   // Load brush splits when months are selected
   useEffect(() => {
     loadData();
-  }, [selectedMonths, showMatched]);
+  }, [loadData]);
 
   // Count matched items that would be hidden/shown
   const matchedCount = useMemo(() => {
