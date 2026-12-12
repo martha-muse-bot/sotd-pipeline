@@ -335,7 +335,7 @@ const BrushValidation: React.FC = () => {
           input_text: entry.normalized_text || entry.input_text,
           action: 'validate',
           timestamp: new Date().toISOString(),
-          result: `${entry.brand || ''} ${entry.model || ''}`.trim(),
+          result: `${entry.matched?.brand || ''} ${entry.matched?.model || ''}`.trim(),
           storage_file: 'correct_matches directory',
         };
 
@@ -387,7 +387,7 @@ const BrushValidation: React.FC = () => {
           input_text: entry.normalized_text || entry.input_text,
           action: 'override',
           timestamp: new Date().toISOString(),
-          result: `${entry.brand || ''} ${entry.model || ''}`.trim(),
+          result: `${entry.matched?.brand || ''} ${entry.matched?.model || ''}`.trim(),
           storage_file: 'correct_matches directory',
         };
 

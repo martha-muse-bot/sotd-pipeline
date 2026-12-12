@@ -153,7 +153,8 @@ export function groupAggregationTables(
 
 export type RankChartTooltipProps = {
   active?: boolean;
-  payload?: Array<{ payload: Record<string, string | number> }>;
+  // Matches recharts' Payload, whose inner payload is optional
+  payload?: Array<{ payload?: Record<string, string | number> }>;
   label?: string;
 };
 export type RankChartTooltipSeries = { item: string }[];
@@ -192,6 +193,7 @@ export function RankChartTooltipContent(
   const { active, payload, label } = props;
   if (!active || !payload?.length || !series) return null;
   const row = payload[0].payload;
+  if (!row) return null;
   const month = row.month ?? label;
   return (
     <div className='rounded-md border bg-background px-3 py-2 text-sm shadow-md'>
@@ -883,7 +885,7 @@ const ReportPlacementOverTime: React.FC = () => {
             >
               {loadingSeries ? (
                 <>
-                  <LoadingSpinner className='mr-2 h-4 w-4' />
+                  <LoadingSpinner size='small' message='' />
                   Loading…
                 </>
               ) : (
@@ -911,7 +913,7 @@ const ReportPlacementOverTime: React.FC = () => {
           <CardContent>
             {loadingPivoted && (
               <div className='flex items-center justify-center py-8'>
-                <LoadingSpinner className='h-8 w-8' />
+                <LoadingSpinner size='medium' />
               </div>
             )}
             {!loadingPivoted &&

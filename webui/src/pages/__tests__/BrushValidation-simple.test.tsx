@@ -201,6 +201,11 @@ describe('BrushValidation', () => {
         system_used: 'scoring',
         action: 'validate',
       });
+
+      // Change log shows the matched brand/model (lives under entry.matched)
+      await waitFor(() => {
+        expect(screen.getByText(/→ Test Brand Brush 1/)).toBeInTheDocument();
+      });
     }
   });
 
