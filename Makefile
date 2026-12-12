@@ -205,13 +205,13 @@ test-e2e-watch: start-servers
 # PYTHON TEST VARIATIONS
 # =============================================================================
 
-# Fast Python tests (parallel, quiet)
+# Fast Python tests (parallel, quiet; perf tests need an idle CPU, run them via `make test`)
 test-fast:
-	PYTHONPATH=. uv run pytest tests/ -n 4 -q
+	PYTHONPATH=. uv run pytest tests/ -n 4 -q -m "not perf"
 
-# Parallel Python tests (auto-detect cores)
+# Parallel Python tests (auto-detect cores; excludes perf, see test-fast)
 test-parallel:
-	PYTHONPATH=. uv run pytest tests/ -n auto -q
+	PYTHONPATH=. uv run pytest tests/ -n auto -q -m "not perf"
 
 # Slow Python tests (with timing info)
 test-slow:

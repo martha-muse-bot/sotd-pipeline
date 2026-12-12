@@ -323,6 +323,7 @@ class TestEndToEndOverrides:
             with pytest.raises(ValueError, match="non-existent comment IDs"):
                 override_manager.validate_overrides(comments_data["data"])
 
+    @pytest.mark.perf  # wall-clock ratio; meaningless under CPU contention
     def test_override_workflow_performance_impact(self):
         """Test that overrides don't significantly impact extraction performance."""
         import time
