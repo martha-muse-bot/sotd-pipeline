@@ -52,11 +52,11 @@ jobs:
           # causing flaky cross-worker races); loadfile pins a file to one worker.
           # Excluded webui/api suites (data-dependent, run locally where data/ exists):
           #   webui/api/tests/test_validation_router.py (11 tests read data/ rejections/proposals)
-          #   webui/api/__tests__/test_wsdb_alignment.py (18 tests read data/ match files)
           #   webui/api/__tests__/test_report_rankings.py::test_report_rankings_series_requires_items
           # Included webui/api suites are tmp_path-based and data-independent.
           PYTHONPATH=. uv run pytest tests/ \
             webui/api/__tests__/test_public_main.py \
+            webui/api/__tests__/test_wsdb_alignment.py \
             webui/api/__tests__/test_webui_data_dir.py \
             webui/api/__tests__/test_monthly_user_posts_months.py \
             webui/api/__tests__/test_admin_static.py \

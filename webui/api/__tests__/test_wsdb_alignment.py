@@ -316,7 +316,7 @@ class TestLoadPipelineSoaps:
 class TestFuzzyMatch:
     """Tests for /api/wsdb-alignment/fuzzy-match endpoint."""
 
-    @patch("api.wsdb_alignment.load_wsdb_soaps")
+    @patch("api.wsdb_alignment.get_cached_wsdb_data")
     @patch("api.wsdb_alignment.load_pipeline_soaps")
     async def test_fuzzy_match_pipeline_to_wsdb_exact(self, mock_pipeline, mock_wsdb):
         """Test fuzzy matching from pipeline to WSDB with exact match."""
@@ -353,7 +353,7 @@ class TestFuzzyMatch:
         assert "details" in top_match
         assert "scent_notes" in top_match["details"]
 
-    @patch("api.wsdb_alignment.load_wsdb_soaps")
+    @patch("api.wsdb_alignment.get_cached_wsdb_data")
     @patch("api.wsdb_alignment.load_pipeline_soaps")
     async def test_fuzzy_match_pipeline_to_wsdb_close_match(self, mock_pipeline, mock_wsdb):
         """Test fuzzy matching with close but not exact match."""
@@ -379,7 +379,7 @@ class TestFuzzyMatch:
         assert len(data["matches"]) > 0
         assert data["matches"][0]["brand"] == "Barrister and Mann"
 
-    @patch("api.wsdb_alignment.load_wsdb_soaps")
+    @patch("api.wsdb_alignment.get_cached_wsdb_data")
     @patch("api.wsdb_alignment.load_pipeline_soaps")
     async def test_fuzzy_match_wsdb_to_pipeline(self, mock_pipeline, mock_wsdb):
         """Test fuzzy matching from WSDB to pipeline."""
@@ -415,7 +415,7 @@ class TestFuzzyMatch:
         assert top_match["source"] == "pipeline"
         assert "patterns" in top_match["details"]
 
-    @patch("api.wsdb_alignment.load_wsdb_soaps")
+    @patch("api.wsdb_alignment.get_cached_wsdb_data")
     @patch("api.wsdb_alignment.load_pipeline_soaps")
     async def test_fuzzy_match_no_matches_below_threshold(self, mock_pipeline, mock_wsdb):
         """Test fuzzy matching with no matches below threshold."""
@@ -440,7 +440,7 @@ class TestFuzzyMatch:
         # Should have no matches or very few low-confidence matches
         assert data["total_matches"] >= 0
 
-    @patch("api.wsdb_alignment.load_wsdb_soaps")
+    @patch("api.wsdb_alignment.get_cached_wsdb_data")
     @patch("api.wsdb_alignment.load_pipeline_soaps")
     async def test_fuzzy_match_respects_limit(self, mock_pipeline, mock_wsdb):
         """Test that fuzzy matching respects result limit."""
@@ -465,7 +465,7 @@ class TestFuzzyMatch:
         # Should respect limit
         assert len(data["matches"]) <= 2
 
-    @patch("api.wsdb_alignment.load_wsdb_soaps")
+    @patch("api.wsdb_alignment.get_cached_wsdb_data")
     @patch("api.wsdb_alignment.load_pipeline_soaps")
     async def test_fuzzy_match_empty_strings(self, mock_pipeline, mock_wsdb):
         """Test fuzzy matching with empty strings."""
@@ -490,7 +490,7 @@ class TestFuzzyMatch:
         # Should handle empty strings gracefully
         assert "matches" in data
 
-    @patch("api.wsdb_alignment.load_wsdb_soaps")
+    @patch("api.wsdb_alignment.get_cached_wsdb_data")
     @patch("api.wsdb_alignment.load_pipeline_soaps")
     async def test_fuzzy_match_brands_only_mode(self, mock_pipeline, mock_wsdb):
         """Test fuzzy matching in brands-only mode."""
