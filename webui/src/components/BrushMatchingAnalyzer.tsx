@@ -45,7 +45,7 @@ interface BrushMatchResult {
     handle?: {
       score: number;
       breakdown: Record<string, number>;
-      metadata: Record<string, any>;
+      metadata: Record<string, unknown>;
       patterns?: {
         brand_pattern?: string;
         model_pattern?: string;
@@ -56,7 +56,7 @@ interface BrushMatchResult {
     knot?: {
       score: number;
       breakdown: Record<string, number>;
-      metadata: Record<string, any>;
+      metadata: Record<string, unknown>;
       patterns?: {
         brand_pattern?: string;
         model_pattern?: string;
@@ -81,7 +81,7 @@ interface InputParsing {
 interface BrushAnalysisResponse {
   results: BrushMatchResult[];
   winner: BrushMatchResult;
-  enrichedData?: any;
+  enrichedData?: Record<string, unknown>;
   inputParsing?: InputParsing;
 }
 
@@ -202,7 +202,7 @@ function ComponentDetailsDisplay({
     handle?: {
       score: number;
       breakdown: Record<string, number>;
-      metadata: Record<string, any>;
+      metadata: Record<string, unknown>;
       patterns?: {
         brand_pattern?: string;
         model_pattern?: string;
@@ -213,7 +213,7 @@ function ComponentDetailsDisplay({
     knot?: {
       score: number;
       breakdown: Record<string, number>;
-      metadata: Record<string, any>;
+      metadata: Record<string, unknown>;
       patterns?: {
         brand_pattern?: string;
         model_pattern?: string;
@@ -297,7 +297,7 @@ function ComponentDetailsDisplay({
                     {Object.entries(componentDetails.handle.metadata).map(([key, value]) => (
                       <div key={key} className='flex justify-between'>
                         <span className='text-gray-600'>{key}:</span>
-                        <span>{value || 'Not specified'}</span>
+                        <span>{value ? String(value) : 'Not specified'}</span>
                       </div>
                     ))}
                     {/* Show pattern information inline */}
@@ -343,7 +343,7 @@ function ComponentDetailsDisplay({
                     {Object.entries(componentDetails.knot.metadata).map(([key, value]) => (
                       <div key={key} className='flex justify-between'>
                         <span className='text-gray-600'>{key}:</span>
-                        <span>{value || 'Not specified'}</span>
+                        <span>{value ? String(value) : 'Not specified'}</span>
                       </div>
                     ))}
                     {/* Show pattern information inline */}

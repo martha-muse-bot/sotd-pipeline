@@ -4,17 +4,21 @@
 
 export interface EnrichPhaseChange {
   field: string;
-  originalValue: any;
-  enrichedValue: any;
+  originalValue: unknown;
+  enrichedValue: unknown;
   displayName: string;
 }
+
+/** The matched brush's nested knot block, if present. */
+const knotOf = (brush: Record<string, unknown> | null | undefined) =>
+  brush?.knot as Record<string, unknown> | undefined;
 
 /**
  * Check if there are enrich-phase changes between matched and enriched data
  */
 export const hasEnrichPhaseChanges = (
-  matchedData: Record<string, any>,
-  enrichedData: Record<string, any>,
+  matchedData: Record<string, unknown> | null,
+  enrichedData: Record<string, unknown> | null,
   field: string
 ): boolean => {
   if (!matchedData || !enrichedData) return false;
@@ -28,7 +32,7 @@ export const hasEnrichPhaseChanges = (
     const enrichedBrush = enrichedData;
 
     // Check fiber changes
-    const matchedFiber = matchedBrush?.knot?.fiber;
+    const matchedFiber = knotOf(matchedBrush)?.fiber;
     const enrichedFiber = enrichedBrush?.fiber;
 
     if (enrichedFiber !== undefined && enrichedFiber !== matchedFiber) {
@@ -36,7 +40,7 @@ export const hasEnrichPhaseChanges = (
     }
 
     // Check knot size changes
-    const matchedKnotSize = matchedBrush?.knot?.knot_size_mm;
+    const matchedKnotSize = knotOf(matchedBrush)?.knot_size_mm;
     const enrichedKnotSize = enrichedBrush?.knot_size_mm;
 
     if (enrichedKnotSize !== undefined && enrichedKnotSize !== matchedKnotSize) {
@@ -69,8 +73,8 @@ export const hasEnrichPhaseChanges = (
  * Get detailed enrich phase changes for display in modal
  */
 export const getEnrichPhaseChanges = (
-  matchedData: Record<string, any>,
-  enrichedData: Record<string, any>,
+  matchedData: Record<string, unknown>,
+  enrichedData: Record<string, unknown>,
   field: string
 ): EnrichPhaseChange[] => {
   const changes: EnrichPhaseChange[] = [];
@@ -83,7 +87,7 @@ export const getEnrichPhaseChanges = (
     const enrichedBrush = enrichedData;
 
     // Check fiber changes
-    const matchedFiber = matchedBrush?.knot?.fiber;
+    const matchedFiber = knotOf(matchedBrush)?.fiber;
     const enrichedFiber = enrichedBrush?.fiber;
 
     if (enrichedFiber !== undefined && enrichedFiber !== matchedFiber) {
@@ -96,7 +100,7 @@ export const getEnrichPhaseChanges = (
     }
 
     // Check knot size changes
-    const matchedKnotSize = matchedBrush?.knot?.knot_size_mm;
+    const matchedKnotSize = knotOf(matchedBrush)?.knot_size_mm;
     const enrichedKnotSize = enrichedBrush?.knot_size_mm;
 
     if (enrichedKnotSize !== undefined && enrichedKnotSize !== matchedKnotSize) {
@@ -146,8 +150,8 @@ export const getEnrichPhaseChanges = (
  * Format enrich phase changes for display
  */
 export const formatEnrichPhaseChanges = (
-  matchedData: Record<string, any>,
-  enrichedData: Record<string, any>,
+  matchedData: Record<string, unknown>,
+  enrichedData: Record<string, unknown>,
   field: string
 ): string => {
   const changes = getEnrichPhaseChanges(matchedData, enrichedData, field);

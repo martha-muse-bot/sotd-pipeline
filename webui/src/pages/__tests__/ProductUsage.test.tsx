@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { AxiosError, type AxiosResponse } from 'axios';
 
 // Mock the API calls
 jest.mock('../../services/api', () => ({
@@ -13,6 +14,8 @@ jest.mock('../../services/api', () => ({
 
 import ProductUsage from '../ProductUsage';
 import * as mockApi from '../../services/api';
+
+const publicBuildGlobal = globalThis as typeof globalThis & { __PUBLIC_BUILD__?: boolean };
 
 describe('ProductUsage Component Tests', () => {
   beforeEach(() => {
@@ -359,16 +362,69 @@ describe('ProductUsage Component Tests', () => {
     expect(screen.getByText('Product Usage')).toBeInTheDocument();
   });
 
+  describe('multi-month analysis errors', () => {
+    const renderDeepLink = async () => {
+      await act(async () => {
+        render(
+          <MemoryRouter
+            initialEntries={[
+              '/product-usage?months=2025-06,2025-07&productType=razor&brand=Gillette&model=Tech',
+            ]}
+          >
+            <ProductUsage />
+          </MemoryRouter>
+        );
+      });
+    };
+    const axiosErrorWithStatus = (status: number) =>
+      new AxiosError('Request failed', 'ERR_BAD_RESPONSE', undefined, undefined, {
+        status,
+      } as AxiosResponse);
+    const analysisMock = () =>
+      mockApi.getProductUsageAnalysis as jest.MockedFunction<
+        typeof mockApi.getProductUsageAnalysis
+      >;
+
+    test('a month the product was not used in (404) is skipped, not an error', async () => {
+      const resolved = await analysisMock()('2025-06', 'razor', 'Gillette', 'Tech');
+      analysisMock().mockImplementation(async month => {
+        if (month === '2025-07') throw axiosErrorWithStatus(404);
+        return resolved;
+      });
+
+      await renderDeepLink();
+
+      await waitFor(() => expect(screen.getAllByText('user1').length).toBeGreaterThan(0), {
+        timeout: 5000,
+      });
+      expect(screen.queryByText(/Failed to fetch product analysis/)).not.toBeInTheDocument();
+    });
+
+    test('a server error (500) surfaces the server-error message', async () => {
+      analysisMock().mockRejectedValue(axiosErrorWithStatus(500));
+
+      await renderDeepLink();
+
+      await waitFor(
+        () =>
+          expect(
+            screen.getByText(/Server error: Failed to fetch product analysis/)
+          ).toBeInTheDocument(),
+        { timeout: 5000 }
+      );
+    });
+  });
+
   describe('public build comment links', () => {
-    const originalFlag = (globalThis as any).__PUBLIC_BUILD__;
+    const originalFlag = publicBuildGlobal.__PUBLIC_BUILD__;
 
     afterEach(() => {
-      (globalThis as any).__PUBLIC_BUILD__ = originalFlag;
+      publicBuildGlobal.__PUBLIC_BUILD__ = originalFlag;
       jest.restoreAllMocks();
     });
 
     test('opens the Reddit comment URL in a new tab instead of the modal', async () => {
-      (globalThis as any).__PUBLIC_BUILD__ = true;
+      publicBuildGlobal.__PUBLIC_BUILD__ = true;
       const openSpy = jest.spyOn(window, 'open').mockImplementation(() => null);
 
       await act(async () => {

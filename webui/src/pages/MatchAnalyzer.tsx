@@ -535,15 +535,12 @@ const MatchAnalyzer: React.FC = () => {
         ...existingYamlSplit,
         occurrences: occurrences, // Use current occurrences
       };
-    } else if (
-      (item as any).is_split_brush &&
-      ((item as any).handle_component || (item as any).knot_component)
-    ) {
+    } else if (item.is_split_brush && (item.handle_component || item.knot_component)) {
       // Use split data from the item itself
       existingSplit = {
         original: item.original,
-        handle: (item as any).handle_component || null,
-        knot: (item as any).knot_component || null,
+        handle: item.handle_component || null,
+        knot: item.knot_component || null,
         corrected: false,
         validated: false,
         validated_at: null,
@@ -682,7 +679,7 @@ const MatchAnalyzer: React.FC = () => {
     try {
       setMarkingCorrect(true);
 
-      let matches: Array<{ original: string; matched: any }> = [];
+      let matches: Array<{ original: string; matched: Record<string, unknown> }> = [];
 
       // Handle grouped data (soap field with groupByMatched enabled)
       if (groupedResults?.groups) {
@@ -832,7 +829,7 @@ const MatchAnalyzer: React.FC = () => {
     try {
       setRemovingCorrect(true);
 
-      let matches: Array<{ original: string; matched: any }> = [];
+      let matches: Array<{ original: string; matched: Record<string, unknown> }> = [];
 
       // Handle grouped data (soap field with groupByMatched enabled)
       if (groupedResults?.groups) {
@@ -1384,7 +1381,7 @@ const MatchAnalyzer: React.FC = () => {
 
       case 'complete_brushes':
         // Show only complete brush items (when field is brush)
-        filtered = results.mismatch_items.filter(item => (item as any).is_complete_brush === true);
+        filtered = results.mismatch_items.filter(item => item.is_complete_brush === true);
         break;
 
       case 'matches':
@@ -1604,7 +1601,7 @@ const MatchAnalyzer: React.FC = () => {
     const unmatchedCount = returnedItems.filter(item => item.mismatch_type === 'unmatched').length;
     const matchesCount = returnedItems.filter(item => isItemConfirmed(item)).length;
     const completeBrushesCount = returnedItems.filter(
-      item => (item as any).is_complete_brush === true
+      item => item.is_complete_brush === true
     ).length;
     const brandCount = returnedItems.filter(item => item.match_type === 'brand').length;
     const dashSplitCount = returnedItems.filter(item => item.match_type === 'dash_split').length;

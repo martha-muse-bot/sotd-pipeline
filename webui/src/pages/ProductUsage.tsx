@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import axios from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,7 +30,12 @@ import {
   getProductUsageAnalysis,
   getProductYearlySummary,
 } from '@/services/api';
-import { Product, ProductUsageAnalysis, ProductYearlySummary } from '@/types/productUsage';
+import {
+  Product,
+  ProductUsageAnalysis,
+  ProductYearlySummary,
+  UserProductUsage,
+} from '@/types/productUsage';
 import MonthSelector from '@/components/forms/MonthSelector';
 import { isPublicBuild } from '@/lib/buildMode';
 
@@ -252,7 +258,7 @@ const ProductUsage: React.FC = () => {
     }
 
     // Merge users across months
-    const userMap = new Map<string, any>();
+    const userMap = new Map<string, UserProductUsage>();
     analyses.forEach(analysis => {
       analysis.users.forEach(user => {
         const existing = userMap.get(user.username);
@@ -334,9 +340,9 @@ const ProductUsage: React.FC = () => {
             product.model
           );
           return { month, analysis, error: null };
-        } catch (err: any) {
+        } catch (err: unknown) {
           // Handle case where product doesn't exist in a month
-          if (err.response?.status === 404) {
+          if (axios.isAxiosError(err) && err.response?.status === 404) {
             return { month, analysis: null, error: null };
           }
           // For other errors, return error info but don't throw
@@ -349,9 +355,7 @@ const ProductUsage: React.FC = () => {
       if (errors.length > 0) {
         const firstError = errors[0].error;
         const errorMessage =
-          firstError instanceof Error &&
-          'response' in firstError &&
-          (firstError as any).response?.status === 500
+          axios.isAxiosError(firstError) && firstError.response?.status === 500
             ? 'Server error: Failed to fetch product analysis. Please try again later.'
             : firstError instanceof Error
               ? `Failed to fetch product analysis: ${firstError.message}`
@@ -417,7 +421,7 @@ const ProductUsage: React.FC = () => {
       }
     } catch (err) {
       const errorMessage =
-        err instanceof Error && 'response' in err && (err as any).response?.status === 500
+        axios.isAxiosError(err) && err.response?.status === 500
           ? 'Server error: Failed to fetch product analysis. Please try again later.'
           : err instanceof Error
             ? `Failed to fetch product analysis: ${err.message}`

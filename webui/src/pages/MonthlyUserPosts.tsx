@@ -153,8 +153,10 @@ const MonthlyUserPosts: React.FC = () => {
     });
 
     // Aggregate products
-    const aggregateProducts = (productArrays: Array<Array<any>>) => {
-      const productMap = new Map<string, any>();
+    const aggregateProducts = <T extends { key: string; count: number; comment_ids: string[] }>(
+      productArrays: T[][]
+    ): T[] => {
+      const productMap = new Map<string, T>();
       productArrays.forEach(products => {
         products.forEach(product => {
           const existing = productMap.get(product.key);
@@ -213,9 +215,9 @@ const MonthlyUserPosts: React.FC = () => {
         try {
           const response = await axios.get(`/api/monthly-user-posts/analysis/${month}/${username}`);
           return { month, response, error: null };
-        } catch (err: any) {
+        } catch (err: unknown) {
           // Handle case where user doesn't exist in a month
-          if (err.response?.status === 404) {
+          if (axios.isAxiosError(err) && err.response?.status === 404) {
             return { month, response: null, error: null };
           }
           // For other errors, return error info but don't throw
@@ -228,9 +230,7 @@ const MonthlyUserPosts: React.FC = () => {
       if (errors.length > 0) {
         const firstError = errors[0].error;
         const errorMessage =
-          firstError instanceof Error &&
-          'response' in firstError &&
-          (firstError as any).response?.status === 500
+          axios.isAxiosError(firstError) && firstError.response?.status === 500
             ? 'Server error: Failed to fetch user analysis. Please try again later.'
             : firstError instanceof Error
               ? `Failed to fetch user analysis: ${firstError.message}`
@@ -294,7 +294,7 @@ const MonthlyUserPosts: React.FC = () => {
       }
     } catch (err) {
       const errorMessage =
-        err instanceof Error && 'response' in err && (err as any).response?.status === 500
+        axios.isAxiosError(err) && err.response?.status === 500
           ? 'Server error: Failed to fetch user analysis. Please try again later.'
           : err instanceof Error
             ? `Failed to fetch user analysis: ${err.message}`
@@ -367,7 +367,10 @@ const MonthlyUserPosts: React.FC = () => {
   };
 
   // Helper function to generate unique product keys
-  const getProductKey = (productType: string, product: any): string => {
+  const getProductKey = (
+    productType: string,
+    product: { brand: string; model?: string; knot_model?: string }
+  ): string => {
     switch (productType) {
       case 'razor':
         return `razor_${product.brand}_${product.model}`;

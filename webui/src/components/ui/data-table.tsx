@@ -44,6 +44,10 @@ import {
 } from '@/components/ui/select';
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
+
+/** accessorKey exists only on accessor-key column defs, not on the ColumnDef union. */
+const accessorKeyOf = <TData, TValue>(col: ColumnDef<TData, TValue>): string | undefined =>
+  'accessorKey' in col && col.accessorKey != null ? String(col.accessorKey) : undefined;
 import { Checkbox } from '@/components/ui/checkbox';
 
 interface DataTableProps<TData, TValue> {
@@ -401,13 +405,13 @@ export function DataTable<TData, TValue>({
   const generateCSV = (rows: Row<TData>[], columns: ColumnDef<TData, TValue>[]) => {
     // Get visible columns only
     const visibleColumns = columns.filter(col => {
-      const columnId = col.id || (col as any).accessorKey;
+      const columnId = col.id || accessorKeyOf(col);
       return columnId && table.getColumn(columnId)?.getIsVisible() !== false;
     });
 
     // Generate header row
     const headers = visibleColumns.map(col => {
-      const columnId = col.id || (col as any).accessorKey;
+      const columnId = col.id || accessorKeyOf(col);
       const header = col.header;
       return typeof header === 'string' ? header : columnId;
     });
@@ -415,7 +419,7 @@ export function DataTable<TData, TValue>({
     // Generate data rows
     const dataRows = rows.map(row => {
       return visibleColumns.map(col => {
-        const columnId = col.id || (col as any).accessorKey;
+        const columnId = col.id || accessorKeyOf(col);
         if (!columnId) return '';
 
         const cellValue = row.getValue(columnId);

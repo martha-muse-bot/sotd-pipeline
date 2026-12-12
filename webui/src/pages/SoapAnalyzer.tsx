@@ -182,7 +182,10 @@ const SoapAnalyzer: React.FC = () => {
           if (Array.isArray(errorData.detail)) {
             // Handle validation errors array
             errorMessage = errorData.detail
-              .map((err: any) => err.msg || err.message || 'Validation error')
+              .map(
+                (err: { msg?: string; message?: string }) =>
+                  err.msg || err.message || 'Validation error'
+              )
               .join(', ');
           } else if (typeof errorData.detail === 'string') {
             errorMessage = errorData.detail;
@@ -228,7 +231,10 @@ const SoapAnalyzer: React.FC = () => {
           if (Array.isArray(errorData.detail)) {
             // Handle validation errors array
             errorMessage = errorData.detail
-              .map((err: any) => err.msg || err.message || 'Validation error')
+              .map(
+                (err: { msg?: string; message?: string }) =>
+                  err.msg || err.message || 'Validation error'
+              )
               .join(', ');
           } else if (typeof errorData.detail === 'string') {
             errorMessage = errorData.detail;
@@ -286,7 +292,10 @@ const SoapAnalyzer: React.FC = () => {
           if (Array.isArray(errorData.detail)) {
             // Handle validation errors array
             errorMessage = errorData.detail
-              .map((err: any) => err.msg || err.message || 'Validation error')
+              .map(
+                (err: { msg?: string; message?: string }) =>
+                  err.msg || err.message || 'Validation error'
+              )
               .join(', ');
           } else if (typeof errorData.detail === 'string') {
             errorMessage = errorData.detail;

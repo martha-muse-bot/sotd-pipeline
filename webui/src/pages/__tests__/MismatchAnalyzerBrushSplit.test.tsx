@@ -5,7 +5,17 @@ import { MismatchItem } from '@/services/api';
 
 // Mock the BrushSplitModal component
 jest.mock('@/components/forms/BrushSplitModal', () => {
-  return function MockBrushSplitModal({ isOpen, onClose, original, onSave }: any) {
+  return function MockBrushSplitModal({
+    isOpen,
+    onClose,
+    original,
+    onSave,
+  }: {
+    isOpen: boolean;
+    onClose: () => void;
+    original: string;
+    onSave: (split: { handle: string; knot: string }) => void;
+  }) {
     if (!isOpen) return null;
 
     return (

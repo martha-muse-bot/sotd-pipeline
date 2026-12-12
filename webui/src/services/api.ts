@@ -99,8 +99,8 @@ export const getCatalogContent = async (catalogName: string): Promise<Record<str
 export interface ProductFieldData {
   original: string;
   normalized?: string | null;
-  matched: Record<string, any> | null;
-  enriched: Record<string, any> | null;
+  matched: Record<string, unknown> | null;
+  enriched: Record<string, unknown> | null;
   match_type?: string;
   pattern?: string;
   overridden?: string | null;
@@ -202,6 +202,8 @@ export interface MismatchItem {
   is_split_brush?: boolean;
   handle_component?: string;
   knot_component?: string;
+  // Read by the 'complete_brushes' display mode; not currently emitted by the backend
+  is_complete_brush?: boolean;
   // Strategy field for brush matching
   matched_by_strategy?: string;
   /** First markdown link on the SOTD header line, if any */
@@ -246,16 +248,16 @@ export interface MismatchAnalysisResult {
   processing_time: number;
   partial_results?: boolean;
   error?: string;
-  matched_data_map?: Record<string, Record<string, any>>;
+  matched_data_map?: Record<string, Record<string, unknown>>;
 }
 
 // Format compatibility analysis
 export interface FormatCompatibilityResult {
   razor_original: string;
-  razor_matched: Record<string, any>;
-  razor_enriched?: Record<string, any>;
+  razor_matched: Record<string, unknown>;
+  razor_enriched?: Record<string, unknown>;
   blade_original: string;
-  blade_matched: Record<string, any>;
+  blade_matched: Record<string, unknown>;
   severity: 'error' | 'warning';
   issue_type: string;
   comment_ids: string[];
@@ -631,7 +633,7 @@ export interface MarkCorrectRequest {
   field: string;
   matches: Array<{
     original: string;
-    matched: any;
+    matched: Record<string, unknown>;
   }>;
   force?: boolean;
 }
@@ -648,7 +650,7 @@ export interface MarkCorrectResponse {
 export interface CorrectMatchesResponse {
   field: string;
   total_entries: number;
-  entries: Record<string, any>;
+  entries: Record<string, unknown>;
 }
 
 export interface QueueErrorEntry {
@@ -715,7 +717,7 @@ export interface RemoveCorrectRequest {
   field: string;
   matches: Array<{
     original: string;
-    matched: any;
+    matched: Record<string, unknown>;
   }>;
   force?: boolean;
 }
@@ -961,7 +963,13 @@ export interface BrushValidationEntry {
   all_strategies: Array<{
     strategy: string;
     score: number;
-    result: Record<string, any>;
+    result: {
+      brand?: string;
+      model?: string;
+      handle?: { brand?: string; model?: string };
+      knot?: { brand?: string; model?: string; fiber?: string };
+      [key: string]: unknown;
+    };
   }>;
   comment_ids?: string[]; // Comment IDs where this input text was found
 }

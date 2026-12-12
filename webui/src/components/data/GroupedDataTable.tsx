@@ -5,7 +5,7 @@ import MashupExclusionBadge from '../ui/MashupExclusionBadge';
 import SampleUsageBadge from '../ui/SampleUsageBadge';
 import { isGroupedSoapMashupExcluded } from '../../utils/soapMashup';
 import { getSoapSampleType, isGroupedSoapSampleUsage } from '../../utils/soapSample';
-import { GroupedDataItem, AnalyzerDataItem } from '../../services/api';
+import { GroupedDataItem, AnalyzerDataItem, MismatchItem } from '../../services/api';
 import ExpandablePatterns from '../ui/ExpandablePatterns';
 
 interface GroupedDataTableProps {
@@ -16,7 +16,7 @@ interface GroupedDataTableProps {
   selectedItems?: Set<string>;
   onItemSelection?: (itemId: string, selected: boolean) => void;
   onVisibleRowsChange?: (rows: AnalyzerDataItem[]) => void;
-  onBrushSplitClick?: (item: any) => void;
+  onBrushSplitClick?: (item: MismatchItem) => void;
   activeRowIndex?: number;
   keyboardNavigationEnabled?: boolean;
   sorting?: SortingState;

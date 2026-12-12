@@ -5,13 +5,24 @@ import { GroupedDataItem } from '../../../services/api';
 // Mock the DataTable component to avoid complex table rendering in tests
 jest.mock('@/components/ui/data-table', () => {
   return {
-    DataTable: ({ data, columns }: { data: any[]; columns: any[] }) => (
+    DataTable: ({
+      data,
+      columns,
+    }: {
+      data: Record<string, unknown>[];
+      columns: Array<{
+        accessorKey?: string;
+        cell?: (ctx: { row: { original: unknown } }) => React.ReactNode;
+      }>;
+    }) => (
       <div data-testid='data-table'>
         {data.map((item, index) => (
           <div key={index} data-testid={`row-${index}`}>
             {columns.map((col, colIndex) => (
               <div key={colIndex} data-testid={`cell-${index}-${colIndex}`}>
-                {col.cell ? col.cell({ row: { original: item } }) : item[col.accessorKey]}
+                {col.cell
+                  ? col.cell({ row: { original: item } })
+                  : String(item[col.accessorKey ?? ''] ?? '')}
               </div>
             ))}
           </div>
@@ -186,7 +197,7 @@ describe('MismatchAnalyzerDataTable with Grouped Data', () => {
         if (
           item.top_patterns &&
           item.top_patterns.some(
-            (pattern: any) => pattern.original && pattern.original.toLowerCase().includes(term)
+            pattern => pattern.original && pattern.original.toLowerCase().includes(term)
           )
         ) {
           return true;
@@ -195,7 +206,7 @@ describe('MismatchAnalyzerDataTable with Grouped Data', () => {
         if (
           item.all_patterns &&
           item.all_patterns.some(
-            (pattern: any) => pattern.original && pattern.original.toLowerCase().includes(term)
+            pattern => pattern.original && pattern.original.toLowerCase().includes(term)
           )
         ) {
           return true;

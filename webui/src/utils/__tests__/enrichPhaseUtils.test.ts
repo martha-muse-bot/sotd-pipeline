@@ -66,7 +66,7 @@ describe('enrichPhaseUtils', () => {
         format: 'DE',
       };
 
-      const result = hasEnrichPhaseChanges(matched, null as any, 'razor');
+      const result = hasEnrichPhaseChanges(matched, null, 'razor');
       expect(result).toBe(false);
     });
   });

@@ -5,6 +5,8 @@
 import '@testing-library/jest-dom';
 import { TextEncoder, TextDecoder } from 'util';
 
+const publicBuildGlobal = globalThis as typeof globalThis & { __PUBLIC_BUILD__?: boolean };
+
 // Mock browser APIs that are not available in jsdom
 global.ResizeObserver = jest.fn().mockImplementation(() => ({
   observe: jest.fn(),
@@ -55,4 +57,4 @@ if (typeof global.TextEncoder === 'undefined') {
 
 // Public-build flag default for tests (vite.config.public.ts sets it to true
 // via Vite `define` in real public bundles; tests can flip it per-test).
-(globalThis as any).__PUBLIC_BUILD__ = false;
+publicBuildGlobal.__PUBLIC_BUILD__ = false;

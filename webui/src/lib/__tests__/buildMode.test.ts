@@ -5,25 +5,27 @@
  */
 import { isPublicBuild } from '../buildMode';
 
+const publicBuildGlobal = globalThis as typeof globalThis & { __PUBLIC_BUILD__?: boolean };
+
 describe('isPublicBuild', () => {
-  const original = (globalThis as any).__PUBLIC_BUILD__;
+  const original = publicBuildGlobal.__PUBLIC_BUILD__;
 
   afterEach(() => {
-    (globalThis as any).__PUBLIC_BUILD__ = original;
+    publicBuildGlobal.__PUBLIC_BUILD__ = original;
   });
 
   it('returns false when the flag is false', () => {
-    (globalThis as any).__PUBLIC_BUILD__ = false;
+    publicBuildGlobal.__PUBLIC_BUILD__ = false;
     expect(isPublicBuild()).toBe(false);
   });
 
   it('returns true when the flag is true', () => {
-    (globalThis as any).__PUBLIC_BUILD__ = true;
+    publicBuildGlobal.__PUBLIC_BUILD__ = true;
     expect(isPublicBuild()).toBe(true);
   });
 
   it('returns false when the flag is undefined (admin/jest default)', () => {
-    delete (globalThis as any).__PUBLIC_BUILD__;
+    delete publicBuildGlobal.__PUBLIC_BUILD__;
     expect(isPublicBuild()).toBe(false);
   });
 });

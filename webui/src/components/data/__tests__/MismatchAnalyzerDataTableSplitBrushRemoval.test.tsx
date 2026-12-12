@@ -51,7 +51,7 @@ describe('MismatchAnalyzerDataTable - Split Brush Removal', () => {
   describe('Data Structure Handling', () => {
     it('should handle items without is_split_brush field', () => {
       const itemsWithoutSplitBrush = mockItems.map(item => {
-        const { is_split_brush, ...itemWithoutSplitBrush } = item as any;
+        const { is_split_brush, ...itemWithoutSplitBrush } = item;
         return itemWithoutSplitBrush;
       });
 

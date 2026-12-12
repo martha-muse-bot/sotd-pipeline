@@ -5,8 +5,8 @@ import { formatEnrichPhaseChanges } from '../../utils/enrichPhaseUtils';
 interface EnrichPhaseModalProps {
   isOpen: boolean;
   onClose: () => void;
-  originalData: Record<string, any>;
-  enrichedData: Record<string, any>;
+  originalData: Record<string, unknown>;
+  enrichedData: Record<string, unknown>;
   field: string;
   originalText: string;
 }

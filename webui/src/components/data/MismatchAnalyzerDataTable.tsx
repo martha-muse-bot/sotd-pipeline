@@ -98,7 +98,7 @@ interface MismatchAnalyzerDataTableProps {
   onItemSelection?: (itemKey: string, selected: boolean) => void;
   isItemConfirmed?: (item: MismatchItem) => boolean;
   onVisibleRowsChange?: (visibleRows: AnalyzerDataItem[]) => void;
-  matched_data_map?: Record<string, Record<string, any>>;
+  matched_data_map?: Record<string, Record<string, unknown>>;
   onBrushSplitClick?: (item: MismatchItem) => void;
   activeRowIndex?: number;
   keyboardNavigationEnabled?: boolean;
@@ -147,8 +147,8 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [modalData, setModalData] = useState<{
-    originalData: Record<string, any>;
-    enrichedData: Record<string, any>;
+    originalData: Record<string, unknown>;
+    enrichedData: Record<string, unknown>;
     originalText: string;
   } | null>(null);
 
@@ -619,16 +619,16 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
                 const hasChanges =
                   item.enriched &&
                   hasEnrichPhaseChanges(
-                    item.matched as Record<string, any>,
-                    item.enriched as Record<string, any>,
+                    item.matched as Record<string, unknown>,
+                    item.enriched as Record<string, unknown>,
                     field
                   );
 
                 const handleEnrichClick = () => {
                   if (hasChanges) {
                     setModalData({
-                      originalData: item.matched as Record<string, any>,
-                      enrichedData: item.enriched as Record<string, any>,
+                      originalData: item.matched as Record<string, unknown>,
+                      enrichedData: item.enriched as Record<string, unknown>,
                       originalText: item.original,
                     });
                     setModalOpen(true);

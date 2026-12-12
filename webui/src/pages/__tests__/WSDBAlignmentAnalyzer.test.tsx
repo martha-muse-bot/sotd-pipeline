@@ -47,9 +47,12 @@ const mockPipelineSoaps = [
 const setupDefaultMocks = (
   wsdbSoaps: typeof mockWSDBSoaps = [],
   pipelineSoaps: typeof mockPipelineSoaps = [],
-  nonMatches: { brand_non_matches: any[]; scent_non_matches: any[] } = {
-    brand_non_matches: [],
-    scent_non_matches: [],
+  nonMatches: {
+    brand_non_matches: Record<string, string[]>;
+    scent_non_matches: Record<string, Record<string, string[]>>;
+  } = {
+    brand_non_matches: {},
+    scent_non_matches: {},
   }
 ) => {
   (global.fetch as jest.Mock)
@@ -1258,23 +1261,10 @@ describe('WSDBAlignmentAnalyzer', () => {
   });
 
   describe('Non-Matches Functionality', () => {
+    // Shape of GET /api/wsdb-alignment/non-matches
     const mockNonMatches = {
-      brand_non_matches: [
-        {
-          pipeline_brand: 'Black Mountain Shaving',
-          wsdb_brand: 'Mountain Hare Shaving',
-          added_at: '2025-12-17T10:30:00Z',
-        },
-      ],
-      scent_non_matches: [
-        {
-          pipeline_brand: 'Barrister and Mann',
-          pipeline_scent: 'Le Grand Chypre',
-          wsdb_brand: 'Barrister and Mann',
-          wsdb_scent: 'Le Petit Chypre',
-          added_at: '2025-12-17T10:31:00Z',
-        },
-      ],
+      brand_non_matches: { 'Black Mountain Shaving': ['Mountain Hare Shaving'] },
+      scent_non_matches: { 'Barrister and Mann': { 'Le Grand Chypre': ['Le Petit Chypre'] } },
     };
 
     const mockBatchAnalysisResponse = {
@@ -1634,8 +1624,8 @@ describe('WSDBAlignmentAnalyzer', () => {
         .mockResolvedValueOnce({
           ok: true,
           json: async () => ({
-            brand_non_matches: [],
-            scent_non_matches: [],
+            brand_non_matches: {},
+            scent_non_matches: {},
           }),
         });
 
@@ -1695,8 +1685,8 @@ describe('WSDBAlignmentAnalyzer', () => {
         .mockResolvedValueOnce({
           ok: true,
           json: async () => ({
-            brand_non_matches: [],
-            scent_non_matches: [],
+            brand_non_matches: {},
+            scent_non_matches: {},
           }),
         })
         .mockResolvedValueOnce({

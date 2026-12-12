@@ -41,23 +41,12 @@ interface PipelineSoap {
   }>;
 }
 
-interface BrandNonMatch {
-  pipeline_brand: string;
-  wsdb_brand: string;
-  added_at: string;
-}
-
-interface ScentNonMatch {
-  pipeline_brand: string;
-  pipeline_scent: string;
-  wsdb_brand: string;
-  wsdb_scent: string;
-  added_at: string;
-}
-
+// Shape of GET /api/wsdb-alignment/non-matches (webui/api/utils/non_matches.py)
 interface NonMatches {
-  brand_non_matches: BrandNonMatch[];
-  scent_non_matches: ScentNonMatch[];
+  /** canonical brand -> brands it must not match */
+  brand_non_matches: Record<string, string[]>;
+  /** brand -> canonical scent -> scents it must not match */
+  scent_non_matches: Record<string, Record<string, string[]>>;
 }
 
 const WSDBAlignmentAnalyzer: React.FC = () => {
@@ -88,8 +77,8 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
   const [analysisMode, setAnalysisMode] = useState<'brands' | 'brand_scent'>('brands');
   const [viewMode, setViewMode] = useState<'alignment' | 'slug_finder'>('alignment');
   const [nonMatches, setNonMatches] = useState<NonMatches>({
-    brand_non_matches: [],
-    scent_non_matches: [],
+    brand_non_matches: {},
+    scent_non_matches: {},
   });
   // Data source and month selection for match files mode
   const [dataSource, setDataSource] = useState<'catalog' | 'match_files'>('catalog');
@@ -378,11 +367,10 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
   };
 
   // Check if a match is a saved non-match (not just pending)
-  // Note: nonMatches.scent_non_matches is actually a nested dict: {brand: {scent_key: [list]}}
   const isNonMatch = (source: AlignmentResult, match: FuzzyMatch): boolean => {
     if (analysisMode === 'brands') {
       // Brand non-matches structure: {brand_key: [list_of_non_matches]}
-      const brandNonMatches = (nonMatches.brand_non_matches as any) || {};
+      const brandNonMatches = nonMatches.brand_non_matches || {};
       const sourceBrand = source.source_brand;
       const matchBrand = match.brand;
 
@@ -413,7 +401,7 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
       return false;
     } else {
       // Scent non-matches structure: {brand: {scent_key: [list_of_non_matches]}}
-      const scentNonMatches = (nonMatches.scent_non_matches as any) || {};
+      const scentNonMatches = nonMatches.scent_non_matches || {};
       const brandData = scentNonMatches[source.source_brand] || {};
       const sourceScent = source.source_scent || '';
       const matchName = match.name || '';
