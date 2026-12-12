@@ -1,3 +1,4 @@
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,5 +14,6 @@ def test_dockerfile_installs_git_and_rsync():
     assert "git" in text and "rsync" in text
 
 
-def test_requirements_has_prometheus_client():
-    assert "prometheus_client" in (ROOT / "requirements.txt").read_text()
+def test_pyproject_has_prometheus_client():
+    deps = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["dependencies"]
+    assert any(d.startswith("prometheus_client") for d in deps)
