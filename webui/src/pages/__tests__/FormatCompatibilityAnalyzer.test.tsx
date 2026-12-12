@@ -30,7 +30,7 @@ jest.mock('@/components/domain/CommentModal', () => ({
   __esModule: true,
   default: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
     isOpen ? (
-      <div data-testid="comment-modal">
+      <div data-testid='comment-modal'>
         <button onClick={onClose}>Close</button>
       </div>
     ) : null,
@@ -40,7 +40,7 @@ jest.mock('@/components/domain/CommentModal', () => ({
 jest.mock('@/components/feedback/ErrorDisplay', () => ({
   __esModule: true,
   default: ({ error }: { error: string }) => (
-    <div data-testid="error-display">
+    <div data-testid='error-display'>
       <div>Error</div>
       <div>{error}</div>
     </div>
@@ -57,14 +57,11 @@ jest.mock('@/components/forms/MonthSelector', () => ({
     selectedMonths: string[];
     onMonthsChange: (months: string[]) => void;
   }) => (
-    <div data-testid="month-selector">
-      <button
-        onClick={() => onMonthsChange(['2025-05'])}
-        data-testid="select-month-button"
-      >
+    <div data-testid='month-selector'>
+      <button onClick={() => onMonthsChange(['2025-05'])} data-testid='select-month-button'>
         Select Month
       </button>
-      <div data-testid="selected-months">{selectedMonths.join(', ')}</div>
+      <div data-testid='selected-months'>{selectedMonths.join(', ')}</div>
     </div>
   ),
 }));
@@ -218,12 +215,15 @@ describe('FormatCompatibilityAnalyzer', () => {
     const analyzeButton = screen.getByText('Analyze');
     await user.click(analyzeButton);
 
-    await waitFor(() => {
-      // ErrorDisplay component shows "Error" heading and the error message
-      // handleApiError returns error.message for Error objects
-      expect(screen.getByText('Error')).toBeInTheDocument();
-      expect(screen.getByText(errorMessage)).toBeInTheDocument();
-    }, { timeout: 3000 });
+    await waitFor(
+      () => {
+        // ErrorDisplay component shows "Error" heading and the error message
+        // handleApiError returns error.message for Error objects
+        expect(screen.getByText('Error')).toBeInTheDocument();
+        expect(screen.getByText(errorMessage)).toBeInTheDocument();
+      },
+      { timeout: 3000 }
+    );
   });
 
   test('filters results by severity', async () => {
@@ -333,4 +333,3 @@ describe('FormatCompatibilityAnalyzer', () => {
     });
   });
 });
-

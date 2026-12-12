@@ -49,7 +49,7 @@ export const hasEnrichPhaseChanges = (
     // For razor field, check format changes (enriched format vs matched format)
     const matchedFormat = matchedData?.format;
     const enrichedFormat = enrichedData?.format;
-    
+
     // Only consider it a change if the enriched format exists and is different
     return enrichedFormat !== undefined && enrichedFormat !== matchedFormat;
   } else {

@@ -68,7 +68,12 @@ describe('getWsdbSlug', () => {
   it('should match via brand alias', () => {
     // "The Artisan Soap Shoppe" has alias "The Artisan Shave Shoppe"
     // WSDB has "The Artisan Shave Shoppe" - should match via alias
-    const slug = getWsdbSlug('The Artisan Soap Shoppe', 'Crisp Vetiver', mockWsdbSoaps, mockPipelineSoaps);
+    const slug = getWsdbSlug(
+      'The Artisan Soap Shoppe',
+      'Crisp Vetiver',
+      mockWsdbSoaps,
+      mockPipelineSoaps
+    );
     expect(slug).toBe('artisan-shave-shoppe-crisp-vetiver');
   });
 
@@ -78,7 +83,12 @@ describe('getWsdbSlug', () => {
     const wsdbSoapsWithoutCanonical = mockWsdbSoaps.filter(
       soap => !(soap.brand === 'Stirling Soap Co.' && soap.name === 'Executive Man')
     );
-    const slug = getWsdbSlug('Stirling Soap Co.', 'Executive Man', wsdbSoapsWithoutCanonical, mockPipelineSoaps);
+    const slug = getWsdbSlug(
+      'Stirling Soap Co.',
+      'Executive Man',
+      wsdbSoapsWithoutCanonical,
+      mockPipelineSoaps
+    );
     // Should match the alias entry
     expect(slug).toBe('stirling-executive-man-scent');
   });
@@ -162,7 +172,12 @@ describe('getWsdbSlug', () => {
       return p;
     });
 
-    const slug = getWsdbSlug('The Artisan Soap Shoppe', 'Crisp Vetiver', extendedWsdbSoaps, extendedPipelineSoaps);
+    const slug = getWsdbSlug(
+      'The Artisan Soap Shoppe',
+      'Crisp Vetiver',
+      extendedWsdbSoaps,
+      extendedPipelineSoaps
+    );
     expect(slug).toBe('artisan-shave-shoppe-crisp-vetiver-alias');
   });
 
@@ -186,7 +201,12 @@ describe('getWsdbSlug', () => {
           ],
         },
       ];
-      const slug = getWsdbSlug('Talbot Shaving Soap', 'Gates of the Arctic', wsdbSoaps, pipelineSoaps);
+      const slug = getWsdbSlug(
+        'Talbot Shaving Soap',
+        'Gates of the Arctic',
+        wsdbSoaps,
+        pipelineSoaps
+      );
       expect(slug).toBe('talbot-shaving-gates-of-the-arctic');
     });
 
@@ -209,7 +229,12 @@ describe('getWsdbSlug', () => {
           ],
         },
       ];
-      const slug = getWsdbSlug('Barrister and Mann', 'Gates of the Arctic Soap', wsdbSoaps, pipelineSoaps);
+      const slug = getWsdbSlug(
+        'Barrister and Mann',
+        'Gates of the Arctic Soap',
+        wsdbSoaps,
+        pipelineSoaps
+      );
       expect(slug).toBe('barrister-and-mann-gates-of-the-arctic');
     });
 
@@ -232,7 +257,12 @@ describe('getWsdbSlug', () => {
           ],
         },
       ];
-      const slug = getWsdbSlug('Talbot Shaving Soap', 'Gates of the Arctic Soap', wsdbSoaps, pipelineSoaps);
+      const slug = getWsdbSlug(
+        'Talbot Shaving Soap',
+        'Gates of the Arctic Soap',
+        wsdbSoaps,
+        pipelineSoaps
+      );
       expect(slug).toBe('talbot-shaving-gates-of-the-arctic');
     });
 
@@ -278,10 +308,18 @@ describe('getWsdbSlug', () => {
           ],
         },
       ];
-      expect(getWsdbSlug('Test Brand Soap', 'Test Scent', wsdbSoaps, pipelineSoaps)).toBe('test-brand-test-scent');
-      expect(getWsdbSlug('Test Brand SOAP', 'Test Scent', wsdbSoaps, pipelineSoaps)).toBe('test-brand-test-scent');
-      expect(getWsdbSlug('Test Brand', 'Test Scent Soap', wsdbSoaps, pipelineSoaps)).toBe('test-brand-test-scent');
-      expect(getWsdbSlug('Test Brand', 'Test Scent SOAP', wsdbSoaps, pipelineSoaps)).toBe('test-brand-test-scent');
+      expect(getWsdbSlug('Test Brand Soap', 'Test Scent', wsdbSoaps, pipelineSoaps)).toBe(
+        'test-brand-test-scent'
+      );
+      expect(getWsdbSlug('Test Brand SOAP', 'Test Scent', wsdbSoaps, pipelineSoaps)).toBe(
+        'test-brand-test-scent'
+      );
+      expect(getWsdbSlug('Test Brand', 'Test Scent Soap', wsdbSoaps, pipelineSoaps)).toBe(
+        'test-brand-test-scent'
+      );
+      expect(getWsdbSlug('Test Brand', 'Test Scent SOAP', wsdbSoaps, pipelineSoaps)).toBe(
+        'test-brand-test-scent'
+      );
     });
 
     it('should only strip "soap" when at the end, not in the middle', () => {
@@ -304,7 +342,9 @@ describe('getWsdbSlug', () => {
         },
       ];
       // "Soap" is in the middle - should not be stripped, should match directly
-      expect(getWsdbSlug('Soap Company', 'Test Scent', wsdbSoaps, pipelineSoaps)).toBe('soap-company-test-scent');
+      expect(getWsdbSlug('Soap Company', 'Test Scent', wsdbSoaps, pipelineSoaps)).toBe(
+        'soap-company-test-scent'
+      );
       // But "Soap Company Soap" should match "Soap Company" (stripping trailing "Soap")
       const pipelineSoapsWithSoap: PipelineSoap[] = [
         {
@@ -453,11 +493,12 @@ describe('getWsdbSlug', () => {
           ],
         },
       ];
-      expect(getWsdbSlug('Café Soap', 'Espresso Soap', wsdbSoaps, pipelineSoaps)).toBe('cafe-espresso');
+      expect(getWsdbSlug('Café Soap', 'Espresso Soap', wsdbSoaps, pipelineSoaps)).toBe(
+        'cafe-espresso'
+      );
       expect(getWsdbSlug('Barrister & Mann Soap', 'Seville', wsdbSoaps, pipelineSoaps)).toBe(
         'barrister-and-mann-seville'
       );
     });
   });
 });
-

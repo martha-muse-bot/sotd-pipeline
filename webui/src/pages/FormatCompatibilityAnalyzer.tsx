@@ -142,11 +142,11 @@ const FormatCompatibilityAnalyzer: React.FC = () => {
   };
 
   return (
-    <div className="w-full p-4 max-w-full overflow-x-hidden">
+    <div className='w-full p-4 max-w-full overflow-x-hidden'>
       {/* Controls and Header */}
-      <div className="mb-4">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Format Compatibility Analyzer</h1>
-        <p className="text-gray-600 mb-4">
+      <div className='mb-4'>
+        <h1 className='text-3xl font-bold text-gray-900 mb-2'>Format Compatibility Analyzer</h1>
+        <p className='text-gray-600 mb-4'>
           Identify incompatible razor and blade format combinations to catch matching errors and
           data quality issues.
         </p>
@@ -155,49 +155,47 @@ const FormatCompatibilityAnalyzer: React.FC = () => {
         <DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />
 
         {/* Controls Section */}
-        <div className="space-y-4 mb-4">
-          <div className="flex flex-wrap gap-4 items-end">
-            <div className="min-w-0 flex-1 sm:flex-none">
+        <div className='space-y-4 mb-4'>
+          <div className='flex flex-wrap gap-4 items-end'>
+            <div className='min-w-0 flex-1 sm:flex-none'>
               <label
-                htmlFor="month-selector"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                htmlFor='month-selector'
+                className='block text-sm font-medium text-gray-700 mb-1'
               >
                 Month
               </label>
               <MonthSelector
                 selectedMonths={selectedMonths}
                 onMonthsChange={handleMonthChange}
-                label="Select Month"
+                label='Select Month'
                 multiple={true}
                 enableDeltaMonths={true}
                 onDeltaMonthsChange={handleDeltaMonthsChange}
               />
             </div>
-            <div className="min-w-0 flex-1 sm:flex-none">
+            <div className='min-w-0 flex-1 sm:flex-none'>
               <label
-                htmlFor="severity-filter"
-                className="block text-sm font-medium text-gray-700 mb-1"
+                htmlFor='severity-filter'
+                className='block text-sm font-medium text-gray-700 mb-1'
               >
                 Severity Filter
               </label>
               <select
-                id="severity-filter"
+                id='severity-filter'
                 value={severityFilter}
-                onChange={e =>
-                  setSeverityFilter(e.target.value as 'error' | 'warning' | 'all')
-                }
-                className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                onChange={e => setSeverityFilter(e.target.value as 'error' | 'warning' | 'all')}
+                className='w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'
               >
-                <option value="all">All Issues</option>
-                <option value="error">Errors Only</option>
-                <option value="warning">Warnings Only</option>
+                <option value='all'>All Issues</option>
+                <option value='error'>Errors Only</option>
+                <option value='warning'>Warnings Only</option>
               </select>
             </div>
-            <div className="min-w-0 flex-1 sm:flex-none">
+            <div className='min-w-0 flex-1 sm:flex-none'>
               <button
                 onClick={handleAnalyze}
                 disabled={loading || selectedMonths.length === 0}
-                className="w-full sm:w-auto bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed h-10"
+                className='w-full sm:w-auto bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed h-10'
               >
                 {loading ? 'Analyzing...' : 'Analyze'}
               </button>
@@ -208,52 +206,52 @@ const FormatCompatibilityAnalyzer: React.FC = () => {
 
       {/* Error Display */}
       {error && (
-        <div className="mb-4">
+        <div className='mb-4'>
           <ErrorDisplay error={error} onRetry={() => setError(null)} />
         </div>
       )}
 
       {/* Loading Spinner */}
       {loading && (
-        <div className="mb-4">
-          <LoadingSpinner message="Analyzing format compatibility..." />
+        <div className='mb-4'>
+          <LoadingSpinner message='Analyzing format compatibility...' />
         </div>
       )}
 
       {/* Results Table */}
       {results && (
-        <div className="bg-white rounded-lg shadow">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <div className="min-w-0 flex-1">
-                <h3 className="text-lg font-medium text-gray-900">Analysis Results</h3>
-                <div className="mt-2 text-sm text-gray-600 flex flex-wrap gap-4">
-                  <span className="whitespace-nowrap">
+        <div className='bg-white rounded-lg shadow'>
+          <div className='px-6 py-4 border-b border-gray-200'>
+            <div className='flex items-center justify-between'>
+              <div className='min-w-0 flex-1'>
+                <h3 className='text-lg font-medium text-gray-900'>Analysis Results</h3>
+                <div className='mt-2 text-sm text-gray-600 flex flex-wrap gap-4'>
+                  <span className='whitespace-nowrap'>
                     Month{selectedMonths.length > 1 ? 's' : ''}:{' '}
-                    <span className="font-medium">
+                    <span className='font-medium'>
                       {selectedMonths.length > 1 ? 'Multiple' : selectedMonths[0] || ''}
                     </span>
                   </span>
-                  <span className="whitespace-nowrap">
-                    Total Issues: <span className="font-medium">{results.total_issues}</span>
+                  <span className='whitespace-nowrap'>
+                    Total Issues: <span className='font-medium'>{results.total_issues}</span>
                   </span>
-                  <span className="whitespace-nowrap">
-                    Errors: <span className="font-medium text-red-600">{results.errors}</span>
+                  <span className='whitespace-nowrap'>
+                    Errors: <span className='font-medium text-red-600'>{results.errors}</span>
                   </span>
-                  <span className="whitespace-nowrap">
+                  <span className='whitespace-nowrap'>
                     Warnings:{' '}
-                    <span className="font-medium text-yellow-600">{results.warnings}</span>
+                    <span className='font-medium text-yellow-600'>{results.warnings}</span>
                   </span>
-                  <span className="whitespace-nowrap">
+                  <span className='whitespace-nowrap'>
                     Processing Time:{' '}
-                    <span className="font-medium">{results.processing_time.toFixed(2)}s</span>
+                    <span className='font-medium'>{results.processing_time.toFixed(2)}s</span>
                   </span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="p-6">
+          <div className='p-6'>
             {results.results.length > 0 ? (
               <FormatCompatibilityTable
                 data={results.results}
@@ -261,10 +259,10 @@ const FormatCompatibilityAnalyzer: React.FC = () => {
                 commentLoading={commentLoading}
               />
             ) : (
-              <div className="text-center py-8">
-                <div className="text-green-600 text-4xl mb-2">✅</div>
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No Issues Found</h3>
-                <p className="text-gray-600">
+              <div className='text-center py-8'>
+                <div className='text-green-600 text-4xl mb-2'>✅</div>
+                <h3 className='text-lg font-medium text-gray-900 mb-2'>No Issues Found</h3>
+                <p className='text-gray-600'>
                   No format compatibility issues found for the selected months and severity filter.
                 </p>
               </div>
@@ -275,11 +273,11 @@ const FormatCompatibilityAnalyzer: React.FC = () => {
 
       {/* Ready State */}
       {!loading && !results && !error && (
-        <div className="bg-white rounded-lg shadow p-6">
-          <div className="text-center py-8">
-            <div className="text-gray-400 text-6xl mb-4">🔍</div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Ready to Analyze</h3>
-            <p className="text-gray-600">
+        <div className='bg-white rounded-lg shadow p-6'>
+          <div className='text-center py-8'>
+            <div className='text-gray-400 text-6xl mb-4'>🔍</div>
+            <h3 className='text-lg font-medium text-gray-900 mb-2'>Ready to Analyze</h3>
+            <p className='text-gray-600'>
               Select a month and severity filter, then click &quot;Analyze&quot; to begin format
               compatibility analysis.
             </p>
@@ -304,4 +302,3 @@ const FormatCompatibilityAnalyzer: React.FC = () => {
 };
 
 export default FormatCompatibilityAnalyzer;
-

@@ -134,10 +134,13 @@ interface VerificationsTableProps {
   onDataRefresh: () => void;
 }
 
-function VerificationsTable({ verifications, field, month: _month, onDataRefresh }: VerificationsTableProps) {
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: 'confidence', desc: false },
-  ]);
+function VerificationsTable({
+  verifications,
+  field,
+  month: _month,
+  onDataRefresh,
+}: VerificationsTableProps) {
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'confidence', desc: false }]);
   const [verdictFilter, setVerdictFilter] = useState<string>('all');
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   const [bulkApproving, setBulkApproving] = useState(false);
@@ -190,17 +193,13 @@ function VerificationsTable({ verifications, field, month: _month, onDataRefresh
       {
         accessorKey: 'original',
         header: 'Original',
-        cell: ({ getValue }) => (
-          <span className='text-sm font-mono'>{getValue<string>()}</span>
-        ),
+        cell: ({ getValue }) => <span className='text-sm font-mono'>{getValue<string>()}</span>,
       },
       {
         id: 'matched_display',
         header: 'Matched',
         accessorFn: row => formatMatched(row.matched),
-        cell: ({ getValue }) => (
-          <span className='text-sm'>{getValue<string>()}</span>
-        ),
+        cell: ({ getValue }) => <span className='text-sm'>{getValue<string>()}</span>,
       },
       {
         accessorKey: 'match_type',
@@ -273,7 +272,10 @@ function VerificationsTable({ verifications, field, month: _month, onDataRefresh
     setApproveError(null);
 
     // Group by field
-    const byField: Record<string, Array<{ original: string; matched: Record<string, unknown> }>> = {};
+    const byField: Record<
+      string,
+      Array<{ original: string; matched: Record<string, unknown> }>
+    > = {};
     for (const row of selectedVerified) {
       const item = row.original;
       if (!byField[item.field]) byField[item.field] = [];
@@ -323,26 +325,22 @@ function VerificationsTable({ verifications, field, month: _month, onDataRefresh
           </SelectContent>
         </Select>
 
-
         {selectedVerified.length > 0 && (
           <Button
             onClick={handleBulkApprove}
             disabled={bulkApproving}
             className='bg-green-600 hover:bg-green-700 text-white'
           >
-            {bulkApproving
-              ? 'Approving...'
-              : `Approve ${selectedVerified.length} verified`}
+            {bulkApproving ? 'Approving...' : `Approve ${selectedVerified.length} verified`}
           </Button>
         )}
         {selectedRows.length > 0 && selectedRows.length !== selectedVerified.length && (
           <span className='text-xs text-amber-600'>
-            {selectedRows.length - selectedVerified.length} non-verified item(s) excluded from bulk approve
+            {selectedRows.length - selectedVerified.length} non-verified item(s) excluded from bulk
+            approve
           </span>
         )}
-        {approveError && (
-          <span className='text-xs text-red-600'>{approveError}</span>
-        )}
+        {approveError && <span className='text-xs text-red-600'>{approveError}</span>}
       </div>
 
       {/* Table */}
@@ -381,10 +379,7 @@ function VerificationsTable({ verifications, field, month: _month, onDataRefresh
           <TableBody>
             {table.getRowModel().rows.length ? (
               table.getRowModel().rows.map(row => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && 'selected'}
-                >
+                <TableRow key={row.id} data-state={row.getIsSelected() && 'selected'}>
                   {row.getVisibleCells().map(cell => (
                     <TableCell key={cell.id}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -508,15 +503,12 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
       {/* Summary + toggle */}
       <div className='flex flex-wrap gap-3 items-center'>
         <span className='text-sm text-gray-600'>
-          <span className='font-semibold'>{pendingCount}</span> pending proposal{pendingCount !== 1 ? 's' : ''}
+          <span className='font-semibold'>{pendingCount}</span> pending proposal
+          {pendingCount !== 1 ? 's' : ''}
         </span>
         <span className='text-sm text-gray-400'>({fieldProposals.length} total)</span>
         <label className='flex items-center gap-1 text-sm text-gray-600 ml-auto cursor-pointer'>
-          <Checkbox
-            checked={showAll}
-            onCheckedChange={v => setShowAll(!!v)}
-            className='h-4 w-4'
-          />
+          <Checkbox checked={showAll} onCheckedChange={v => setShowAll(!!v)} className='h-4 w-4' />
           Show accepted/rejected
         </label>
       </div>
@@ -587,11 +579,7 @@ function ProposalCard({
   const isLoading = actionLoading === index;
 
   return (
-    <div
-      className={`border rounded-lg p-4 ${
-        isActedOn ? 'bg-gray-50 opacity-75' : 'bg-white'
-      }`}
-    >
+    <div className={`border rounded-lg p-4 ${isActedOn ? 'bg-gray-50 opacity-75' : 'bg-white'}`}>
       <div className='flex flex-wrap gap-2 items-center mb-2'>
         <ProposalTypeBadge type={proposal.type} />
         <span className='capitalize text-sm font-medium text-gray-700'>{proposal.field}</span>
@@ -760,7 +748,8 @@ const AgentReviewPanel: React.FC<AgentReviewPanelProps> = ({
 
   const verificationCount = verifiedData?.verifications?.filter(v => v.field === field).length ?? 0;
   const proposalCount = proposedData?.proposals?.filter(p => p.field === field).length ?? 0;
-  const pendingProposals = proposedData?.proposals?.filter(p => p.field === field && !p._status).length ?? 0;
+  const pendingProposals =
+    proposedData?.proposals?.filter(p => p.field === field && !p._status).length ?? 0;
 
   return (
     <div className='bg-white rounded-lg shadow'>
@@ -770,7 +759,8 @@ const AgentReviewPanel: React.FC<AgentReviewPanelProps> = ({
           Month: <span className='font-medium'>{month}</span>
           {verifiedData?.metadata.processed_at && (
             <>
-              {' '} | Processed:{' '}
+              {' '}
+              | Processed:{' '}
               <span className='font-medium'>
                 {new Date(verifiedData.metadata.processed_at).toLocaleString()}
               </span>
@@ -782,9 +772,7 @@ const AgentReviewPanel: React.FC<AgentReviewPanelProps> = ({
       <div className='p-6'>
         <Tabs defaultValue='verifications'>
           <TabsList>
-            <TabsTrigger value='verifications'>
-              Verifications ({verificationCount})
-            </TabsTrigger>
+            <TabsTrigger value='verifications'>Verifications ({verificationCount})</TabsTrigger>
             <TabsTrigger value='proposals'>
               Proposals ({pendingProposals > 0 ? `${pendingProposals} pending` : proposalCount})
             </TabsTrigger>

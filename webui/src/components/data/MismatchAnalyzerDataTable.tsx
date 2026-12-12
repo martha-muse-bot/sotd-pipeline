@@ -2,15 +2,28 @@ import React, { useMemo, useState, useCallback } from 'react';
 import { ColumnDef, Row, SortingState } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/data-table';
 import { CommentDisplay } from '../domain/CommentDisplay';
-import { MismatchItem, BrushMatchedData, isBrushMatchedData, AnalyzerDataItem, isGroupedDataItem } from '../../services/api';
+import {
+  MismatchItem,
+  BrushMatchedData,
+  isBrushMatchedData,
+  AnalyzerDataItem,
+  isGroupedDataItem,
+} from '../../services/api';
 import EnrichPhaseModal from '../ui/EnrichPhaseModal';
 import HeaderFilter, { HeaderFilterOption } from '../ui/header-filter';
 import { hasEnrichPhaseChanges } from '../../utils/enrichPhaseUtils';
 import ExpandablePatterns from '../ui/ExpandablePatterns';
 import MashupExclusionBadge from '../ui/MashupExclusionBadge';
 import SampleUsageBadge from '../ui/SampleUsageBadge';
-import { getBrushComponentPattern, formatBrushComponent, formatMatchedData } from '../../utils/productDataFormatter';
-import { isGroupedSoapMashupExcluded, mismatchItemShowsMashupExclusion } from '../../utils/soapMashup';
+import {
+  getBrushComponentPattern,
+  formatBrushComponent,
+  formatMatchedData,
+} from '../../utils/productDataFormatter';
+import {
+  isGroupedSoapMashupExcluded,
+  mismatchItemShowsMashupExclusion,
+} from '../../utils/soapMashup';
 import {
   getSoapSampleType,
   isGroupedSoapSampleUsage,
@@ -168,11 +181,14 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
   const [internalBrushTypeFilter, setInternalBrushTypeFilter] = useState<Set<string>>(new Set());
   const [internalStrategyFilter, setInternalStrategyFilter] = useState<Set<string>>(new Set());
 
-  const matchTypeFilter = externalMatchTypeFilter !== undefined ? externalMatchTypeFilter : internalMatchTypeFilter;
+  const matchTypeFilter =
+    externalMatchTypeFilter !== undefined ? externalMatchTypeFilter : internalMatchTypeFilter;
   const setMatchTypeFilter = onMatchTypeFilterChange || setInternalMatchTypeFilter;
-  const brushTypeFilter = externalBrushTypeFilter !== undefined ? externalBrushTypeFilter : internalBrushTypeFilter;
+  const brushTypeFilter =
+    externalBrushTypeFilter !== undefined ? externalBrushTypeFilter : internalBrushTypeFilter;
   const setBrushTypeFilter = onBrushTypeFilterChange || setInternalBrushTypeFilter;
-  const strategyFilter = externalStrategyFilter !== undefined ? externalStrategyFilter : internalStrategyFilter;
+  const strategyFilter =
+    externalStrategyFilter !== undefined ? externalStrategyFilter : internalStrategyFilter;
   const setStrategyFilter = onStrategyFilterChange || setInternalStrategyFilter;
 
   // Sorting state - use external if provided, otherwise internal
@@ -437,76 +453,76 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
       // Selection column
       ...(onItemSelection
         ? [
-          {
-            id: 'selection',
-            header: () => {
-              // For now, use all data since we can't easily access visible rows from header
-              // This will be fixed in a future update when we can pass table context
-              return (
-                <div className='flex items-center gap-2'>
-                  <span>Select</span>
-                </div>
-              );
-            },
-            cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
-              const item = row.original;
-              // Generate key based on data type
-              const itemKey = isGroupedDataItem(item)
-                ? `${field}:${item.matched_string?.toLowerCase() || 'unknown'}`
-                : `${field}:${item.original?.toLowerCase() || 'unknown'}`;
-              const isSelected = selectedItems.has(itemKey);
+            {
+              id: 'selection',
+              header: () => {
+                // For now, use all data since we can't easily access visible rows from header
+                // This will be fixed in a future update when we can pass table context
+                return (
+                  <div className='flex items-center gap-2'>
+                    <span>Select</span>
+                  </div>
+                );
+              },
+              cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
+                const item = row.original;
+                // Generate key based on data type
+                const itemKey = isGroupedDataItem(item)
+                  ? `${field}:${item.matched_string?.toLowerCase() || 'unknown'}`
+                  : `${field}:${item.original?.toLowerCase() || 'unknown'}`;
+                const isSelected = selectedItems.has(itemKey);
 
-              return (
-                <input
-                  type='checkbox'
-                  checked={isSelected}
-                  onChange={e => onItemSelection?.(itemKey, e.target.checked)}
-                  className='rounded border-gray-300 text-blue-600 focus:ring-blue-500'
-                />
-              );
+                return (
+                  <input
+                    type='checkbox'
+                    checked={isSelected}
+                    onChange={e => onItemSelection?.(itemKey, e.target.checked)}
+                    className='rounded border-gray-300 text-blue-600 focus:ring-blue-500'
+                  />
+                );
+              },
+              enableSorting: false,
             },
-            enableSorting: false,
-          },
-        ]
+          ]
         : []),
 
       // Status column
       ...(isItemConfirmed
         ? [
-          {
-            id: 'status',
-            header: 'Status',
-            cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
-              const item = row.original;
-              // Only show status for regular items, not grouped data
-              if (isGroupedDataItem(item)) {
-                return <span className="text-gray-400">N/A</span>;
-              }
-              const isConfirmed = isItemConfirmed(item);
+            {
+              id: 'status',
+              header: 'Status',
+              cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
+                const item = row.original;
+                // Only show status for regular items, not grouped data
+                if (isGroupedDataItem(item)) {
+                  return <span className='text-gray-400'>N/A</span>;
+                }
+                const isConfirmed = isItemConfirmed(item);
 
-              return (
-                <div className='flex items-center'>
-                  {isConfirmed ? (
-                    <span className='inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800'>
-                      ✅ Confirmed
-                    </span>
-                  ) : (
-                    <span className='inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800'>
-                      ⚠️ Unconfirmed
-                    </span>
-                  )}
-                </div>
-              );
+                return (
+                  <div className='flex items-center'>
+                    {isConfirmed ? (
+                      <span className='inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800'>
+                        ✅ Confirmed
+                      </span>
+                    ) : (
+                      <span className='inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800'>
+                        ⚠️ Unconfirmed
+                      </span>
+                    )}
+                  </div>
+                );
+              },
             },
-          },
-        ]
+          ]
         : []),
       {
         accessorKey: 'count',
         header: 'Count',
         cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
           const item = row.original;
-          const count = isGroupedDataItem(item) ? item.total_count : (item.count || 1);
+          const count = isGroupedDataItem(item) ? item.total_count : item.count || 1;
           return (
             <span className='inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800'>
               {count}
@@ -524,9 +540,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
             return (
               <div className='flex items-center'>
                 <span className='text-lg mr-2'>📊</span>
-                <span className='text-sm font-medium text-blue-600'>
-                  Grouped
-                </span>
+                <span className='text-sm font-medium text-blue-600'>Grouped</span>
               </div>
             );
           }
@@ -595,97 +609,101 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
         },
       },
       // Only show matched column for non-grouped data
-      ...(data.some(item => !isGroupedDataItem(item)) ? [{
-        accessorKey: 'matched',
-        header: 'Matched',
-        sortingFn: (rowA, rowB) => {
-          const a = formatMatchedData(rowA.original.matched, field, rowA.original.enriched);
-          const b = formatMatchedData(rowB.original.matched, field, rowB.original.enriched);
-          return a.localeCompare(b);
-        },
-        cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
-          const item = row.original;
+      ...(data.some(item => !isGroupedDataItem(item))
+        ? [
+            {
+              accessorKey: 'matched',
+              header: 'Matched',
+              sortingFn: (rowA, rowB) => {
+                const a = formatMatchedData(rowA.original.matched, field, rowA.original.enriched);
+                const b = formatMatchedData(rowB.original.matched, field, rowB.original.enriched);
+                return a.localeCompare(b);
+              },
+              cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
+                const item = row.original;
 
-          // Only show for non-grouped data
-          if (isGroupedDataItem(item)) {
-            return null;
-          }
+                // Only show for non-grouped data
+                if (isGroupedDataItem(item)) {
+                  return null;
+                }
 
-          const formattedData = formatMatchedData(item.matched, field, item.enriched);
+                const formattedData = formatMatchedData(item.matched, field, item.enriched);
 
-          const showMashupExclusion = mismatchItemShowsMashupExclusion(field, item);
-          const showSampleUsage = mismatchItemShowsSampleUsage(field, item);
-          const sampleType = getSoapSampleType(item);
+                const showMashupExclusion = mismatchItemShowsMashupExclusion(field, item);
+                const showSampleUsage = mismatchItemShowsSampleUsage(field, item);
+                const sampleType = getSoapSampleType(item);
 
-          // Check if there are enrich-phase changes using the enriched data from the API response
-          const hasChanges =
-            item.enriched &&
-            hasEnrichPhaseChanges(
-              item.matched as Record<string, any>,
-              item.enriched as Record<string, any>,
-              field
-            );
+                // Check if there are enrich-phase changes using the enriched data from the API response
+                const hasChanges =
+                  item.enriched &&
+                  hasEnrichPhaseChanges(
+                    item.matched as Record<string, any>,
+                    item.enriched as Record<string, any>,
+                    field
+                  );
 
-          const handleEnrichClick = () => {
-            if (hasChanges) {
-              setModalData({
-                originalData: item.matched as Record<string, any>,
-                enrichedData: item.enriched as Record<string, any>,
-                originalText: item.original,
-              });
-              setModalOpen(true);
-            }
-          };
+                const handleEnrichClick = () => {
+                  if (hasChanges) {
+                    setModalData({
+                      originalData: item.matched as Record<string, any>,
+                      enrichedData: item.enriched as Record<string, any>,
+                      originalText: item.original,
+                    });
+                    setModalOpen(true);
+                  }
+                };
 
-          const statusIndicators =
-            showSampleUsage || showMashupExclusion ? (
-              <div className="flex flex-col items-start gap-1 shrink-0 ml-2">
-                {showSampleUsage ? <SampleUsageBadge sampleType={sampleType} /> : null}
-                {showMashupExclusion ? <MashupExclusionBadge /> : null}
-              </div>
-            ) : null;
-
-          // For brush field, render with line breaks
-          if (field === 'brush' && formattedData.includes('\n')) {
-            const content = (
-              <div className="flex items-start gap-2">
-                <div
-                  className={`text-sm text-gray-900 flex-1 ${hasChanges ? 'border-l-4 border-blue-500 pl-2 bg-blue-50 cursor-pointer hover:bg-blue-100' : ''}`}
-                  onClick={hasChanges ? handleEnrichClick : undefined}
-                  title={formattedData}
-                >
-                  {hasChanges && <span className='text-blue-600 text-xs mr-1'>🔄</span>}
-                  {formattedData.split('\n').map((line, index) => (
-                    <div key={index} className={index > 0 ? 'mt-1' : ''}>
-                      {line}
+                const statusIndicators =
+                  showSampleUsage || showMashupExclusion ? (
+                    <div className='flex flex-col items-start gap-1 shrink-0 ml-2'>
+                      {showSampleUsage ? <SampleUsageBadge sampleType={sampleType} /> : null}
+                      {showMashupExclusion ? <MashupExclusionBadge /> : null}
                     </div>
-                  ))}
-                </div>
-                {statusIndicators}
-              </div>
-            );
+                  ) : null;
 
-            return content;
-          }
+                // For brush field, render with line breaks
+                if (field === 'brush' && formattedData.includes('\n')) {
+                  const content = (
+                    <div className='flex items-start gap-2'>
+                      <div
+                        className={`text-sm text-gray-900 flex-1 ${hasChanges ? 'border-l-4 border-blue-500 pl-2 bg-blue-50 cursor-pointer hover:bg-blue-100' : ''}`}
+                        onClick={hasChanges ? handleEnrichClick : undefined}
+                        title={formattedData}
+                      >
+                        {hasChanges && <span className='text-blue-600 text-xs mr-1'>🔄</span>}
+                        {formattedData.split('\n').map((line, index) => (
+                          <div key={index} className={index > 0 ? 'mt-1' : ''}>
+                            {line}
+                          </div>
+                        ))}
+                      </div>
+                      {statusIndicators}
+                    </div>
+                  );
 
-          // For other fields, use the original rendering
-          const content = (
-            <div className="flex items-center gap-2">
-              <div
-                className={`text-sm text-gray-900 flex-1 ${hasChanges ? 'border-l-4 border-blue-500 pl-2 bg-blue-50 cursor-pointer hover:bg-blue-100' : ''}`}
-                onClick={hasChanges ? handleEnrichClick : undefined}
-                title={formattedData}
-              >
-                {hasChanges && <span className='text-blue-600 text-xs mr-1'>🔄</span>}
-                <span>{formattedData}</span>
-              </div>
-              {statusIndicators}
-            </div>
-          );
+                  return content;
+                }
 
-          return content;
-        },
-      }] : []),
+                // For other fields, use the original rendering
+                const content = (
+                  <div className='flex items-center gap-2'>
+                    <div
+                      className={`text-sm text-gray-900 flex-1 ${hasChanges ? 'border-l-4 border-blue-500 pl-2 bg-blue-50 cursor-pointer hover:bg-blue-100' : ''}`}
+                      onClick={hasChanges ? handleEnrichClick : undefined}
+                      title={formattedData}
+                    >
+                      {hasChanges && <span className='text-blue-600 text-xs mr-1'>🔄</span>}
+                      <span>{formattedData}</span>
+                    </div>
+                    {statusIndicators}
+                  </div>
+                );
+
+                return content;
+              },
+            },
+          ]
+        : []),
     ];
 
     // Add format column for blade field to show which format section the entry will be placed in
@@ -1024,7 +1042,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
           return (
             <CommentDisplay
               commentIds={commentIds}
-              onCommentClick={(commentId) => onCommentClick?.(commentId, commentIds)}
+              onCommentClick={commentId => onCommentClick?.(commentId, commentIds)}
               commentLoading={commentLoading}
               photoUrl={photoUrl}
             />
@@ -1040,7 +1058,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
       cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
         const item = row.original;
         if (!isGroupedDataItem(item)) {
-          return <span className="text-gray-400">N/A</span>;
+          return <span className='text-gray-400'>N/A</span>;
         }
 
         return (
@@ -1100,7 +1118,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
         onUseRegexModeChange={onUseRegexModeChange}
         getRowClassName={
           failedItemKeys?.size
-            ? (row) => {
+            ? row => {
                 const item = row.original as { original?: string };
                 const key = `${field}:${item.original?.toLowerCase() || 'unknown'}`;
                 return failedItemKeys.has(key) ? 'bg-amber-100 border-l-4 border-l-amber-500' : '';

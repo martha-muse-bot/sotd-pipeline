@@ -54,9 +54,7 @@ describe('DeltaMonthsInfoPanel', () => {
       const deltaMonths = ['2024-01', '2024-02', '2020-01'];
       const expectedPrimary = ['2025-01', '2025-02', '2025-03'];
 
-      render(
-        <DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />
-      );
+      render(<DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />);
 
       // Check that primary months are displayed correctly
       // The months are in the same <li> element as the label
@@ -74,9 +72,7 @@ describe('DeltaMonthsInfoPanel', () => {
       const selectedMonths = ['2025-01', '2025-02', '2024-01', '2024-02'];
       const deltaMonths = ['2024-01', '2024-02'];
 
-      render(
-        <DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />
-      );
+      render(<DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />);
 
       const deltaListItem = screen.getByText(/Delta months:/).closest('li');
       expect(deltaListItem).toBeInTheDocument();
@@ -89,9 +85,7 @@ describe('DeltaMonthsInfoPanel', () => {
       const deltaMonths = ['2024-01', '2024-02', '2020-01'];
       // Total should be 6 (selectedMonths.length), not 9 (selectedMonths.length + deltaMonths.length)
 
-      render(
-        <DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />
-      );
+      render(<DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />);
 
       const totalListItem = screen.getByText(/Total months:/).closest('li');
       expect(totalListItem).toBeInTheDocument();
@@ -144,9 +138,7 @@ describe('DeltaMonthsInfoPanel', () => {
       ];
       const selectedMonths = [...primaryMonths, ...deltaMonths]; // All 36 months
 
-      render(
-        <DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />
-      );
+      render(<DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />);
 
       const totalListItem = screen.getByText(/Total months:/).closest('li');
       expect(totalListItem?.textContent).toContain('36');
@@ -157,10 +149,7 @@ describe('DeltaMonthsInfoPanel', () => {
   describe('Content Display', () => {
     test('displays all required text content', () => {
       render(
-        <DeltaMonthsInfoPanel
-          selectedMonths={['2025-01', '2024-01']}
-          deltaMonths={['2024-01']}
-        />
+        <DeltaMonthsInfoPanel selectedMonths={['2025-01', '2024-01']} deltaMonths={['2024-01']} />
       );
 
       expect(screen.getByText('📊 Delta Months Analysis')).toBeInTheDocument();
@@ -203,9 +192,7 @@ describe('DeltaMonthsInfoPanel', () => {
       const selectedMonths = ['2024-01', '2024-02'];
       const deltaMonths = ['2024-01', '2024-02'];
 
-      render(
-        <DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />
-      );
+      render(<DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />);
 
       const primaryListItem = screen.getByText(/Primary months:/).closest('li');
       // Primary months should be empty (all are delta)
@@ -216,9 +203,7 @@ describe('DeltaMonthsInfoPanel', () => {
       const selectedMonths = ['2025-01', '2025-02'];
       const deltaMonths = ['2024-01', '2024-02'];
 
-      render(
-        <DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />
-      );
+      render(<DeltaMonthsInfoPanel selectedMonths={selectedMonths} deltaMonths={deltaMonths} />);
 
       // In this case, selectedMonths should equal primaryMonths
       const primaryListItem = screen.getByText(/Primary months:/).closest('li');
@@ -227,4 +212,3 @@ describe('DeltaMonthsInfoPanel', () => {
     });
   });
 });
-

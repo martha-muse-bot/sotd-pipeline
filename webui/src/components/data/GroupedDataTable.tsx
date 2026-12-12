@@ -65,10 +65,10 @@ const GroupedDataTable: React.FC<GroupedDataTableProps> = ({
         id: 'select',
         header: ({ table }) => (
           <input
-            type="checkbox"
+            type='checkbox'
             checked={table.getIsAllPageRowsSelected()}
             onChange={e => table.toggleAllPageRowsSelected(!!e.target.checked)}
-            className="rounded border-gray-300"
+            className='rounded border-gray-300'
           />
         ),
         cell: ({ row }) => {
@@ -78,12 +78,12 @@ const GroupedDataTable: React.FC<GroupedDataTableProps> = ({
           const isSelected = selectedItems.has(itemKey);
           return (
             <input
-              type="checkbox"
+              type='checkbox'
               checked={isSelected}
               onChange={e => {
                 onItemSelection?.(itemKey, e.target.checked);
               }}
-              className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              className='rounded border-gray-300 text-blue-600 focus:ring-blue-500'
             />
           );
         },
@@ -107,10 +107,10 @@ const GroupedDataTable: React.FC<GroupedDataTableProps> = ({
           const sampleType = getSoapSampleType(item);
 
           return (
-            <div className="font-medium text-gray-900 flex items-start gap-2">
+            <div className='font-medium text-gray-900 flex items-start gap-2'>
               <span>{item.matched_string || 'N/A'}</span>
               {(showSampleUsage || showMashupExclusion) && (
-                <div className="flex flex-col items-start gap-1 shrink-0">
+                <div className='flex flex-col items-start gap-1 shrink-0'>
                   {showSampleUsage && <SampleUsageBadge sampleType={sampleType} />}
                   {showMashupExclusion && <MashupExclusionBadge />}
                 </div>
@@ -132,9 +132,7 @@ const GroupedDataTable: React.FC<GroupedDataTableProps> = ({
         cell: ({ row }: { row: Row<GroupedDataItem> }) => {
           const item = row.original;
           return (
-            <div className="text-center font-medium text-gray-900">
-              {item.total_count ?? 0}
-            </div>
+            <div className='text-center font-medium text-gray-900'>{item.total_count ?? 0}</div>
           );
         },
       },
@@ -150,11 +148,7 @@ const GroupedDataTable: React.FC<GroupedDataTableProps> = ({
         },
         cell: ({ row }: { row: Row<GroupedDataItem> }) => {
           const item = row.original;
-          return (
-            <div className="text-center text-gray-600">
-              {item.pattern_count ?? 0}
-            </div>
-          );
+          return <div className='text-center text-gray-600'>{item.pattern_count ?? 0}</div>;
         },
       },
       // Top Patterns column
@@ -172,7 +166,7 @@ const GroupedDataTable: React.FC<GroupedDataTableProps> = ({
               />
             );
           } catch (error) {
-            return <div className="text-red-500">Error rendering patterns</div>;
+            return <div className='text-red-500'>Error rendering patterns</div>;
           }
         },
         enableSorting: false,
@@ -194,7 +188,7 @@ const GroupedDataTable: React.FC<GroupedDataTableProps> = ({
     <DataTable
       data={compatibleData}
       columns={columns}
-      searchKey="search"
+      searchKey='search'
       onVisibleRowsChange={onVisibleRowsChange}
       sorting={sorting}
       onSortingChange={setSorting}
@@ -207,7 +201,7 @@ const GroupedDataTable: React.FC<GroupedDataTableProps> = ({
       onUseRegexModeChange={onUseRegexModeChange}
       getRowClassName={
         failedItemKeys?.size
-          ? (row) => {
+          ? row => {
               const item = row.original;
               const key = `${field}:${item.matched_string?.toLowerCase() || 'unknown'}`;
               return failedItemKeys.has(key) ? 'bg-amber-100 border-l-4 border-l-amber-500' : '';

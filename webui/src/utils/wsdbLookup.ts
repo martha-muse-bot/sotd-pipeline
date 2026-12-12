@@ -1,6 +1,6 @@
 /**
  * WSDB lookup utility with alias support.
- * 
+ *
  * Provides functions to lookup WSDB slugs for brand/scent combinations,
  * respecting aliases from pipeline soaps configuration.
  */
@@ -27,9 +27,9 @@ export interface PipelineSoap {
 
 /**
  * Remove accents from characters (e.g., 'Café' → 'Cafe').
- * 
+ *
  * Uses Unicode normalization to separate base characters from combining marks.
- * 
+ *
  * @param text - String to normalize
  * @returns String with accents removed
  */
@@ -43,9 +43,9 @@ function normalizeAccents(text: string): string {
 
 /**
  * Normalize 'and' and '&' to a consistent form.
- * 
+ *
  * Converts both 'and' and '&' (with or without spaces) to 'and'.
- * 
+ *
  * @param text - String to normalize
  * @returns String with 'and' and '&' normalized to 'and'
  */
@@ -62,13 +62,13 @@ function normalizeAndAmpersand(text: string): string {
 
 /**
  * Apply all virtual pattern normalizations for matching.
- * 
+ *
  * This is the main normalization function that should be used for all
  * WSDB matching operations. It applies:
  * - Lowercase and trim
  * - Accent removal
  * - "and"/"&" normalization
- * 
+ *
  * @param text - String to normalize
  * @returns Fully normalized string for matching
  */
@@ -85,7 +85,7 @@ function normalizeForMatching(text: string): string {
 
 /**
  * Normalize a string for comparison (lowercase and trim).
- * 
+ *
  * @deprecated Use normalizeForMatching instead for WSDB matching
  * @param text - String to normalize
  * @returns Normalized string
@@ -96,10 +96,10 @@ function normalizeString(text: string): string {
 
 /**
  * Strip trailing 'soap' (case-insensitive) from text.
- * 
+ *
  * This is a virtual alias helper that computes a stripped version on-the-fly.
  * The result is NOT saved to soaps.yaml.
- * 
+ *
  * @param text - The string to process
  * @returns Stripped version if 'soap' found at end, null otherwise
  */
@@ -117,9 +117,9 @@ function stripTrailingSoap(text: string): string | null {
 
 /**
  * Get WSDB slug for a brand/scent combination, respecting aliases.
- * 
+ *
  * Checks canonical brand/scent first, then tries all aliases from pipeline soaps.
- * 
+ *
  * @param brand - Brand name to lookup
  * @param scent - Scent name to lookup
  * @param wsdbSoaps - Array of WSDB soaps (already loaded)
@@ -181,19 +181,25 @@ export function getWsdbSlug(
         // Normalize WSDB entries using full normalization
         const soapBrand = normalizeForMatching(soap.brand || '');
         const soapName = normalizeForMatching(soap.name || '');
-        
+
         // Also try matching against WSDB entries with stripped "soap" (virtual alias)
         const soapBrandVirtual = stripTrailingSoap(soapBrand);
-        const soapBrandVirtualNormalized = soapBrandVirtual ? normalizeForMatching(soapBrandVirtual) : null;
+        const soapBrandVirtualNormalized = soapBrandVirtual
+          ? normalizeForMatching(soapBrandVirtual)
+          : null;
         const soapNameVirtual = stripTrailingSoap(soapName);
-        const soapNameVirtualNormalized = soapNameVirtual ? normalizeForMatching(soapNameVirtual) : null;
-        
+        const soapNameVirtualNormalized = soapNameVirtual
+          ? normalizeForMatching(soapNameVirtual)
+          : null;
+
         // Match against original or virtual alias versions
-        const brandMatches = (soapBrand === brandName || 
-                            (soapBrandVirtualNormalized && soapBrandVirtualNormalized === brandName));
-        const nameMatches = (soapName === scentName || 
-                           (soapNameVirtualNormalized && soapNameVirtualNormalized === scentName));
-        
+        const brandMatches =
+          soapBrand === brandName ||
+          (soapBrandVirtualNormalized && soapBrandVirtualNormalized === brandName);
+        const nameMatches =
+          soapName === scentName ||
+          (soapNameVirtualNormalized && soapNameVirtualNormalized === scentName);
+
         return brandMatches && nameMatches;
       });
 
@@ -205,4 +211,3 @@ export function getWsdbSlug(
 
   return null;
 }
-

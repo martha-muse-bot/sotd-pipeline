@@ -41,11 +41,17 @@ export function structureBrushDataForAPI(
 } {
   // Check if this has top-level brand and model populated
   // Handle empty strings as falsy (empty string means not populated)
-  const hasTopLevelBrand = matched.brand && matched.brand !== null && matched.brand !== undefined && matched.brand !== '';
-  const hasTopLevelModel = matched.model && matched.model !== null && matched.model !== undefined && matched.model !== '';
-  
+  const hasTopLevelBrand =
+    matched.brand && matched.brand !== null && matched.brand !== undefined && matched.brand !== '';
+  const hasTopLevelModel =
+    matched.model && matched.model !== null && matched.model !== undefined && matched.model !== '';
+
   // Debug logging for troubleshooting
-  if (original && original.toLowerCase().includes('rubberset') && original.toLowerCase().includes('400')) {
+  if (
+    original &&
+    original.toLowerCase().includes('rubberset') &&
+    original.toLowerCase().includes('400')
+  ) {
     console.log('🔍 DEBUG structureBrushDataForAPI for Rubberset 400:', {
       original,
       hasTopLevelBrand,
@@ -69,10 +75,14 @@ export function structureBrushDataForAPI(
   // The backend will check for top-level brand/model FIRST before checking handle/knot
   if (hasTopLevelBrand && hasTopLevelModel) {
     // Extract fiber from knot section if not at root level (for known_brush strategy)
-    const fiber = matched.fiber || (matched.knot && typeof matched.knot === 'object' ? matched.knot.fiber : null);
+    const fiber =
+      matched.fiber ||
+      (matched.knot && typeof matched.knot === 'object' ? matched.knot.fiber : null);
     // Extract knot_size_mm from knot section if not at root level
-    const knot_size_mm = matched.knot_size_mm || (matched.knot && typeof matched.knot === 'object' ? matched.knot.knot_size_mm : null);
-    
+    const knot_size_mm =
+      matched.knot_size_mm ||
+      (matched.knot && typeof matched.knot === 'object' ? matched.knot.knot_size_mm : null);
+
     // Build the data object, preserving handle/knot structures if they exist
     const data: Record<string, unknown> = {
       brand: matched.brand || null,
@@ -81,7 +91,7 @@ export function structureBrushDataForAPI(
       knot_size_mm: knot_size_mm || null,
       handle_maker: matched.handle_maker || null,
     };
-    
+
     // Preserve handle/knot structures if they exist - backend needs to see them
     // to properly identify this as a complete brush (not a split brush)
     if (hasHandle) {
@@ -91,7 +101,7 @@ export function structureBrushDataForAPI(
         source_text: matched.handle!.source_text || original || null,
       };
     }
-    
+
     if (hasKnot) {
       data.knot = {
         brand: matched.knot!.brand,
@@ -101,7 +111,7 @@ export function structureBrushDataForAPI(
         source_text: matched.knot!.source_text || original || null,
       };
     }
-    
+
     return {
       field: 'brush',
       data,

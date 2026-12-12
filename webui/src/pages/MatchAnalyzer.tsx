@@ -89,7 +89,7 @@ const MatchAnalyzer: React.FC = () => {
   const [markingCorrect, setMarkingCorrect] = useState(false);
   const [removingCorrect, setRemovingCorrect] = useState(false);
   const [visibleRows, setVisibleRows] = useState<AnalyzerDataItem[]>([]);
-  
+
   // Pending items state - tracks items submitted (optimistic) but not yet processed by queue
   const [pendingItems, setPendingItems] = useState<Set<string>>(new Set());
 
@@ -274,9 +274,9 @@ const MatchAnalyzer: React.FC = () => {
       const queue = decisionQueueRef.current;
       for (const decision of queue) {
         clearTimeout(decision.timerId);
-        decision.execute().catch(err =>
-          console.error(`Cleanup: decision ${decision.id} failed:`, err)
-        );
+        decision
+          .execute()
+          .catch(err => console.error(`Cleanup: decision ${decision.id} failed:`, err));
       }
     };
   }, []);
@@ -312,7 +312,9 @@ const MatchAnalyzer: React.FC = () => {
 
   // Load validated months on mount
   useEffect(() => {
-    getValidatedMonths().then(data => setValidatedMonths(data.months)).catch(() => {});
+    getValidatedMonths()
+      .then(data => setValidatedMonths(data.months))
+      .catch(() => {});
   }, []);
 
   // Load agent data handler
@@ -339,68 +341,81 @@ const MatchAnalyzer: React.FC = () => {
     }
   }, [reviewMode, selectedMonths, loadAgentData]);
 
-  const handleAnalyze = useCallback(async (overrideGroupByMatched?: boolean) => {
-    if (selectedMonths.length === 0) {
-      setError('Please select at least one month to analyze');
-      return;
-    }
-
-    try {
-      // Flush any pending undo-queue decisions before re-analyzing
-      await flushDecisionQueue();
-
-      setLoading(true);
-      setError(null);
-      setResults(null);
-      setGroupedResults(null);
-      setSelectedItems(new Set()); // Clear selections
-      // Clear pendingItems so table reflects server state after full load
-      setPendingItems(new Set());
-
-      // When delta months are enabled, selectedMonths already contains all months (primary + delta)
-      // So we use selectedMonths directly to avoid double-counting
-      const allMonths = selectedMonths;
-
-      // Use override value if provided, otherwise use current state
-      // Ensure we have a proper boolean value
-      const shouldGroupByMatched = overrideGroupByMatched !== undefined 
-        ? Boolean(overrideGroupByMatched) 
-        : Boolean(groupByMatched);
-
-      // Check if we should use grouped data (soap field with groupByMatched enabled)
-      if (selectedField === 'soap' && shouldGroupByMatched) {
-        const groupedResult = await getSoapGroupByMatched({
-          months: allMonths.join(','),
-          group_by_matched: true,
-        });
-        setGroupedResults(groupedResult);
-        // Clear regular results when using grouped data
-        setResults(null);
-      } else {
-        // Always request full data; filtering by display mode is done on the frontend.
-        // Passing display_mode to the API would re-fetch a reduced list when switching tabs,
-        // causing mismatch count to change (e.g. "Mismatches (3)" → "Mismatches (1)").
-        const result = await analyzeMismatch({
-          field: selectedField,
-          months: allMonths,
-          threshold,
-          use_enriched_data: useEnrichedData,
-          display_mode: 'all',
-          ...(resultLimit != null && resultLimit > 0 ? { limit: resultLimit } : {}),
-        });
-
-        setResults(result);
-        // Clear grouped results when using regular data
-        setGroupedResults(null);
+  const handleAnalyze = useCallback(
+    async (overrideGroupByMatched?: boolean) => {
+      if (selectedMonths.length === 0) {
+        setError('Please select at least one month to analyze');
+        return;
       }
-    } catch (err: unknown) {
-      setError(handleApiError(err));
-    } finally {
-      setLoading(false);
-      // Refresh queue errors so panel shows current failures (even if month/field unchanged)
-      fetchQueueErrors();
-    }
-  }, [selectedMonths, selectedField, threshold, useEnrichedData, groupByMatched, resultLimit, fetchQueueErrors, flushDecisionQueue]);
+
+      try {
+        // Flush any pending undo-queue decisions before re-analyzing
+        await flushDecisionQueue();
+
+        setLoading(true);
+        setError(null);
+        setResults(null);
+        setGroupedResults(null);
+        setSelectedItems(new Set()); // Clear selections
+        // Clear pendingItems so table reflects server state after full load
+        setPendingItems(new Set());
+
+        // When delta months are enabled, selectedMonths already contains all months (primary + delta)
+        // So we use selectedMonths directly to avoid double-counting
+        const allMonths = selectedMonths;
+
+        // Use override value if provided, otherwise use current state
+        // Ensure we have a proper boolean value
+        const shouldGroupByMatched =
+          overrideGroupByMatched !== undefined
+            ? Boolean(overrideGroupByMatched)
+            : Boolean(groupByMatched);
+
+        // Check if we should use grouped data (soap field with groupByMatched enabled)
+        if (selectedField === 'soap' && shouldGroupByMatched) {
+          const groupedResult = await getSoapGroupByMatched({
+            months: allMonths.join(','),
+            group_by_matched: true,
+          });
+          setGroupedResults(groupedResult);
+          // Clear regular results when using grouped data
+          setResults(null);
+        } else {
+          // Always request full data; filtering by display mode is done on the frontend.
+          // Passing display_mode to the API would re-fetch a reduced list when switching tabs,
+          // causing mismatch count to change (e.g. "Mismatches (3)" → "Mismatches (1)").
+          const result = await analyzeMismatch({
+            field: selectedField,
+            months: allMonths,
+            threshold,
+            use_enriched_data: useEnrichedData,
+            display_mode: 'all',
+            ...(resultLimit != null && resultLimit > 0 ? { limit: resultLimit } : {}),
+          });
+
+          setResults(result);
+          // Clear grouped results when using regular data
+          setGroupedResults(null);
+        }
+      } catch (err: unknown) {
+        setError(handleApiError(err));
+      } finally {
+        setLoading(false);
+        // Refresh queue errors so panel shows current failures (even if month/field unchanged)
+        fetchQueueErrors();
+      }
+    },
+    [
+      selectedMonths,
+      selectedField,
+      threshold,
+      useEnrichedData,
+      groupByMatched,
+      resultLimit,
+      fetchQueueErrors,
+      flushDecisionQueue,
+    ]
+  );
 
   const handleCommentClick = async (commentId: string, allCommentIds?: string[]) => {
     if (!commentId) return;
@@ -1222,7 +1237,7 @@ const MatchAnalyzer: React.FC = () => {
     if (!correctMatches?.entries) {
       return new Set<string>();
     }
-    
+
     // Build a Set of confirmed patterns for O(1) lookups
     // Key format: "brand|scent|normalized_original"
     const set = new Set<string>();
@@ -1247,10 +1262,10 @@ const MatchAnalyzer: React.FC = () => {
       if (!correctMatches?.entries || confirmedPatternsSet.size === 0) {
         return false;
       }
-      
+
       // Patterns in grouped data are already normalized, so we just lowercase and trim
       const normalizedOriginal = pattern.original.toLowerCase().trim();
-      
+
       // Use O(1) Set lookup instead of O(n) Array.some()
       const key = `${brand}|${scent}|${normalizedOriginal}`;
       return confirmedPatternsSet.has(key);
@@ -1283,18 +1298,18 @@ const MatchAnalyzer: React.FC = () => {
       const result = filteredGroups
         .map(group => {
           // First filter by display mode
-          let displayModeFilteredPatterns = group.all_patterns.filter(pattern =>
+          const displayModeFilteredPatterns = group.all_patterns.filter(pattern =>
             isPatternMatchType(pattern, displayMode)
           );
-          
+
           // Then filter out confirmed patterns (unless displayMode is 'matches' or 'all')
           let finalPatterns = displayModeFilteredPatterns;
           if (displayMode !== 'all' && displayMode !== 'matches' && correctMatches?.entries) {
-            finalPatterns = displayModeFilteredPatterns.filter(pattern =>
-              !isPatternConfirmed(pattern, group.brand, group.scent)
+            finalPatterns = displayModeFilteredPatterns.filter(
+              pattern => !isPatternConfirmed(pattern, group.brand, group.scent)
             );
           }
-          
+
           // For 'matches' mode, only show confirmed patterns
           if (displayMode === 'matches' && correctMatches?.entries) {
             finalPatterns = displayModeFilteredPatterns.filter(pattern =>
@@ -1316,7 +1331,10 @@ const MatchAnalyzer: React.FC = () => {
           const remainingCount = Math.max(0, filteredAllPatterns.length - 3);
 
           // Recalculate total_count from filtered patterns (not original total)
-          const filteredTotalCount = filteredAllPatterns.reduce((sum, pattern) => sum + (pattern.count || 0), 0);
+          const filteredTotalCount = filteredAllPatterns.reduce(
+            (sum, pattern) => sum + (pattern.count || 0),
+            0
+          );
 
           return {
             matched_string: group.matched_string,
@@ -1336,7 +1354,7 @@ const MatchAnalyzer: React.FC = () => {
           } as GroupedDataItem;
         })
         .filter((group): group is GroupedDataItem => group !== null);
-      
+
       // Filter out pending items from grouped results
       return result.filter(group => {
         const itemKey = `${selectedField}:${group.matched_string?.toLowerCase() || 'unknown'}`;
@@ -1388,9 +1406,7 @@ const MatchAnalyzer: React.FC = () => {
 
       case 'unmatched':
         // Show only truly unmatched items (no match from catalog)
-        filtered = results.mismatch_items.filter(
-          item => item.mismatch_type === 'unmatched'
-        );
+        filtered = results.mismatch_items.filter(item => item.mismatch_type === 'unmatched');
         break;
 
       case 'complete_brushes':
@@ -1416,7 +1432,7 @@ const MatchAnalyzer: React.FC = () => {
       default:
         filtered = results.mismatch_items;
     }
-    
+
     // Filter out pending items from regular results
     return filtered.filter(item => {
       const itemKey = `${selectedField}:${item.original?.toLowerCase() || 'unknown'}`;
@@ -1613,9 +1629,7 @@ const MatchAnalyzer: React.FC = () => {
     const intentionallyUnmatchedCount = returnedItems.filter(
       item => item.mismatch_type === 'intentionally_unmatched'
     ).length;
-    const unmatchedCount = returnedItems.filter(
-      item => item.mismatch_type === 'unmatched'
-    ).length;
+    const unmatchedCount = returnedItems.filter(item => item.mismatch_type === 'unmatched').length;
     const matchesCount = returnedItems.filter(item => isItemConfirmed(item)).length;
     const completeBrushesCount = returnedItems.filter(
       item => (item as any).is_complete_brush === true
@@ -1713,7 +1727,7 @@ const MatchAnalyzer: React.FC = () => {
   }, [selectedItems, results?.mismatch_items]);
 
   return (
-      <div ref={containerRef} className='w-full p-4 max-w-full overflow-x-hidden'>
+    <div ref={containerRef} className='w-full p-4 max-w-full overflow-x-hidden'>
       {/* Controls and Header */}
       <div className='mb-4'>
         <h1 className='text-3xl font-bold text-gray-900 mb-2'>Match Analyzer</h1>
@@ -1967,8 +1981,9 @@ const MatchAnalyzer: React.FC = () => {
                 <Eye className='h-4 w-4' />
                 All
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'all' ? 'bg-white text-blue-600' : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'all' ? 'bg-white text-blue-600' : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().all}
                 </span>
@@ -1985,10 +2000,11 @@ const MatchAnalyzer: React.FC = () => {
                 <EyeOff className='h-4 w-4' />
                 Mismatches
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'mismatches'
-                    ? 'bg-white text-blue-600'
-                    : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'mismatches'
+                      ? 'bg-white text-blue-600'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().mismatches}
                 </span>
@@ -2005,10 +2021,11 @@ const MatchAnalyzer: React.FC = () => {
                 <Filter className='h-4 w-4' />
                 Unconfirmed
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'unconfirmed'
-                    ? 'bg-white text-blue-600'
-                    : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'unconfirmed'
+                      ? 'bg-white text-blue-600'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().unconfirmed}
                 </span>
@@ -2025,8 +2042,9 @@ const MatchAnalyzer: React.FC = () => {
                 <Filter className='h-4 w-4' />
                 Regex
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'regex' ? 'bg-white text-blue-600' : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'regex' ? 'bg-white text-blue-600' : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().regex}
                 </span>
@@ -2043,10 +2061,11 @@ const MatchAnalyzer: React.FC = () => {
                 <Filter className='h-4 w-4' />
                 Unmatched
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'unmatched'
-                    ? 'bg-white text-blue-600'
-                    : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'unmatched'
+                      ? 'bg-white text-blue-600'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().unmatched}
                 </span>
@@ -2063,10 +2082,11 @@ const MatchAnalyzer: React.FC = () => {
                 <Filter className='h-4 w-4' />
                 Intentionally Unmatched
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'intentionally_unmatched'
-                    ? 'bg-white text-blue-600'
-                    : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'intentionally_unmatched'
+                      ? 'bg-white text-blue-600'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().intentionally_unmatched}
                 </span>
@@ -2084,10 +2104,11 @@ const MatchAnalyzer: React.FC = () => {
                 <Filter className='h-4 w-4' />
                 Matches
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'matches'
-                    ? 'bg-white text-blue-600'
-                    : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'matches'
+                      ? 'bg-white text-blue-600'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().matches}
                 </span>
@@ -2146,10 +2167,11 @@ const MatchAnalyzer: React.FC = () => {
                   <Filter className='h-4 w-4' />
                   Complete Brushes
                   <span
-                    className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'complete_brushes'
-                      ? 'bg-white text-blue-600'
-                      : 'bg-gray-100 text-gray-700'
-                      }`}
+                    className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                      displayMode === 'complete_brushes'
+                        ? 'bg-white text-blue-600'
+                        : 'bg-gray-100 text-gray-700'
+                    }`}
                   >
                     {getDisplayModeCounts().complete_brushes}
                   </span>
@@ -2263,14 +2285,10 @@ const MatchAnalyzer: React.FC = () => {
                   <li key={i} className='rounded bg-white/80 p-2'>
                     <span className='font-medium'>{e.field}</span>
                     {e.original && (
-                      <span className='ml-1 text-gray-700'>
-                        &quot;{e.original}&quot;
-                      </span>
+                      <span className='ml-1 text-gray-700'>&quot;{e.original}&quot;</span>
                     )}
                     {e.retry_count > 0 && (
-                      <span className='ml-1 text-amber-700'>
-                        (retry {e.retry_count})
-                      </span>
+                      <span className='ml-1 text-amber-700'>(retry {e.retry_count})</span>
                     )}
                     <div className='mt-1 text-red-700'>{e.error || e.message}</div>
                     {e.completed_at > 0 && (
@@ -2287,219 +2305,230 @@ const MatchAnalyzer: React.FC = () => {
       )}
 
       {reviewMode === 'live' ? (
-      <>
-      {/* Results Table */}
-      {(results || groupedResults) && (
-        <div className='bg-white rounded-lg shadow'>
-          <div className='px-6 py-4 border-b border-gray-200'>
-            <div className='flex items-center justify-between'>
-              <div className='min-w-0 flex-1'>
-                <h3 className='text-lg font-medium text-gray-900'>Analysis Results</h3>
-                <div className='mt-2 text-sm text-gray-600 flex flex-wrap gap-4'>
-                  <span className='whitespace-nowrap'>
-                    Field: <span className='font-medium'>{selectedField}</span>
-                  </span>
-                  <span className='whitespace-nowrap'>
-                    Month{selectedMonths.length > 1 ? 's' : ''}:{' '}
-                    <span className='font-medium'>{selectedMonths.length > 1 ? 'Multiple' : selectedMonths[0] || ''}</span>
-                  </span>
-                  {groupByMatched && selectedField === 'soap' && groupedResults ? (
-                    <>
+        <>
+          {/* Results Table */}
+          {(results || groupedResults) && (
+            <div className='bg-white rounded-lg shadow'>
+              <div className='px-6 py-4 border-b border-gray-200'>
+                <div className='flex items-center justify-between'>
+                  <div className='min-w-0 flex-1'>
+                    <h3 className='text-lg font-medium text-gray-900'>Analysis Results</h3>
+                    <div className='mt-2 text-sm text-gray-600 flex flex-wrap gap-4'>
                       <span className='whitespace-nowrap'>
-                        Total Groups:{' '}
-                        <span className='font-medium'>{groupedResults.total_groups}</span>
+                        Field: <span className='font-medium'>{selectedField}</span>
                       </span>
                       <span className='whitespace-nowrap'>
-                        Total Matches:{' '}
-                        <span className='font-medium'>{groupedResults.total_matches}</span>
-                      </span>
-                      <span className='whitespace-nowrap'>
-                        Grouping: <span className='font-medium'>By Matched String</span>
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className='whitespace-nowrap'>
-                        Total Matches:{' '}
-                        <span className='font-medium'>{results?.mismatch_items?.length || 0}</span>
-                      </span>
-                      <span className='whitespace-nowrap'>
-                        Total Mismatches:{' '}
+                        Month{selectedMonths.length > 1 ? 's' : ''}:{' '}
                         <span className='font-medium'>
-                          {
-                            (results?.mismatch_items || []).filter(
-                              item =>
-                                item.mismatch_type !== 'good_matches' &&
-                                item.mismatch_type !== 'exact_matches' &&
-                                item.mismatch_type !== 'intentionally_unmatched'
-                            ).length
-                          }
+                          {selectedMonths.length > 1 ? 'Multiple' : selectedMonths[0] || ''}
                         </span>
                       </span>
+                      {groupByMatched && selectedField === 'soap' && groupedResults ? (
+                        <>
+                          <span className='whitespace-nowrap'>
+                            Total Groups:{' '}
+                            <span className='font-medium'>{groupedResults.total_groups}</span>
+                          </span>
+                          <span className='whitespace-nowrap'>
+                            Total Matches:{' '}
+                            <span className='font-medium'>{groupedResults.total_matches}</span>
+                          </span>
+                          <span className='whitespace-nowrap'>
+                            Grouping: <span className='font-medium'>By Matched String</span>
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className='whitespace-nowrap'>
+                            Total Matches:{' '}
+                            <span className='font-medium'>
+                              {results?.mismatch_items?.length || 0}
+                            </span>
+                          </span>
+                          <span className='whitespace-nowrap'>
+                            Total Mismatches:{' '}
+                            <span className='font-medium'>
+                              {
+                                (results?.mismatch_items || []).filter(
+                                  item =>
+                                    item.mismatch_type !== 'good_matches' &&
+                                    item.mismatch_type !== 'exact_matches' &&
+                                    item.mismatch_type !== 'intentionally_unmatched'
+                                ).length
+                              }
+                            </span>
+                          </span>
+                          <span className='whitespace-nowrap'>
+                            Processing Time:{' '}
+                            <span className='font-medium'>
+                              {results?.processing_time?.toFixed(2)}s
+                            </span>
+                          </span>
+                        </>
+                      )}
                       <span className='whitespace-nowrap'>
-                        Processing Time:{' '}
-                        <span className='font-medium'>{results?.processing_time?.toFixed(2)}s</span>
+                        Displayed: <span className='font-medium'>{filteredResults.length}</span>
                       </span>
-                    </>
+                    </div>
+                    {/* Keyboard Navigation Indicator */}
+                    {keyboardNavigationEnabled && (
+                      <div className='mt-2 text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded border border-blue-200'>
+                        ⌨️ Keyboard Navigation Active: Use ↑↓ to navigate, Space to select, Esc to
+                        exit
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Bulk Actions */}
+                  {filteredResults.length > 0 && (
+                    <div className='flex flex-wrap gap-2 min-w-0'>
+                      <button
+                        onClick={handleSelectAll}
+                        className='px-3 py-1 text-sm bg-gray-600 text-white rounded hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 whitespace-nowrap'
+                      >
+                        Select All
+                      </button>
+                      <button
+                        onClick={handleClearSelection}
+                        className='px-3 py-1 text-sm bg-gray-600 text-white rounded hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 whitespace-nowrap'
+                      >
+                        Clear Selection
+                      </button>
+                      <button
+                        onClick={handleMarkAsCorrect}
+                        disabled={selectedItems.size === 0 || markingCorrect}
+                        className='px-3 py-1 text-sm bg-green-600 text-white rounded hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap'
+                      >
+                        {markingCorrect ? 'Marking...' : `Mark ${visibleSelectedCount} as Correct`}
+                      </button>
+                      <button
+                        onClick={handleMarkAsIntentionallyUnmatched}
+                        disabled={selectedItems.size === 0 || updatingFiltered}
+                        className='px-3 py-1 text-sm bg-yellow-600 text-white rounded hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-yellow-500 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap'
+                      >
+                        {updatingFiltered ? 'Updating...' : getUnmatchedButtonText}
+                      </button>
+                      {/* Only show Mark as Incorrect when viewing confirmed matches */}
+                      {displayMode === 'matches' && (
+                        <button
+                          onClick={handleMarkAsIncorrect}
+                          disabled={selectedItems.size === 0}
+                          className='px-3 py-1 text-sm bg-red-600 text-white rounded hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap'
+                        >
+                          Mark {visibleSelectedCount} as Incorrect
+                        </button>
+                      )}
+                    </div>
                   )}
-                  <span className='whitespace-nowrap'>
-                    Displayed: <span className='font-medium'>{filteredResults.length}</span>
-                  </span>
                 </div>
-                {/* Keyboard Navigation Indicator */}
-                {keyboardNavigationEnabled && (
-                  <div className='mt-2 text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded border border-blue-200'>
-                    ⌨️ Keyboard Navigation Active: Use ↑↓ to navigate, Space to select, Esc to exit
+              </div>
+
+              {/* Reason Input for Unmatched - Only show when adding items */}
+              {selectedItems.size > 0 && shouldShowReasonInput && (
+                <div className='px-6 py-3 bg-gray-50 border-t border-gray-200'>
+                  <label className='block text-sm font-medium text-gray-700 mb-1'>
+                    Reason for marking as unmatched (optional)
+                  </label>
+                  <input
+                    type='text'
+                    value={reasonText}
+                    onChange={e => setReasonText(e.target.value)}
+                    placeholder='e.g., not a real product, joke, spam...'
+                    className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm'
+                  />
+                </div>
+              )}
+
+              <div className='p-6'>
+                {filteredResults.length > 0 ? (
+                  // Use GroupedDataTable for grouped view, MismatchAnalyzerDataTable for normal view
+                  // Only use GroupedDataTable if we actually have grouped data (groupedResults?.groups exists)
+                  (() => {
+                    // Check if we have actual grouped data before using GroupedDataTable
+                    const hasGroupedData =
+                      groupedResults?.groups && groupedResults.groups.length > 0;
+                    const shouldUseGrouped =
+                      groupByMatched && selectedField === 'soap' && hasGroupedData;
+
+                    return shouldUseGrouped ? (
+                      <GroupedDataTable
+                        key={`grouped-${displayMode}-${selectedField}`}
+                        data={filteredResults as GroupedDataItem[]}
+                        field={selectedField}
+                        onCommentClick={handleCommentClick}
+                        commentLoading={commentLoading}
+                        selectedItems={selectedItems}
+                        onItemSelection={handleItemSelection}
+                        isItemConfirmed={isItemConfirmed}
+                        onVisibleRowsChange={handleVisibleRowsChange}
+                        onBrushSplitClick={handleBrushSplitClick}
+                        activeRowIndex={activeRowIndex}
+                        keyboardNavigationEnabled={keyboardNavigationEnabled}
+                        sorting={tableSorting}
+                        onSortingChange={setTableSorting}
+                        globalFilter={tableSearch}
+                        onGlobalFilterChange={setTableSearch}
+                        useRegexMode={tableUseRegex}
+                        onUseRegexModeChange={setTableUseRegex}
+                        failedItemKeys={failedItemKeys}
+                      />
+                    ) : (
+                      <MismatchAnalyzerDataTable
+                        key={`match-${displayMode}-${selectedField}`}
+                        data={filteredResults}
+                        field={selectedField}
+                        onCommentClick={handleCommentClick}
+                        commentLoading={commentLoading}
+                        selectedItems={selectedItems}
+                        onItemSelection={handleItemSelection}
+                        isItemConfirmed={isItemConfirmed}
+                        onVisibleRowsChange={handleVisibleRowsChange}
+                        matched_data_map={results?.matched_data_map}
+                        onBrushSplitClick={handleBrushSplitClick}
+                        activeRowIndex={activeRowIndex}
+                        keyboardNavigationEnabled={keyboardNavigationEnabled}
+                        sorting={tableSorting}
+                        onSortingChange={setTableSorting}
+                        globalFilter={tableSearch}
+                        onGlobalFilterChange={setTableSearch}
+                        useRegexMode={tableUseRegex}
+                        onUseRegexModeChange={setTableUseRegex}
+                        matchTypeFilter={matchTypeFilter}
+                        onMatchTypeFilterChange={setMatchTypeFilter}
+                        brushTypeFilter={brushTypeFilter}
+                        onBrushTypeFilterChange={setBrushTypeFilter}
+                        strategyFilter={strategyFilter}
+                        onStrategyFilterChange={setStrategyFilter}
+                        failedItemKeys={failedItemKeys}
+                      />
+                    );
+                  })()
+                ) : (
+                  <div className='text-center py-8'>
+                    <div className='text-green-600 text-4xl mb-2'>✅</div>
+                    <h3 className='text-lg font-medium text-gray-900 mb-2'>No Items Found</h3>
+                    <p className='text-gray-600'>
+                      No items match the current display mode criteria.
+                    </p>
                   </div>
                 )}
               </div>
-
-              {/* Bulk Actions */}
-              {filteredResults.length > 0 && (
-                <div className='flex flex-wrap gap-2 min-w-0'>
-                  <button
-                    onClick={handleSelectAll}
-                    className='px-3 py-1 text-sm bg-gray-600 text-white rounded hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 whitespace-nowrap'
-                  >
-                    Select All
-                  </button>
-                  <button
-                    onClick={handleClearSelection}
-                    className='px-3 py-1 text-sm bg-gray-600 text-white rounded hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 whitespace-nowrap'
-                  >
-                    Clear Selection
-                  </button>
-                  <button
-                    onClick={handleMarkAsCorrect}
-                    disabled={selectedItems.size === 0 || markingCorrect}
-                    className='px-3 py-1 text-sm bg-green-600 text-white rounded hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap'
-                  >
-                    {markingCorrect ? 'Marking...' : `Mark ${visibleSelectedCount} as Correct`}
-                  </button>
-                  <button
-                    onClick={handleMarkAsIntentionallyUnmatched}
-                    disabled={selectedItems.size === 0 || updatingFiltered}
-                    className='px-3 py-1 text-sm bg-yellow-600 text-white rounded hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-yellow-500 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap'
-                  >
-                    {updatingFiltered ? 'Updating...' : getUnmatchedButtonText}
-                  </button>
-                  {/* Only show Mark as Incorrect when viewing confirmed matches */}
-                  {displayMode === 'matches' && (
-                    <button
-                      onClick={handleMarkAsIncorrect}
-                      disabled={selectedItems.size === 0}
-                      className='px-3 py-1 text-sm bg-red-600 text-white rounded hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap'
-                    >
-                      Mark {visibleSelectedCount} as Incorrect
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Reason Input for Unmatched - Only show when adding items */}
-          {selectedItems.size > 0 && shouldShowReasonInput && (
-            <div className='px-6 py-3 bg-gray-50 border-t border-gray-200'>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
-                Reason for marking as unmatched (optional)
-              </label>
-              <input
-                type='text'
-                value={reasonText}
-                onChange={e => setReasonText(e.target.value)}
-                placeholder='e.g., not a real product, joke, spam...'
-                className='w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm'
-              />
             </div>
           )}
 
-          <div className='p-6'>
-            {filteredResults.length > 0 ? (
-              // Use GroupedDataTable for grouped view, MismatchAnalyzerDataTable for normal view
-              // Only use GroupedDataTable if we actually have grouped data (groupedResults?.groups exists)
-              (() => {
-                // Check if we have actual grouped data before using GroupedDataTable
-                const hasGroupedData = groupedResults?.groups && groupedResults.groups.length > 0;
-                const shouldUseGrouped = groupByMatched && selectedField === 'soap' && hasGroupedData;
-                
-                return shouldUseGrouped ? (
-                  <GroupedDataTable
-                    key={`grouped-${displayMode}-${selectedField}`}
-                    data={filteredResults as GroupedDataItem[]}
-                    field={selectedField}
-                    onCommentClick={handleCommentClick}
-                    commentLoading={commentLoading}
-                    selectedItems={selectedItems}
-                    onItemSelection={handleItemSelection}
-                    isItemConfirmed={isItemConfirmed}
-                    onVisibleRowsChange={handleVisibleRowsChange}
-                    onBrushSplitClick={handleBrushSplitClick}
-                    activeRowIndex={activeRowIndex}
-                    keyboardNavigationEnabled={keyboardNavigationEnabled}
-                    sorting={tableSorting}
-                    onSortingChange={setTableSorting}
-                    globalFilter={tableSearch}
-                    onGlobalFilterChange={setTableSearch}
-                    useRegexMode={tableUseRegex}
-                    onUseRegexModeChange={setTableUseRegex}
-                    failedItemKeys={failedItemKeys}
-                  />
-                ) : (
-                <MismatchAnalyzerDataTable
-                  key={`match-${displayMode}-${selectedField}`}
-                  data={filteredResults}
-                  field={selectedField}
-                  onCommentClick={handleCommentClick}
-                  commentLoading={commentLoading}
-                  selectedItems={selectedItems}
-                  onItemSelection={handleItemSelection}
-                  isItemConfirmed={isItemConfirmed}
-                  onVisibleRowsChange={handleVisibleRowsChange}
-                  matched_data_map={results?.matched_data_map}
-                  onBrushSplitClick={handleBrushSplitClick}
-                  activeRowIndex={activeRowIndex}
-                  keyboardNavigationEnabled={keyboardNavigationEnabled}
-                  sorting={tableSorting}
-                  onSortingChange={setTableSorting}
-                  globalFilter={tableSearch}
-                  onGlobalFilterChange={setTableSearch}
-                  useRegexMode={tableUseRegex}
-                  onUseRegexModeChange={setTableUseRegex}
-                  matchTypeFilter={matchTypeFilter}
-                  onMatchTypeFilterChange={setMatchTypeFilter}
-                  brushTypeFilter={brushTypeFilter}
-                  onBrushTypeFilterChange={setBrushTypeFilter}
-                  strategyFilter={strategyFilter}
-                  onStrategyFilterChange={setStrategyFilter}
-                  failedItemKeys={failedItemKeys}
-                />
-                );
-              })()
-            ) : (
+          {/* Ready State */}
+          {!loading && !results && !groupedResults && !error && (
+            <div className='bg-white rounded-lg shadow p-6'>
               <div className='text-center py-8'>
-                <div className='text-green-600 text-4xl mb-2'>✅</div>
-                <h3 className='text-lg font-medium text-gray-900 mb-2'>No Items Found</h3>
-                <p className='text-gray-600'>No items match the current display mode criteria.</p>
+                <div className='text-gray-400 text-6xl mb-4'>🔍</div>
+                <h3 className='text-lg font-medium text-gray-900 mb-2'>Ready to Analyze</h3>
+                <p className='text-gray-600'>
+                  Select a month and field, then click &quot;Analyze&quot; to begin match analysis.
+                </p>
               </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Ready State */}
-      {!loading && !results && !groupedResults && !error && (
-        <div className='bg-white rounded-lg shadow p-6'>
-          <div className='text-center py-8'>
-            <div className='text-gray-400 text-6xl mb-4'>🔍</div>
-            <h3 className='text-lg font-medium text-gray-900 mb-2'>Ready to Analyze</h3>
-            <p className='text-gray-600'>
-              Select a month and field, then click &quot;Analyze&quot; to begin match analysis.
-            </p>
-          </div>
-        </div>
-      )}
-      </>
+            </div>
+          )}
+        </>
       ) : (
         <AgentReviewPanel
           verifiedData={verifiedData}

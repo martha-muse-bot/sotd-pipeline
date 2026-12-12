@@ -89,7 +89,7 @@ export const useMessaging = (options: UseMessagingOptions = {}): UseMessagingRet
 
   const addSuccessMessage = useCallback(
     (message: string, options?: boolean | AddSuccessMessageOptions) => {
-      const autoHide = typeof options === 'boolean' ? options : options?.autoHide ?? true;
+      const autoHide = typeof options === 'boolean' ? options : (options?.autoHide ?? true);
       const dedupeKey = typeof options === 'object' && options?.dedupeKey;
 
       if (dedupeKey) {
@@ -98,8 +98,7 @@ export const useMessaging = (options: UseMessagingOptions = {}): UseMessagingRet
           if (existing) {
             const count = (existing.count ?? 1) + 1;
             const baseMessage = existing.baseMessage ?? existing.message;
-            const displayMessage =
-              count > 1 ? `${baseMessage} (×${count})` : baseMessage;
+            const displayMessage = count > 1 ? `${baseMessage} (×${count})` : baseMessage;
             return prev.map(m =>
               m.dedupeKey === dedupeKey
                 ? {

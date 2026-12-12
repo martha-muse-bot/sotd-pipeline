@@ -19,7 +19,14 @@ const CatalogValidator: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<CatalogValidationResult | null>(null);
   const [displayMode, setDisplayMode] = useState<
-    'all' | 'mismatches' | 'no_match' | 'format_mismatches' | 'data_mismatch' | 'structural_change' | 'duplicate_string' | 'cross_section_conflict'
+    | 'all'
+    | 'mismatches'
+    | 'no_match'
+    | 'format_mismatches'
+    | 'data_mismatch'
+    | 'structural_change'
+    | 'duplicate_string'
+    | 'cross_section_conflict'
   >('all');
 
   // New state for multi-select functionality
@@ -101,12 +108,14 @@ const CatalogValidator: React.FC = () => {
 
     switch (displayMode) {
       case 'mismatches':
-        return results.issues.filter(issue =>
-          issue.issue_type === 'catalog_pattern_mismatch' || issue.issue_type === 'data_mismatch'
+        return results.issues.filter(
+          issue =>
+            issue.issue_type === 'catalog_pattern_mismatch' || issue.issue_type === 'data_mismatch'
         );
       case 'no_match':
-        return results.issues.filter(issue =>
-          issue.issue_type === 'catalog_pattern_no_match' || issue.issue_type === 'no_match'
+        return results.issues.filter(
+          issue =>
+            issue.issue_type === 'catalog_pattern_no_match' || issue.issue_type === 'no_match'
         );
       case 'format_mismatches':
         return results.issues.filter(issue => issue.issue_type === 'format_mismatch');
@@ -126,7 +135,8 @@ const CatalogValidator: React.FC = () => {
   // Memoized filtered issues
   const filteredIssues = useMemo(() => getFilteredIssues(), [results, displayMode]);
   const areAllSelected = useMemo(
-    () => filteredIssues.length > 0 && filteredIssues.every((_, index) => selectedIssues.has(index)),
+    () =>
+      filteredIssues.length > 0 && filteredIssues.every((_, index) => selectedIssues.has(index)),
     [filteredIssues, selectedIssues]
   );
 
@@ -279,11 +289,12 @@ const CatalogValidator: React.FC = () => {
         .map(issue => {
           // For data_mismatch and catalog_pattern_mismatch, default actual_section to selectedField
           // if it's null/undefined, since these are mismatches within the same section
-          const actualSection = issue.actual_section || 
+          const actualSection =
+            issue.actual_section ||
             (issue.issue_type === 'data_mismatch' || issue.issue_type === 'catalog_pattern_mismatch'
               ? selectedField
               : issue.actual_section);
-          
+
           return {
             correct_match: issue.correct_match,
             expected_brand: issue.expected_brand || '',
@@ -339,11 +350,11 @@ const CatalogValidator: React.FC = () => {
   // Store latest function references in refs to avoid dependency issues
   const handleIssueSelectRef = useRef(handleIssueSelect);
   const handleAutoFixSelectedRef = useRef(handleAutoFixSelected);
-  
+
   useEffect(() => {
     handleIssueSelectRef.current = handleIssueSelect;
   }, [handleIssueSelect]);
-  
+
   useEffect(() => {
     handleAutoFixSelectedRef.current = handleAutoFixSelected;
   }, [handleAutoFixSelected]);
@@ -434,17 +445,19 @@ const CatalogValidator: React.FC = () => {
 
     return {
       all: issues.length,
-      mismatches: issues.filter(issue =>
-        issue.issue_type === 'catalog_pattern_mismatch' || issue.issue_type === 'data_mismatch'
+      mismatches: issues.filter(
+        issue =>
+          issue.issue_type === 'catalog_pattern_mismatch' || issue.issue_type === 'data_mismatch'
       ).length,
-      no_match: issues.filter(issue =>
-        issue.issue_type === 'catalog_pattern_no_match' || issue.issue_type === 'no_match'
+      no_match: issues.filter(
+        issue => issue.issue_type === 'catalog_pattern_no_match' || issue.issue_type === 'no_match'
       ).length,
       format_mismatches: issues.filter(issue => issue.issue_type === 'format_mismatch').length,
       data_mismatch: issues.filter(issue => issue.issue_type === 'data_mismatch').length,
       structural_change: issues.filter(issue => issue.issue_type === 'structural_change').length,
       duplicate_string: issues.filter(issue => issue.issue_type === 'duplicate_string').length,
-      cross_section_conflict: issues.filter(issue => issue.issue_type === 'cross_section_conflict').length,
+      cross_section_conflict: issues.filter(issue => issue.issue_type === 'cross_section_conflict')
+        .length,
     };
   };
 
@@ -499,7 +512,7 @@ const CatalogValidator: React.FC = () => {
   // Helper function to parse sections from details for duplicate/conflict issues
   const parseSectionsFromDetails = (details: string): string[] => {
     const sections: string[] = [];
-    
+
     // Check for explicit section mentions (case-insensitive, whole word matching)
     const sectionKeywords: Record<string, string> = {
       brush: 'brush',
@@ -509,7 +522,7 @@ const CatalogValidator: React.FC = () => {
       blade: 'blade',
       soap: 'soap',
     };
-    
+
     // Use word boundaries to avoid false matches
     for (const [key, value] of Object.entries(sectionKeywords)) {
       const regex = new RegExp(`\\b${key}\\b`, 'i');
@@ -517,7 +530,7 @@ const CatalogValidator: React.FC = () => {
         sections.push(value);
       }
     }
-    
+
     return sections;
   };
 
@@ -559,8 +572,9 @@ const CatalogValidator: React.FC = () => {
               >
                 All Issues
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'all' ? 'bg-white text-blue-600' : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'all' ? 'bg-white text-blue-600' : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().all}
                 </span>
@@ -572,10 +586,11 @@ const CatalogValidator: React.FC = () => {
               >
                 Mismatches
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'mismatches'
-                    ? 'bg-white text-orange-600'
-                    : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'mismatches'
+                      ? 'bg-white text-orange-600'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().mismatches}
                 </span>
@@ -588,10 +603,11 @@ const CatalogValidator: React.FC = () => {
                 >
                   Format Mismatches
                   <span
-                    className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'format_mismatches'
-                      ? 'bg-white text-purple-600'
-                      : 'bg-gray-100 text-gray-700'
-                      }`}
+                    className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                      displayMode === 'format_mismatches'
+                        ? 'bg-white text-purple-600'
+                        : 'bg-gray-100 text-gray-700'
+                    }`}
                   >
                     {getDisplayModeCounts().format_mismatches}
                   </span>
@@ -604,10 +620,11 @@ const CatalogValidator: React.FC = () => {
               >
                 No Match
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'no_match'
-                    ? 'bg-white text-red-600'
-                    : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'no_match'
+                      ? 'bg-white text-red-600'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().no_match}
                 </span>
@@ -619,10 +636,11 @@ const CatalogValidator: React.FC = () => {
               >
                 Data Mismatch
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'data_mismatch'
-                    ? 'bg-white text-orange-600'
-                    : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'data_mismatch'
+                      ? 'bg-white text-orange-600'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().data_mismatch}
                 </span>
@@ -634,10 +652,11 @@ const CatalogValidator: React.FC = () => {
               >
                 Structural Change
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'structural_change'
-                    ? 'bg-white text-purple-600'
-                    : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'structural_change'
+                      ? 'bg-white text-purple-600'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().structural_change}
                 </span>
@@ -649,10 +668,11 @@ const CatalogValidator: React.FC = () => {
               >
                 Duplicates
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'duplicate_string'
-                    ? 'bg-white text-yellow-600'
-                    : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'duplicate_string'
+                      ? 'bg-white text-yellow-600'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().duplicate_string}
                 </span>
@@ -664,10 +684,11 @@ const CatalogValidator: React.FC = () => {
               >
                 Conflicts
                 <span
-                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${displayMode === 'cross_section_conflict'
-                    ? 'bg-white text-yellow-600'
-                    : 'bg-gray-100 text-gray-700'
-                    }`}
+                  className={`ml-1 px-1.5 py-0.5 text-xs rounded-full ${
+                    displayMode === 'cross_section_conflict'
+                      ? 'bg-white text-yellow-600'
+                      : 'bg-gray-100 text-gray-700'
+                  }`}
                 >
                   {getDisplayModeCounts().cross_section_conflict}
                 </span>
@@ -759,9 +780,7 @@ const CatalogValidator: React.FC = () => {
                     disabled={fixing || removing}
                     className='flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white'
                   >
-                    {fixing
-                      ? 'Fixing...'
-                      : `Auto-Fix Selected (${fixableIssuesCount})`}
+                    {fixing ? 'Fixing...' : `Auto-Fix Selected (${fixableIssuesCount})`}
                   </Button>
                 )}
               </div>
@@ -774,18 +793,18 @@ const CatalogValidator: React.FC = () => {
                 {filteredIssues.map((issue, index) => (
                   <div
                     key={index}
-                    ref={(el) => {
+                    ref={el => {
                       if (el) {
                         issueRefs.current.set(index, el);
                       } else {
                         issueRefs.current.delete(index);
                       }
                     }}
-                    onClick={(e) => {
+                    onClick={e => {
                       // Always update active index on click, unless clicking directly on checkbox
                       const target = e.target as HTMLElement;
                       const isCheckbox = target.closest('input[type="checkbox"]');
-                      
+
                       // Update active index when clicking on the div (but not when clicking checkbox directly)
                       if (!isCheckbox) {
                         lastNavigationWasKeyboard.current = false; // Mark as mouse click
@@ -796,8 +815,9 @@ const CatalogValidator: React.FC = () => {
                         }
                       }
                     }}
-                    className={`border rounded-lg p-4 ${getIssueSeverityColor(issue.severity)} ${selectedIssues.has(index) ? 'ring-2 ring-blue-500 bg-blue-50' : ''
-                      } ${keyboardNavigationEnabled && activeIssueIndex === index ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''}`}
+                    className={`border rounded-lg p-4 ${getIssueSeverityColor(issue.severity)} ${
+                      selectedIssues.has(index) ? 'ring-2 ring-blue-500 bg-blue-50' : ''
+                    } ${keyboardNavigationEnabled && activeIssueIndex === index ? 'bg-blue-50 border-l-4 border-l-blue-500' : ''}`}
                   >
                     <div className='flex items-start gap-3'>
                       {/* Checkbox for selection */}
@@ -830,12 +850,13 @@ const CatalogValidator: React.FC = () => {
                                             : 'Validation Issue'}
                           </h4>
                           <span
-                            className={`px-2 py-1 text-xs rounded-full ${issue.severity === 'high'
-                              ? 'bg-red-100 text-red-800'
-                              : issue.severity === 'medium'
-                                ? 'bg-orange-100 text-orange-800'
-                                : 'bg-yellow-100 text-yellow-800'
-                              }`}
+                            className={`px-2 py-1 text-xs rounded-full ${
+                              issue.severity === 'high'
+                                ? 'bg-red-100 text-red-800'
+                                : issue.severity === 'medium'
+                                  ? 'bg-orange-100 text-orange-800'
+                                  : 'bg-yellow-100 text-yellow-800'
+                            }`}
                           >
                             {issue.severity}
                           </span>
@@ -866,20 +887,27 @@ const CatalogValidator: React.FC = () => {
                             </div>
                           )}
 
-                          {issue.issue_type === 'catalog_pattern_mismatch' || issue.issue_type === 'data_mismatch' ? (
+                          {issue.issue_type === 'catalog_pattern_mismatch' ||
+                          issue.issue_type === 'data_mismatch' ? (
                             <div className='grid grid-cols-1 md:grid-cols-2 gap-4 text-sm'>
                               <div className='p-3 bg-gray-50 rounded border border-gray-200'>
-                                <p className='font-medium text-gray-700 mb-2'>Currently Stored Under:</p>
+                                <p className='font-medium text-gray-700 mb-2'>
+                                  Currently Stored Under:
+                                </p>
                                 {issue.current_handle_match || issue.current_knot_match ? (
                                   <div className='space-y-2'>
                                     {issue.current_handle_match && (
                                       <div className='bg-white p-2 rounded border border-gray-100'>
-                                        <p className='text-xs font-semibold text-gray-700 mb-1'>HANDLE:</p>
+                                        <p className='text-xs font-semibold text-gray-700 mb-1'>
+                                          HANDLE:
+                                        </p>
                                         <p className='text-sm text-gray-600'>
-                                          {issue.current_handle_match.brand && issue.current_handle_match.brand !== '_no_brand'
+                                          {issue.current_handle_match.brand &&
+                                          issue.current_handle_match.brand !== '_no_brand'
                                             ? issue.current_handle_match.brand
                                             : '—'}{' '}
-                                          {issue.current_handle_match.model && issue.current_handle_match.model !== '_no_model'
+                                          {issue.current_handle_match.model &&
+                                          issue.current_handle_match.model !== '_no_model'
                                             ? issue.current_handle_match.model
                                             : ''}
                                         </p>
@@ -887,12 +915,16 @@ const CatalogValidator: React.FC = () => {
                                     )}
                                     {issue.current_knot_match && (
                                       <div className='bg-white p-2 rounded border border-gray-100'>
-                                        <p className='text-xs font-semibold text-gray-700 mb-1'>KNOT:</p>
+                                        <p className='text-xs font-semibold text-gray-700 mb-1'>
+                                          KNOT:
+                                        </p>
                                         <p className='text-sm text-gray-600'>
-                                          {issue.current_knot_match.brand && issue.current_knot_match.brand !== '_no_brand'
+                                          {issue.current_knot_match.brand &&
+                                          issue.current_knot_match.brand !== '_no_brand'
                                             ? issue.current_knot_match.brand
                                             : '—'}{' '}
-                                          {issue.current_knot_match.model && issue.current_knot_match.model !== '_no_model'
+                                          {issue.current_knot_match.model &&
+                                          issue.current_knot_match.model !== '_no_model'
                                             ? issue.current_knot_match.model
                                             : ''}
                                         </p>
@@ -901,7 +933,7 @@ const CatalogValidator: React.FC = () => {
                                   </div>
                                 ) : (
                                   <p className='text-gray-600'>
-                                    {(issue.expected_brand || issue.expected_model)
+                                    {issue.expected_brand || issue.expected_model
                                       ? `${issue.expected_brand || ''} ${issue.expected_model || ''}`.trim()
                                       : '—'}
                                   </p>
@@ -916,17 +948,23 @@ const CatalogValidator: React.FC = () => {
                                   <div className='space-y-2'>
                                     {issue.expected_handle_match && (
                                       <div className='bg-white p-2 rounded border border-blue-100'>
-                                        <p className='text-xs font-semibold text-blue-700 mb-1'>HANDLE:</p>
+                                        <p className='text-xs font-semibold text-blue-700 mb-1'>
+                                          HANDLE:
+                                        </p>
                                         <p className='text-sm text-gray-700'>
-                                          {issue.expected_handle_match.brand} {issue.expected_handle_match.model}
+                                          {issue.expected_handle_match.brand}{' '}
+                                          {issue.expected_handle_match.model}
                                         </p>
                                       </div>
                                     )}
                                     {issue.expected_knot_match && (
                                       <div className='bg-white p-2 rounded border border-blue-100'>
-                                        <p className='text-xs font-semibold text-blue-700 mb-1'>KNOT:</p>
+                                        <p className='text-xs font-semibold text-blue-700 mb-1'>
+                                          KNOT:
+                                        </p>
                                         <p className='text-sm text-gray-700'>
-                                          {issue.expected_knot_match.brand} {issue.expected_knot_match.model}
+                                          {issue.expected_knot_match.brand}{' '}
+                                          {issue.expected_knot_match.model}
                                         </p>
                                         {issue.expected_knot_match.fiber && (
                                           <p className='text-xs text-gray-600 mt-1'>
@@ -943,7 +981,7 @@ const CatalogValidator: React.FC = () => {
                                   </div>
                                 ) : (
                                   <p className='text-gray-700'>
-                                    {(issue.actual_brand || issue.actual_model)
+                                    {issue.actual_brand || issue.actual_model
                                       ? `${issue.actual_brand || ''} ${issue.actual_model || ''}`.trim()
                                       : '—'}
                                   </p>
@@ -969,22 +1007,27 @@ const CatalogValidator: React.FC = () => {
                                 <p className='font-medium text-gray-700 mb-2'>
                                   Currently Stored As ({formatSectionName(issue.expected_section)}):
                                 </p>
-                                {issue.expected_section === 'brush' && issue.current_match_details ? (
+                                {issue.expected_section === 'brush' &&
+                                issue.current_match_details ? (
                                   <div className='space-y-1'>
                                     <p className='text-gray-600'>
-                                      <span className='font-medium'>Brand:</span> {issue.current_match_details.brand || 'Unknown'}
+                                      <span className='font-medium'>Brand:</span>{' '}
+                                      {issue.current_match_details.brand || 'Unknown'}
                                     </p>
                                     <p className='text-gray-600'>
-                                      <span className='font-medium'>Model:</span> {issue.current_match_details.model || 'Unknown'}
+                                      <span className='font-medium'>Model:</span>{' '}
+                                      {issue.current_match_details.model || 'Unknown'}
                                     </p>
                                     {issue.current_match_details.fiber && (
                                       <p className='text-gray-600'>
-                                        <span className='font-medium'>Fiber:</span> {issue.current_match_details.fiber}
+                                        <span className='font-medium'>Fiber:</span>{' '}
+                                        {issue.current_match_details.fiber}
                                       </p>
                                     )}
                                     {issue.current_match_details.knot_size_mm && (
                                       <p className='text-gray-600'>
-                                        <span className='font-medium'>Knot Size:</span> {issue.current_match_details.knot_size_mm}mm
+                                        <span className='font-medium'>Knot Size:</span>{' '}
+                                        {issue.current_match_details.knot_size_mm}mm
                                       </p>
                                     )}
                                   </div>
@@ -997,17 +1040,23 @@ const CatalogValidator: React.FC = () => {
                                     <div className='space-y-2'>
                                       {issue.current_handle_match && (
                                         <div className='bg-white p-2 rounded border border-gray-100'>
-                                          <p className='text-xs font-semibold text-gray-700 mb-1'>HANDLE:</p>
+                                          <p className='text-xs font-semibold text-gray-700 mb-1'>
+                                            HANDLE:
+                                          </p>
                                           <p className='text-sm text-gray-600'>
-                                            {issue.current_handle_match.brand} {issue.current_handle_match.model}
+                                            {issue.current_handle_match.brand}{' '}
+                                            {issue.current_handle_match.model}
                                           </p>
                                         </div>
                                       )}
                                       {issue.current_knot_match && (
                                         <div className='bg-white p-2 rounded border border-gray-100'>
-                                          <p className='text-xs font-semibold text-gray-700 mb-1'>KNOT:</p>
+                                          <p className='text-xs font-semibold text-gray-700 mb-1'>
+                                            KNOT:
+                                          </p>
                                           <p className='text-sm text-gray-600'>
-                                            {issue.current_knot_match.brand} {issue.current_knot_match.model}
+                                            {issue.current_knot_match.brand}{' '}
+                                            {issue.current_knot_match.model}
                                           </p>
                                         </div>
                                       )}
@@ -1027,9 +1076,12 @@ const CatalogValidator: React.FC = () => {
                                 ) : issue.expected_section === 'handle' ? (
                                   issue.current_handle_match ? (
                                     <div className='bg-white p-2 rounded border border-gray-100'>
-                                      <p className='text-xs font-semibold text-gray-700 mb-1'>HANDLE:</p>
+                                      <p className='text-xs font-semibold text-gray-700 mb-1'>
+                                        HANDLE:
+                                      </p>
                                       <p className='text-sm text-gray-600'>
-                                        {issue.current_handle_match.brand} {issue.current_handle_match.model}
+                                        {issue.current_handle_match.brand}{' '}
+                                        {issue.current_handle_match.model}
                                       </p>
                                     </div>
                                   ) : (
@@ -1040,9 +1092,12 @@ const CatalogValidator: React.FC = () => {
                                 ) : issue.expected_section === 'knot' ? (
                                   issue.current_knot_match ? (
                                     <div className='bg-white p-2 rounded border border-gray-100'>
-                                      <p className='text-xs font-semibold text-gray-700 mb-1'>KNOT:</p>
+                                      <p className='text-xs font-semibold text-gray-700 mb-1'>
+                                        KNOT:
+                                      </p>
                                       <p className='text-sm text-gray-600'>
-                                        {issue.current_knot_match.brand} {issue.current_knot_match.model}
+                                        {issue.current_knot_match.brand}{' '}
+                                        {issue.current_knot_match.model}
                                       </p>
                                     </div>
                                   ) : (
@@ -1065,7 +1120,7 @@ const CatalogValidator: React.FC = () => {
                                   })()}
                                 </p>
                               </div>
-                              
+
                               <div className='p-3 bg-blue-50 rounded border border-blue-200'>
                                 <p className='font-medium text-blue-800 mb-2'>
                                   Should Be Stored As ({formatSectionName(issue.actual_section)}):
@@ -1074,33 +1129,43 @@ const CatalogValidator: React.FC = () => {
                                   <div className='space-y-1'>
                                     {issue.actual_brand && (
                                       <p className='text-gray-700'>
-                                        <span className='font-medium'>Brand:</span> {issue.actual_brand}
+                                        <span className='font-medium'>Brand:</span>{' '}
+                                        {issue.actual_brand}
                                       </p>
                                     )}
                                     {issue.actual_model && (
                                       <p className='text-gray-700'>
-                                        <span className='font-medium'>Model:</span> {issue.actual_model}
+                                        <span className='font-medium'>Model:</span>{' '}
+                                        {issue.actual_model}
                                       </p>
                                     )}
                                     {!issue.actual_brand && !issue.actual_model && (
-                                      <p className='text-gray-700'>Brush match from current matching system</p>
+                                      <p className='text-gray-700'>
+                                        Brush match from current matching system
+                                      </p>
                                     )}
                                   </div>
                                 ) : issue.actual_section === 'handle_knot' ? (
                                   <div className='space-y-2'>
                                     {issue.expected_handle_match && (
                                       <div className='bg-white p-2 rounded border border-blue-100'>
-                                        <p className='text-xs font-semibold text-blue-700 mb-1'>HANDLE:</p>
+                                        <p className='text-xs font-semibold text-blue-700 mb-1'>
+                                          HANDLE:
+                                        </p>
                                         <p className='text-sm text-gray-700'>
-                                          {issue.expected_handle_match.brand} {issue.expected_handle_match.model}
+                                          {issue.expected_handle_match.brand}{' '}
+                                          {issue.expected_handle_match.model}
                                         </p>
                                       </div>
                                     )}
                                     {issue.expected_knot_match && (
                                       <div className='bg-white p-2 rounded border border-blue-100'>
-                                        <p className='text-xs font-semibold text-blue-700 mb-1'>KNOT:</p>
+                                        <p className='text-xs font-semibold text-blue-700 mb-1'>
+                                          KNOT:
+                                        </p>
                                         <p className='text-sm text-gray-700'>
-                                          {issue.expected_knot_match.brand} {issue.expected_knot_match.model}
+                                          {issue.expected_knot_match.brand}{' '}
+                                          {issue.expected_knot_match.model}
                                         </p>
                                         {issue.expected_knot_match.fiber && (
                                           <p className='text-xs text-gray-600 mt-1'>
@@ -1115,7 +1180,9 @@ const CatalogValidator: React.FC = () => {
                                       </div>
                                     )}
                                     {!issue.expected_handle_match && !issue.expected_knot_match && (
-                                      <p className='text-gray-700'>Handle/knot combination from current matching system</p>
+                                      <p className='text-gray-700'>
+                                        Handle/knot combination from current matching system
+                                      </p>
                                     )}
                                   </div>
                                 ) : (
@@ -1123,21 +1190,26 @@ const CatalogValidator: React.FC = () => {
                                     {issue.actual_brand} {issue.actual_model}
                                   </p>
                                 )}
-                                <p className='text-xs text-blue-600 mt-2'>(based on current matching system)</p>
+                                <p className='text-xs text-blue-600 mt-2'>
+                                  (based on current matching system)
+                                </p>
                               </div>
                             </div>
-                          ) : issue.issue_type === 'duplicate_string' || issue.issue_type === 'cross_section_conflict' ? (
+                          ) : issue.issue_type === 'duplicate_string' ||
+                            issue.issue_type === 'cross_section_conflict' ? (
                             <div className='space-y-3'>
                               <div>
                                 <p className='font-medium text-gray-700'>Issue Type:</p>
                                 <p className='text-gray-600'>
-                                  {issue.issue_type === 'duplicate_string' ? 'Duplicate string found' : 'Cross-section conflict detected'}
+                                  {issue.issue_type === 'duplicate_string'
+                                    ? 'Duplicate string found'
+                                    : 'Cross-section conflict detected'}
                                 </p>
                                 <p className='text-xs text-gray-500 mt-1'>
                                   (data structure validation)
                                 </p>
                               </div>
-                              
+
                               {/* Show file and section information */}
                               <div className='p-3 bg-blue-50 border border-blue-200 rounded-md'>
                                 <p className='text-sm font-medium text-blue-800 mb-2'>Location:</p>
@@ -1147,12 +1219,15 @@ const CatalogValidator: React.FC = () => {
                                       {(() => {
                                         const sections = parseSectionsFromDetails(issue.details);
                                         // Check if details mention "across multiple sections" or specific sections
-                                        const isCrossSection = issue.details.includes('across multiple sections') || sections.length > 1;
-                                        
+                                        const isCrossSection =
+                                          issue.details.includes('across multiple sections') ||
+                                          sections.length > 1;
+
                                         if (isCrossSection) {
                                           // Cross-section duplicate - show all detected files
-                                          const allSections = sections.length > 0 ? sections : [issue.field];
-                                          
+                                          const allSections =
+                                            sections.length > 0 ? sections : [issue.field];
+
                                           return (
                                             <>
                                               <p className='text-sm text-gray-700 mb-2'>
@@ -1162,13 +1237,18 @@ const CatalogValidator: React.FC = () => {
                                                 {allSections.map(section => {
                                                   const lineNums = issue.line_numbers?.[section];
                                                   return (
-                                                    <p key={section} className='text-sm text-gray-700'>
-                                                      • <code className='bg-white px-1.5 py-0.5 rounded text-xs'>
+                                                    <p
+                                                      key={section}
+                                                      className='text-sm text-gray-700'
+                                                    >
+                                                      •{' '}
+                                                      <code className='bg-white px-1.5 py-0.5 rounded text-xs'>
                                                         data/correct_matches/{getFileName(section)}
                                                       </code>
                                                       {lineNums && lineNums.length > 0 && (
                                                         <span className='text-xs text-gray-600 ml-2'>
-                                                          (line{lineNums.length > 1 ? 's' : ''}: {lineNums.join(', ')})
+                                                          (line{lineNums.length > 1 ? 's' : ''}:{' '}
+                                                          {lineNums.join(', ')})
                                                         </span>
                                                       )}
                                                     </p>
@@ -1176,12 +1256,15 @@ const CatalogValidator: React.FC = () => {
                                                 })}
                                                 {sections.length === 0 && (
                                                   <p className='text-xs text-gray-500 italic mt-1'>
-                                                    Note: This duplicate appears across multiple field files. Check razor.yaml, brush.yaml, blade.yaml, and soap.yaml files.
+                                                    Note: This duplicate appears across multiple
+                                                    field files. Check razor.yaml, brush.yaml,
+                                                    blade.yaml, and soap.yaml files.
                                                   </p>
                                                 )}
                                               </div>
                                               <p className='text-xs text-gray-600 mt-2'>
-                                                This string appears in multiple files. Remove it from all but one appropriate location.
+                                                This string appears in multiple files. Remove it
+                                                from all but one appropriate location.
                                               </p>
                                             </>
                                           );
@@ -1194,14 +1277,21 @@ const CatalogValidator: React.FC = () => {
                                                 <code className='bg-white px-1.5 py-0.5 rounded text-xs'>
                                                   data/correct_matches/{getFileName(issue.field)}
                                                 </code>
-                                                {issue.line_numbers?.[issue.field] && issue.line_numbers[issue.field].length > 0 && (
-                                                  <span className='text-xs text-gray-600 ml-2'>
-                                                    (line{issue.line_numbers[issue.field].length > 1 ? 's' : ''}: {issue.line_numbers[issue.field].join(', ')})
-                                                  </span>
-                                                )}
+                                                {issue.line_numbers?.[issue.field] &&
+                                                  issue.line_numbers[issue.field].length > 0 && (
+                                                    <span className='text-xs text-gray-600 ml-2'>
+                                                      (line
+                                                      {issue.line_numbers[issue.field].length > 1
+                                                        ? 's'
+                                                        : ''}
+                                                      : {issue.line_numbers[issue.field].join(', ')}
+                                                      )
+                                                    </span>
+                                                  )}
                                               </p>
                                               <p className='text-xs text-gray-600 mt-1'>
-                                                This string appears multiple times in this file. Remove duplicate entries.
+                                                This string appears multiple times in this file.
+                                                Remove duplicate entries.
                                               </p>
                                             </>
                                           );
@@ -1217,30 +1307,36 @@ const CatalogValidator: React.FC = () => {
                                         const sections = parseSectionsFromDetails(issue.details);
                                         if (sections.length > 0) {
                                           return (
-                                              <div className='space-y-1'>
-                                                {sections.map(section => {
-                                                  const lineNums = issue.line_numbers?.[section];
-                                                  return (
-                                                    <p key={section} className='text-sm text-gray-700'>
-                                                      • <code className='bg-white px-1.5 py-0.5 rounded text-xs'>
-                                                        data/correct_matches/{getFileName(section)}
-                                                      </code>
-                                                      {lineNums && lineNums.length > 0 && (
-                                                        <span className='text-xs text-gray-600 ml-2'>
-                                                          (line{lineNums.length > 1 ? 's' : ''}: {lineNums.join(', ')})
-                                                        </span>
-                                                      )}
-                                                    </p>
-                                                  );
-                                                })}
-                                              </div>
+                                            <div className='space-y-1'>
+                                              {sections.map(section => {
+                                                const lineNums = issue.line_numbers?.[section];
+                                                return (
+                                                  <p
+                                                    key={section}
+                                                    className='text-sm text-gray-700'
+                                                  >
+                                                    •{' '}
+                                                    <code className='bg-white px-1.5 py-0.5 rounded text-xs'>
+                                                      data/correct_matches/{getFileName(section)}
+                                                    </code>
+                                                    {lineNums && lineNums.length > 0 && (
+                                                      <span className='text-xs text-gray-600 ml-2'>
+                                                        (line{lineNums.length > 1 ? 's' : ''}:{' '}
+                                                        {lineNums.join(', ')})
+                                                      </span>
+                                                    )}
+                                                  </p>
+                                                );
+                                              })}
+                                            </div>
                                           );
                                         } else {
                                           // Fallback: show current field and mention it's a cross-section conflict
                                           return (
                                             <div className='space-y-1'>
                                               <p className='text-sm text-gray-700'>
-                                                • <code className='bg-white px-1.5 py-0.5 rounded text-xs'>
+                                                •{' '}
+                                                <code className='bg-white px-1.5 py-0.5 rounded text-xs'>
                                                   data/correct_matches/{getFileName(issue.field)}
                                                 </code>
                                               </p>
@@ -1267,7 +1363,6 @@ const CatalogValidator: React.FC = () => {
                               </p>
                             </div>
                           )}
-
                         </div>
 
                         {/* Show conflicting pattern information */}
@@ -1291,16 +1386,17 @@ const CatalogValidator: React.FC = () => {
                             Suggested Action:
                           </p>
                           <p className='text-sm text-gray-600'>
-                            {issue.issue_type === 'catalog_pattern_mismatch' || issue.issue_type === 'data_mismatch'
-                              ? issue.suggested_action || `Update correct_matches directory to reflect new brand/model: '${issue.actual_brand || ''} ${issue.actual_model || ''}'`
+                            {issue.issue_type === 'catalog_pattern_mismatch' ||
+                            issue.issue_type === 'data_mismatch'
+                              ? issue.suggested_action ||
+                                `Update correct_matches directory to reflect new brand/model: '${issue.actual_brand || ''} ${issue.actual_model || ''}'`
                               : issue.issue_type === 'structural_change'
                                 ? `Update correct_matches directory structure: move from '${issue.expected_section}' section to '${issue.actual_section}' section`
                                 : issue.issue_type === 'duplicate_string'
                                   ? `Remove duplicate entry for '${issue.correct_match}' from correct_matches directory`
                                   : issue.issue_type === 'cross_section_conflict'
                                     ? `Resolve cross-section conflict for '${issue.correct_match}' in correct_matches directory`
-                                    : issue.suggested_action
-                            }
+                                    : issue.suggested_action}
                           </p>
                         </div>
 
@@ -1318,8 +1414,8 @@ const CatalogValidator: React.FC = () => {
                 <div className='text-green-600 text-4xl mb-2'>✅</div>
                 <h3 className='text-lg font-medium text-gray-900 mb-2'>No Issues Found</h3>
                 <p className='text-gray-600'>
-                  All {results.total_entries} entries in correct_matches directory are still valid with
-                  the current matching system.
+                  All {results.total_entries} entries in correct_matches directory are still valid
+                  with the current matching system.
                 </p>
               </div>
             )}

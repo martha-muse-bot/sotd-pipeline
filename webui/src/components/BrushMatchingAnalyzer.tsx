@@ -171,9 +171,7 @@ function ModifierDetailsDisplay({
                 <div className='flex justify-between items-center'>
                   <span className='font-medium'>{detail.name}</span>
                   <span
-                    className={`font-semibold ${
-                      isPenalty ? 'text-red-600' : 'text-green-600'
-                    }`}
+                    className={`font-semibold ${isPenalty ? 'text-red-600' : 'text-green-600'}`}
                   >
                     {displayValue}
                   </span>
@@ -978,7 +976,8 @@ export function BrushMatchingAnalyzer({
                                     <li>Strategy-specific logic rejected the input</li>
                                   </ul>
                                   <p className='text-xs text-red-600 mt-2'>
-                                    Score: {result.score.toFixed(2)} (below threshold or invalid result)
+                                    Score: {result.score.toFixed(2)} (below threshold or invalid
+                                    result)
                                   </p>
                                 </div>
                               </div>

@@ -336,9 +336,9 @@ export interface GroupedDataItem {
   matched_string: string;
   brand: string;
   scent: string;
-  countable?: boolean;  // Optional: true by default, false for mashup scents
-  is_mashup?: boolean;  // From enrich phase when mashup detected
-  sample_type?: string | null;  // From enrich phase when sample usage detected
+  countable?: boolean; // Optional: true by default, false for mashup scents
+  is_mashup?: boolean; // From enrich phase when mashup detected
+  sample_type?: string | null; // From enrich phase when sample usage detected
   total_count: number;
   top_patterns: Array<{
     original: string;
@@ -805,7 +805,15 @@ export interface CatalogValidationRequest {
 }
 
 export interface CatalogValidationIssue {
-  issue_type: 'catalog_pattern_mismatch' | 'catalog_pattern_no_match' | 'format_mismatch' | 'structural_change' | 'duplicate_string' | 'cross_section_conflict' | 'data_mismatch' | 'no_match';
+  issue_type:
+    | 'catalog_pattern_mismatch'
+    | 'catalog_pattern_no_match'
+    | 'format_mismatch'
+    | 'structural_change'
+    | 'duplicate_string'
+    | 'cross_section_conflict'
+    | 'data_mismatch'
+    | 'no_match';
   field: string;
   correct_match: string;
   expected_brand: string;
@@ -1232,10 +1240,7 @@ export const getReportRankingsTables = async (): Promise<ReportRankingsTable[]> 
   return response.data.tables;
 };
 
-export const getReportRankingsItems = async (
-  table: string,
-  month?: string
-): Promise<string[]> => {
+export const getReportRankingsItems = async (table: string, month?: string): Promise<string[]> => {
   const params = month ? { table, month } : { table };
   const response = await api.get<{ items: string[] }>('/report-rankings/items', { params });
   return response.data.items;

@@ -85,4 +85,3 @@ export const DeltaMonthsInfoPanel: React.FC<DeltaMonthsInfoPanelProps> = ({
 };
 
 export default DeltaMonthsInfoPanel;
-

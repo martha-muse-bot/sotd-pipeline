@@ -373,10 +373,7 @@ describe('CommentDisplay', () => {
 
       const photoLink = screen.getByRole('link', { name: /view sotd photo/i });
       expect(photoLink).toBeInTheDocument();
-      expect(photoLink).toHaveAttribute(
-        'href',
-        'https://i.ibb.co/Ps8ZgMCb/sotd-2026-07-10.jpg'
-      );
+      expect(photoLink).toHaveAttribute('href', 'https://i.ibb.co/Ps8ZgMCb/sotd-2026-07-10.jpg');
       expect(photoLink).toHaveAttribute('target', '_blank');
       expect(photoLink).toHaveAttribute('rel', 'noopener noreferrer');
     });

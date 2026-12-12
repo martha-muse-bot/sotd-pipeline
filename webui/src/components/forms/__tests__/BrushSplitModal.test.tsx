@@ -240,9 +240,7 @@ describe('BrushSplitModal', () => {
       const user = userEvent.setup();
       const openSpy = jest.spyOn(window, 'open').mockReturnValue(null);
 
-      render(
-        <BrushSplitModal {...defaultProps} original='Virginia Cheng - Silvertip Badger' />
-      );
+      render(<BrushSplitModal {...defaultProps} original='Virginia Cheng - Silvertip Badger' />);
 
       await act(async () => {
         await user.click(screen.getByText('Analyze matching'));

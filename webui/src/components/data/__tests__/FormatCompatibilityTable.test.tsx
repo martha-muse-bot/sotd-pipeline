@@ -13,7 +13,7 @@ jest.mock('@/components/domain/CommentDisplay', () => ({
     commentIds: string[];
     onCommentClick: (id: string) => void;
   }) => (
-    <div data-testid="comment-display">
+    <div data-testid='comment-display'>
       {commentIds.map(id => (
         <button key={id} onClick={() => onCommentClick(id)} data-testid={`comment-${id}`}>
           {id}
@@ -221,4 +221,3 @@ describe('FormatCompatibilityTable', () => {
     expect(screen.getByText(/Feather/)).toBeInTheDocument();
   });
 });
-

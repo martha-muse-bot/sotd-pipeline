@@ -110,7 +110,6 @@ export function DataTable<TData, TValue>({
   const [internalSorting, setInternalSorting] = useState<SortingState>([]);
   // Simple search - no column selection needed
 
-
   // Use external sorting if provided, otherwise use internal
   const sorting = externalSorting !== undefined ? externalSorting : internalSorting;
 
@@ -129,7 +128,8 @@ export function DataTable<TData, TValue>({
   const tableRef = React.useRef<HTMLDivElement>(null);
 
   // Use external regex mode if provided, otherwise use internal
-  const useRegexMode = externalUseRegexMode !== undefined ? externalUseRegexMode : internalUseRegexMode;
+  const useRegexMode =
+    externalUseRegexMode !== undefined ? externalUseRegexMode : internalUseRegexMode;
   const setUseRegexMode = onUseRegexModeChange || setInternalUseRegexMode;
 
   // Use external row selection if provided, otherwise use internal
@@ -138,17 +138,17 @@ export function DataTable<TData, TValue>({
   const setEffectiveRowSelection =
     externalRowSelection !== undefined
       ? (updater: RowSelectionState | ((prev: RowSelectionState) => RowSelectionState)) => {
-        // When using external selection, we need to call onSelectionChange directly
-        // since the table's internal state won't be updated
-        const newSelection =
-          typeof updater === 'function' ? updater(effectiveRowSelection) : updater;
-        if (onSelectionChange) {
-          const selectedRows = data.filter((_, index) => newSelection[index.toString()]);
-          onSelectionChange(selectedRows);
+          // When using external selection, we need to call onSelectionChange directly
+          // since the table's internal state won't be updated
+          const newSelection =
+            typeof updater === 'function' ? updater(effectiveRowSelection) : updater;
+          if (onSelectionChange) {
+            const selectedRows = data.filter((_, index) => newSelection[index.toString()]);
+            onSelectionChange(selectedRows);
+          }
+          // Also update the internal state so the UI reflects the change immediately
+          setRowSelection(newSelection);
         }
-        // Also update the internal state so the UI reflects the change immediately
-        setRowSelection(newSelection);
-      }
       : setRowSelection;
 
   const table = useReactTable({
@@ -186,10 +186,17 @@ export function DataTable<TData, TValue>({
         try {
           // Make regex case-insensitive by default (add 'i' flag) to match user expectations
           const regex = new RegExp(searchTerm, 'i');
-          
+
           // Search in the most important string fields
-          const searchableFields = ['original', 'matched_string', 'brand', 'model', 'match_type', 'mismatch_type'];
-          
+          const searchableFields = [
+            'original',
+            'matched_string',
+            'brand',
+            'model',
+            'match_type',
+            'mismatch_type',
+          ];
+
           for (const field of searchableFields) {
             const value = rowData[field];
             if (value && typeof value === 'string' && regex.test(value)) {
@@ -223,8 +230,15 @@ export function DataTable<TData, TValue>({
 
       // Normal text search (case-insensitive substring matching)
       const searchTermLower = searchTerm.toLowerCase();
-      const searchableFields = ['original', 'matched_string', 'brand', 'model', 'match_type', 'mismatch_type'];
-      
+      const searchableFields = [
+        'original',
+        'matched_string',
+        'brand',
+        'model',
+        'match_type',
+        'mismatch_type',
+      ];
+
       // First, try the hardcoded searchable fields
       for (const field of searchableFields) {
         const value = rowData[field];
@@ -257,7 +271,8 @@ export function DataTable<TData, TValue>({
       columnFilters,
       columnVisibility,
       rowSelection: effectiveRowSelection,
-      globalFilter: externalGlobalFilter !== undefined ? externalGlobalFilter : internalGlobalFilter,
+      globalFilter:
+        externalGlobalFilter !== undefined ? externalGlobalFilter : internalGlobalFilter,
     },
     initialState: {
       pagination: {
@@ -526,7 +541,6 @@ export function DataTable<TData, TValue>({
           )}
         </div>
 
-
         {customControls}
         {showColumnVisibility && (
           <DropdownMenu>
@@ -590,8 +604,9 @@ export function DataTable<TData, TValue>({
                         <div className='flex items-center justify-between'>
                           {sortable ? (
                             <button
-                              className={`flex items-center gap-1 hover:text-blue-600 transition-colors ${header.column.getCanSort() ? 'cursor-pointer' : 'cursor-default'
-                                }`}
+                              className={`flex items-center gap-1 hover:text-blue-600 transition-colors ${
+                                header.column.getCanSort() ? 'cursor-pointer' : 'cursor-default'
+                              }`}
                               onClick={header.column.getToggleSortingHandler()}
                               disabled={!header.column.getCanSort()}
                             >
@@ -634,10 +649,11 @@ export function DataTable<TData, TValue>({
                     data-row-id={row.id}
                     data-state={row.getIsSelected() && 'selected'}
                     onClick={enableRowClickSelection ? e => handleRowClick(row, e) : undefined}
-                    className={`${enableRowClickSelection ? 'cursor-pointer hover:bg-gray-50' : ''} ${keyboardNavigationEnabled && activeRowIndex === index
-                      ? 'bg-blue-50 border-l-4 border-l-blue-500'
-                      : ''
-                      } ${getRowClassName ? getRowClassName(row, index) : ''}`}
+                    className={`${enableRowClickSelection ? 'cursor-pointer hover:bg-gray-50' : ''} ${
+                      keyboardNavigationEnabled && activeRowIndex === index
+                        ? 'bg-blue-50 border-l-4 border-l-blue-500'
+                        : ''
+                    } ${getRowClassName ? getRowClassName(row, index) : ''}`}
                   >
                     {row.getVisibleCells().map(cell => (
                       <TableCell

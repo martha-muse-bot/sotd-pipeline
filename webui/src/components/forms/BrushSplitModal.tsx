@@ -207,7 +207,7 @@ export const BrushSplitModal: React.FC<BrushSplitModalProps> = ({
 
     const confirmed = window.confirm(
       'Remove this override and revert to automatic splitting?\n\n' +
-        'This deletes the entry from brush_splits.yaml (manual split or Don\'t Split).'
+        "This deletes the entry from brush_splits.yaml (manual split or Don't Split)."
     );
     if (!confirmed) {
       return;

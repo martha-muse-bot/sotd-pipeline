@@ -111,10 +111,7 @@ describe('MismatchAnalyzerDataTable', () => {
       render(<MismatchAnalyzerDataTable {...defaultProps} data={dataWithPhoto} />);
 
       const photoLink = screen.getByRole('link', { name: /view sotd photo/i });
-      expect(photoLink).toHaveAttribute(
-        'href',
-        'https://i.ibb.co/Ps8ZgMCb/sotd-2026-07-10.jpg'
-      );
+      expect(photoLink).toHaveAttribute('href', 'https://i.ibb.co/Ps8ZgMCb/sotd-2026-07-10.jpg');
     });
 
     test('does not render SOTD photo link when sotd_photo_url is absent', () => {
@@ -1144,7 +1141,7 @@ describe('MismatchAnalyzerDataTable', () => {
       render(
         <MismatchAnalyzerDataTable
           data={soapData}
-          field="soap"
+          field='soap'
           onCommentClick={mockOnCommentClick}
         />
       );
@@ -1178,7 +1175,7 @@ describe('MismatchAnalyzerDataTable', () => {
       render(
         <MismatchAnalyzerDataTable
           data={soapData}
-          field="soap"
+          field='soap'
           onCommentClick={mockOnCommentClick}
         />
       );
@@ -1208,7 +1205,7 @@ describe('MismatchAnalyzerDataTable', () => {
       render(
         <MismatchAnalyzerDataTable
           data={soapData}
-          field="soap"
+          field='soap'
           onCommentClick={mockOnCommentClick}
         />
       );

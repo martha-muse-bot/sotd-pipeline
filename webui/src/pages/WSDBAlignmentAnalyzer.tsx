@@ -65,7 +65,7 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
   const [pipelineSoaps, setPipelineSoaps] = useState<PipelineSoap[]>([]);
   const [pipelineResults, setPipelineResults] = useState<AlignmentResult[]>([]);
   const [wsdbResults, setWsdbResults] = useState<AlignmentResult[]>([]);
-  
+
   // Ensure all results have matches array initialized
   const ensureMatchesArray = (results: AlignmentResult[]): AlignmentResult[] => {
     return results.map(result => ({
@@ -115,7 +115,13 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
   // Recent per-request errors (same UX as MatchAnalyzer queue errors panel)
   const WSDB_RECENT_ERRORS_LIMIT = 20;
   const [recentErrors, setRecentErrors] = useState<
-    Array<{ key: string; message: string; error: string; operation_type: string; completed_at: number }>
+    Array<{
+      key: string;
+      message: string;
+      error: string;
+      operation_type: string;
+      completed_at: number;
+    }>
   >([]);
 
   const addRecentError = useCallback(
@@ -131,10 +137,7 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
     []
   );
 
-  const failedItemKeys = useMemo(
-    () => new Set(recentErrors.map(e => e.key)),
-    [recentErrors]
-  );
+  const failedItemKeys = useMemo(() => new Set(recentErrors.map(e => e.key)), [recentErrors]);
 
   // Initialize messaging hook for toast notifications
   const { messages, addErrorMessage, addSuccessMessage, removeMessage } = useMessaging();
@@ -307,15 +310,18 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
       }
 
       const data = await response.json();
-      
+
       // Preserve expanded state when updating results
-      const preserveExpandedState = (oldResults: AlignmentResult[], newResults: AlignmentResult[]): AlignmentResult[] => {
+      const preserveExpandedState = (
+        oldResults: AlignmentResult[],
+        newResults: AlignmentResult[]
+      ): AlignmentResult[] => {
         const expandedMap = new Map<string, boolean>();
         oldResults.forEach(result => {
           const key = `${result.source_brand}|${result.source_scent || ''}`;
           expandedMap.set(key, result.expanded || false);
         });
-        
+
         return (newResults || []).map(result => {
           const key = `${result.source_brand}|${result.source_scent || ''}`;
           return {
@@ -324,7 +330,7 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
           };
         });
       };
-      
+
       setPipelineResults(prev => preserveExpandedState(prev, data.pipeline_results || []));
       setWsdbResults(prev => preserveExpandedState(prev, data.wsdb_results || []));
 
@@ -377,78 +383,78 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
   const isNonMatch = (source: AlignmentResult, match: FuzzyMatch): boolean => {
     if (analysisMode === 'brands') {
       // Brand non-matches structure: {brand_key: [list_of_non_matches]}
-      const brandNonMatches = nonMatches.brand_non_matches as any || {};
+      const brandNonMatches = (nonMatches.brand_non_matches as any) || {};
       const sourceBrand = source.source_brand;
       const matchBrand = match.brand;
-      
+
       // Check both directions (canonical keys can be either brand)
       const sourceInKeys = sourceBrand in brandNonMatches;
       const matchInKeys = matchBrand in brandNonMatches;
-      
+
       if (sourceInKeys) {
         const list = brandNonMatches[sourceBrand] || [];
-        const matchFound = list.some((nm: string) => 
-          nm.toLowerCase().trim() === matchBrand.toLowerCase().trim()
+        const matchFound = list.some(
+          (nm: string) => nm.toLowerCase().trim() === matchBrand.toLowerCase().trim()
         );
         if (matchFound) {
           return true;
         }
       }
-      
+
       if (matchInKeys) {
         const list = brandNonMatches[matchBrand] || [];
-        const sourceFound = list.some((nm: string) => 
-          nm.toLowerCase().trim() === sourceBrand.toLowerCase().trim()
+        const sourceFound = list.some(
+          (nm: string) => nm.toLowerCase().trim() === sourceBrand.toLowerCase().trim()
         );
         if (sourceFound) {
           return true;
         }
       }
-      
+
       return false;
     } else {
       // Scent non-matches structure: {brand: {scent_key: [list_of_non_matches]}}
-      const scentNonMatches = nonMatches.scent_non_matches as any || {};
+      const scentNonMatches = (nonMatches.scent_non_matches as any) || {};
       const brandData = scentNonMatches[source.source_brand] || {};
       const sourceScent = source.source_scent || '';
       const matchName = match.name || '';
-      
+
       // Check both directions (canonical keys can be either scent)
       const sourceInKeys = sourceScent in brandData;
       const matchInKeys = matchName in brandData;
-      
+
       // Check if source_scent is a key and match_name is in its list
       if (sourceInKeys) {
         const list = brandData[sourceScent] || [];
-        const matchFound = list.some((nm: string) => 
-          nm.toLowerCase().trim() === matchName.toLowerCase().trim()
+        const matchFound = list.some(
+          (nm: string) => nm.toLowerCase().trim() === matchName.toLowerCase().trim()
         );
         if (matchFound) {
           return true;
         }
       }
-      
+
       // Check if match_name is a key and source_scent is in its list
       if (matchInKeys) {
         const list = brandData[matchName] || [];
-        const sourceFound = list.some((nm: string) => 
-          nm.toLowerCase().trim() === sourceScent.toLowerCase().trim()
+        const sourceFound = list.some(
+          (nm: string) => nm.toLowerCase().trim() === sourceScent.toLowerCase().trim()
         );
         if (sourceFound) {
           return true;
         }
       }
-      
+
       return false;
     }
   };
 
   const handleNotAMatch = async (source: AlignmentResult, match: FuzzyMatch) => {
     const matchKey = getMatchKey(source, match);
-    
+
     // Optimistic update: immediately remove from UI
     setPendingNonMatches(prev => new Set(prev).add(matchKey));
-    
+
     // Determine match type based on current mode
     const matchType = analysisMode === 'brands' ? 'brand' : 'scent';
 
@@ -469,10 +475,10 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
-      .then(async (response) => {
+      .then(async response => {
         if (response.ok) {
           const data = await response.json();
-          
+
           if (data.success === false) {
             const msg = data.message || 'Failed to save non-match';
             setPendingNonMatches(prev => {
@@ -484,7 +490,7 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
             setError(msg);
             return;
           }
-          
+
           // Success: reload non-matches and remove from pending set
           // The match will be filtered out on next analysis
           await loadNonMatches();
@@ -512,7 +518,7 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
           setError(msg);
         }
       })
-      .catch((err) => {
+      .catch(err => {
         const msg = err instanceof Error ? err.message : 'Error saving non-match';
         setPendingNonMatches(prev => {
           const newSet = new Set(prev);
@@ -645,7 +651,7 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
     }
 
     const matchKey = getMatchKey(source, match);
-    
+
     // Optimistic update: immediately remove from UI
     setPendingSlugs(prev => new Set(prev).add(matchKey));
 
@@ -659,10 +665,10 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
         wsdb_slug: wsdbSlug,
       }),
     })
-      .then(async (response) => {
+      .then(async response => {
         if (response.ok) {
           const data = await response.json();
-          
+
           if (data.success === false) {
             const msg = data.message || 'Failed to add WSDB slug';
             setPendingSlugs(prev => {
@@ -674,7 +680,7 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
             addErrorMessage(msg);
             return;
           }
-          
+
           // Success: reload pipeline soaps to get updated slug data, then remove from pending set
           // Remove the result from both lists so the row stays gone (it only exists in one list)
           setPipelineResults(prev =>
@@ -711,7 +717,9 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
             } else if (errorMessage?.includes('Brand') && errorMessage?.includes('not found')) {
               errorMessage = `Brand '${pipelineBrand}' not found in catalog. Please add the brand to the catalog first.`;
             } else {
-              errorMessage = errorMessage || `Scent '${pipelineScent}' not found in brand '${pipelineBrand}' in catalog. Please add the scent to the catalog first.`;
+              errorMessage =
+                errorMessage ||
+                `Scent '${pipelineScent}' not found in brand '${pipelineBrand}' in catalog. Please add the scent to the catalog first.`;
             }
           } else {
             errorMessage = errorMessage || 'Failed to add WSDB slug';
@@ -725,7 +733,7 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
           addErrorMessage(errorMessage);
         }
       })
-      .catch((err) => {
+      .catch(err => {
         const msg = err instanceof Error ? err.message : 'Error adding WSDB slug';
         setPendingSlugs(prev => {
           const newSet = new Set(prev);
@@ -854,14 +862,17 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
           result =>
             (result.source_brand && result.source_brand.toLowerCase().includes(searchTerm)) ||
             (result.source_scent && result.source_scent.toLowerCase().includes(searchTerm)) ||
-            (result.matches && result.matches.some(
-              m =>
-                (m.brand && m.brand.toLowerCase().includes(searchTerm)) ||
-                (m.name && m.name.toLowerCase().includes(searchTerm))
-            )) ||
+            (result.matches &&
+              result.matches.some(
+                m =>
+                  (m.brand && m.brand.toLowerCase().includes(searchTerm)) ||
+                  (m.name && m.name.toLowerCase().includes(searchTerm))
+              )) ||
             // Include original_texts in search for match files mode
             (result.original_texts &&
-              result.original_texts.some(original => original && original.toLowerCase().includes(searchTerm))) ||
+              result.original_texts.some(
+                original => original && original.toLowerCase().includes(searchTerm)
+              )) ||
             // Include match_types in search for match files mode
             (result.match_types &&
               result.match_types.some(mt => mt && mt.toLowerCase().includes(searchTerm)))
@@ -873,7 +884,7 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
         filtered = filtered.filter(result => {
           if (!result.matches || result.matches.length === 0) return confidenceFilter === 'low';
           const topConfidence = result.matches[0].confidence;
-          
+
           if (confidenceFilter === 'perfect') return topConfidence === 100;
           if (confidenceFilter === 'non_perfect') return topConfidence < 100;
           if (confidenceFilter === 'high') return topConfidence >= 80 && topConfidence < 100;
@@ -888,62 +899,78 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
     [filterText, confidenceFilter]
   );
 
-  const filteredPipelineResults = useMemo(
-    () => {
-      const resultsWithMatches = ensureMatchesArray(pipelineResults);
-      const filtered = filterResults(resultsWithMatches);
-      // Sort based on sort mode
-      return [...filtered].sort((a, b) => {
-        // Count-based sorting (match files mode)
-        if (dataSource === 'match_files' && sortMode === 'count') {
-          const countA = a.count || 0;
-          const countB = b.count || 0;
-          if (countB !== countA) return countB - countA; // Descending
-          // Always subsort alphabetically when counts are tied
-          const brandCompare = (a.source_brand || '').localeCompare(b.source_brand || '', undefined, { sensitivity: 'base' });
-          if (brandCompare !== 0) return brandCompare;
-          return (a.source_scent || '').localeCompare(b.source_scent || '', undefined, { sensitivity: 'base' });
-        }
-        // Alphabetical sorting (default)
-        const brandCompare = (a.source_brand || '').localeCompare(b.source_brand || '', undefined, { sensitivity: 'base' });
+  const filteredPipelineResults = useMemo(() => {
+    const resultsWithMatches = ensureMatchesArray(pipelineResults);
+    const filtered = filterResults(resultsWithMatches);
+    // Sort based on sort mode
+    return [...filtered].sort((a, b) => {
+      // Count-based sorting (match files mode)
+      if (dataSource === 'match_files' && sortMode === 'count') {
+        const countA = a.count || 0;
+        const countB = b.count || 0;
+        if (countB !== countA) return countB - countA; // Descending
+        // Always subsort alphabetically when counts are tied
+        const brandCompare = (a.source_brand || '').localeCompare(b.source_brand || '', undefined, {
+          sensitivity: 'base',
+        });
         if (brandCompare !== 0) return brandCompare;
-        return (a.source_scent || '').localeCompare(b.source_scent || '', undefined, { sensitivity: 'base' });
+        return (a.source_scent || '').localeCompare(b.source_scent || '', undefined, {
+          sensitivity: 'base',
+        });
+      }
+      // Alphabetical sorting (default)
+      const brandCompare = (a.source_brand || '').localeCompare(b.source_brand || '', undefined, {
+        sensitivity: 'base',
       });
-    },
-    [pipelineResults, filterResults, dataSource, sortMode]
-  );
+      if (brandCompare !== 0) return brandCompare;
+      return (a.source_scent || '').localeCompare(b.source_scent || '', undefined, {
+        sensitivity: 'base',
+      });
+    });
+  }, [pipelineResults, filterResults, dataSource, sortMode]);
 
-  const filteredWsdbResults = useMemo(
-    () => {
-      const resultsWithMatches = ensureMatchesArray(wsdbResults);
-      const filtered = filterResults(resultsWithMatches);
-      // Sort based on sort mode
-      return [...filtered].sort((a, b) => {
-        // Count-based sorting (match files mode)
-        if (dataSource === 'match_files' && sortMode === 'count') {
-          const countA = a.count || 0;
-          const countB = b.count || 0;
-          if (countB !== countA) return countB - countA; // Descending
-          // Always subsort alphabetically when counts are tied
-          const brandCompare = (a.source_brand || '').localeCompare(b.source_brand || '', undefined, { sensitivity: 'base' });
-          if (brandCompare !== 0) return brandCompare;
-          return (a.source_scent || '').localeCompare(b.source_scent || '', undefined, { sensitivity: 'base' });
-        }
-        // Alphabetical sorting (default)
-        const brandCompare = (a.source_brand || '').localeCompare(b.source_brand || '', undefined, { sensitivity: 'base' });
+  const filteredWsdbResults = useMemo(() => {
+    const resultsWithMatches = ensureMatchesArray(wsdbResults);
+    const filtered = filterResults(resultsWithMatches);
+    // Sort based on sort mode
+    return [...filtered].sort((a, b) => {
+      // Count-based sorting (match files mode)
+      if (dataSource === 'match_files' && sortMode === 'count') {
+        const countA = a.count || 0;
+        const countB = b.count || 0;
+        if (countB !== countA) return countB - countA; // Descending
+        // Always subsort alphabetically when counts are tied
+        const brandCompare = (a.source_brand || '').localeCompare(b.source_brand || '', undefined, {
+          sensitivity: 'base',
+        });
         if (brandCompare !== 0) return brandCompare;
-        return (a.source_scent || '').localeCompare(b.source_scent || '', undefined, { sensitivity: 'base' });
+        return (a.source_scent || '').localeCompare(b.source_scent || '', undefined, {
+          sensitivity: 'base',
+        });
+      }
+      // Alphabetical sorting (default)
+      const brandCompare = (a.source_brand || '').localeCompare(b.source_brand || '', undefined, {
+        sensitivity: 'base',
       });
-    },
-    [wsdbResults, filterResults, dataSource, sortMode]
-  );
+      if (brandCompare !== 0) return brandCompare;
+      return (a.source_scent || '').localeCompare(b.source_scent || '', undefined, {
+        sensitivity: 'base',
+      });
+    });
+  }, [wsdbResults, filterResults, dataSource, sortMode]);
 
   // Calculate statistics
   const calculateStats = (results: AlignmentResult[]) => {
     const total = results.length;
-    const high = results.filter(r => r.matches && r.matches.length > 0 && r.matches[0].confidence >= 80).length;
+    const high = results.filter(
+      r => r.matches && r.matches.length > 0 && r.matches[0].confidence >= 80
+    ).length;
     const medium = results.filter(
-      r => r.matches && r.matches.length > 0 && r.matches[0].confidence >= 60 && r.matches[0].confidence < 80
+      r =>
+        r.matches &&
+        r.matches.length > 0 &&
+        r.matches[0].confidence >= 60 &&
+        r.matches[0].confidence < 80
     ).length;
     const low = results.filter(
       r => !r.matches || r.matches.length === 0 || (r.matches[0] && r.matches[0].confidence < 60)
@@ -952,7 +979,10 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
     return { total, high, medium, low };
   };
 
-  const pipelineStats = useMemo(() => calculateStats(filteredPipelineResults || []), [filteredPipelineResults]);
+  const pipelineStats = useMemo(
+    () => calculateStats(filteredPipelineResults || []),
+    [filteredPipelineResults]
+  );
   const wsdbStats = useMemo(() => calculateStats(filteredWsdbResults || []), [filteredWsdbResults]);
 
   return (
@@ -1033,7 +1063,9 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
               {/* Month Selector (only shown for match files mode) */}
               {dataSource === 'match_files' && (
                 <div>
-                  <label className='block text-sm font-medium text-gray-700 mb-2'>Select Months</label>
+                  <label className='block text-sm font-medium text-gray-700 mb-2'>
+                    Select Months
+                  </label>
                   <MonthSelector
                     selectedMonths={selectedMonths}
                     onMonthsChange={setSelectedMonths}
@@ -1125,9 +1157,7 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
           {/* Analysis Mode Selection (alignment mode only; slug finder uses brand+scent only) */}
           {viewMode === 'alignment' && (
             <div>
-              <label className='block text-sm font-medium text-gray-700 mb-2'>
-                Analysis Mode
-              </label>
+              <label className='block text-sm font-medium text-gray-700 mb-2'>Analysis Mode</label>
               <div className='flex flex-wrap gap-2'>
                 <Button
                   onClick={() => setAnalysisMode('brands')}
@@ -1225,9 +1255,7 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
           </div>
 
           <div>
-            <label className='block text-sm font-medium text-gray-700 mb-2'>
-              Confidence Level
-            </label>
+            <label className='block text-sm font-medium text-gray-700 mb-2'>Confidence Level</label>
             <div className='flex flex-wrap gap-2'>
               <Button
                 variant={confidenceFilter === 'all' ? 'default' : 'outline'}
@@ -1248,7 +1276,9 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
                 variant={confidenceFilter === 'non_perfect' ? 'default' : 'outline'}
                 size='sm'
                 onClick={() => handleConfidenceFilterChange('non_perfect')}
-                className={confidenceFilter === 'non_perfect' ? 'bg-purple-600 hover:bg-purple-700' : ''}
+                className={
+                  confidenceFilter === 'non_perfect' ? 'bg-purple-600 hover:bg-purple-700' : ''
+                }
               >
                 Non-Perfect (&lt;100%)
               </Button>
@@ -1310,7 +1340,11 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
         onValueChange={viewMode === 'slug_finder' ? () => {} : setActiveTab}
         className='w-full'
       >
-        <TabsList className={viewMode === 'slug_finder' ? 'grid w-full grid-cols-1' : 'grid w-full grid-cols-2'}>
+        <TabsList
+          className={
+            viewMode === 'slug_finder' ? 'grid w-full grid-cols-1' : 'grid w-full grid-cols-2'
+          }
+        >
           <TabsTrigger value='pipeline-to-wsdb'>
             {viewMode === 'slug_finder'
               ? `Slug suggestions (${filteredPipelineResults.length})`
@@ -1381,106 +1415,123 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
                       return true;
                     })
                     .map((result, index) => {
-                    // Filter out pending matches, saved non-matches, and pending slugs for this result
-                    let nonPendingMatches = (result.matches || []).filter(match =>
-                      !isMatchPending(result, match) &&
-                      !isNonMatch(result, match) &&
-                      !isSlugPending(result, match)
-                    );
-                    // When showing only Perfect (100%), hide sub-100% matches inside the card
-                    if (confidenceFilter === 'perfect') {
-                      nonPendingMatches = nonPendingMatches.filter(m => m.confidence === 100);
-                    }
-                    const hasNonPendingMatches = nonPendingMatches.length > 0;
-                    // Check if there are any pending operations for this result
-                    const hasPendingOperations = (result.matches || []).some(match => 
-                      isMatchPending(result, match) || isSlugPending(result, match)
-                    );
-                    // Use stable key based on brand+scent to prevent re-rendering
-                    const resultKey = `${result.source_brand}|${result.source_scent || ''}`;
-                    
-                    return (
-                    <div key={`${resultKey}-${index}`} className='border rounded-lg p-4'>
-                      <div
-                        className='flex items-center justify-between cursor-pointer'
-                        onClick={() => toggleExpanded(result, setPipelineResults)}
-                      >
-                        <div className='flex items-center space-x-3 flex-1'>
-                          {result.expanded ? (
-                            <ChevronDown className='h-5 w-5 text-gray-500' />
-                          ) : (
-                            <ChevronRight className='h-5 w-5 text-gray-500' />
-                          )}
-                          <div>
-                            <div className='font-medium text-gray-900'>
-                              {result.source_brand}
-                              {result.source_scent && ` - ${result.source_scent}`}
-                              {/* Show aliases (catalog mode only) */}
-                              {dataSource === 'catalog' &&
-                                pipelineSoaps.find(s => s.brand === result.source_brand)?.aliases &&
-                                pipelineSoaps.find(s => s.brand === result.source_brand)!.aliases!.length > 0 && (
-                                  <span className='text-xs text-gray-500 ml-2'>
-                                    (aka {pipelineSoaps.find(s => s.brand === result.source_brand)!.aliases!.join(', ')})
-                                  </span>
-                                )}
-                              {/* Show match count (both modes) */}
-                              {result.count && result.count > 1 && (
-                                <Badge variant='outline' className='ml-2 text-xs'>
-                                  {result.count} occurrences
-                                </Badge>
-                              )}
-                              {dataSource === 'match_files' && result.match_types && result.match_types.length > 0 && (
-                                <Badge variant='outline' className='ml-2 text-xs'>
-                                  {result.match_types.join(', ')}
-                                </Badge>
-                              )}
-                            </div>
-                            <div className='text-sm text-gray-600'>
-                              {nonPendingMatches.length} match{nonPendingMatches.length !== 1 ? 'es' : ''}
-                              {dataSource === 'match_files' && result.original_texts && result.original_texts.length > 0 && (
-                                <span className='ml-2 text-xs'>
-                                  • Original: {result.original_texts[0]}
-                                  {result.original_texts.length > 1 && ` (+${result.original_texts.length - 1} more)`}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        {hasNonPendingMatches && (
-                          <Badge className={getConfidenceColor(nonPendingMatches[0].confidence)}>
-                            {getConfidenceLabel(nonPendingMatches[0].confidence)} (
-                            {nonPendingMatches[0].confidence.toFixed(1)}%)
-                          </Badge>
-                        )}
-                      </div>
+                      // Filter out pending matches, saved non-matches, and pending slugs for this result
+                      let nonPendingMatches = (result.matches || []).filter(
+                        match =>
+                          !isMatchPending(result, match) &&
+                          !isNonMatch(result, match) &&
+                          !isSlugPending(result, match)
+                      );
+                      // When showing only Perfect (100%), hide sub-100% matches inside the card
+                      if (confidenceFilter === 'perfect') {
+                        nonPendingMatches = nonPendingMatches.filter(m => m.confidence === 100);
+                      }
+                      const hasNonPendingMatches = nonPendingMatches.length > 0;
+                      // Check if there are any pending operations for this result
+                      const hasPendingOperations = (result.matches || []).some(
+                        match => isMatchPending(result, match) || isSlugPending(result, match)
+                      );
+                      // Use stable key based on brand+scent to prevent re-rendering
+                      const resultKey = `${result.source_brand}|${result.source_scent || ''}`;
 
-                      {result.expanded && (
-                        <div className='mt-4 space-y-3 pl-8'>
-                          <WSDBAlignmentResultExpanded
-                            result={result}
-                            nonPendingMatches={nonPendingMatches}
-                            hasNonPendingMatches={hasNonPendingMatches}
-                            hasPendingOperations={hasPendingOperations}
-                            analysisMode={viewMode === 'slug_finder' ? 'brand_scent' : analysisMode}
-                            direction='pipeline-to-wsdb'
-                            getMatchKey={getMatchKey}
-                            getConfidenceColor={getConfidenceColor}
-                            getConfidenceLabel={getConfidenceLabel}
-                            failedItemKeys={failedItemKeys}
-                            bulkNoMatchResultKey={bulkNoMatchResultKey}
-                            onNoMatchesForResult={handleNoMatchesForResult}
-                            onNotAMatch={handleNotAMatch}
-                            onAddScentAlias={handleAddScentAlias}
-                            dataSource={dataSource}
-                            commentIds={result.comment_ids}
-                            onCommentClick={handleCommentClick}
-                            commentLoading={commentLoading}
-                          />
+                      return (
+                        <div key={`${resultKey}-${index}`} className='border rounded-lg p-4'>
+                          <div
+                            className='flex items-center justify-between cursor-pointer'
+                            onClick={() => toggleExpanded(result, setPipelineResults)}
+                          >
+                            <div className='flex items-center space-x-3 flex-1'>
+                              {result.expanded ? (
+                                <ChevronDown className='h-5 w-5 text-gray-500' />
+                              ) : (
+                                <ChevronRight className='h-5 w-5 text-gray-500' />
+                              )}
+                              <div>
+                                <div className='font-medium text-gray-900'>
+                                  {result.source_brand}
+                                  {result.source_scent && ` - ${result.source_scent}`}
+                                  {/* Show aliases (catalog mode only) */}
+                                  {dataSource === 'catalog' &&
+                                    pipelineSoaps.find(s => s.brand === result.source_brand)
+                                      ?.aliases &&
+                                    pipelineSoaps.find(s => s.brand === result.source_brand)!
+                                      .aliases!.length > 0 && (
+                                      <span className='text-xs text-gray-500 ml-2'>
+                                        (aka{' '}
+                                        {pipelineSoaps
+                                          .find(s => s.brand === result.source_brand)!
+                                          .aliases!.join(', ')}
+                                        )
+                                      </span>
+                                    )}
+                                  {/* Show match count (both modes) */}
+                                  {result.count && result.count > 1 && (
+                                    <Badge variant='outline' className='ml-2 text-xs'>
+                                      {result.count} occurrences
+                                    </Badge>
+                                  )}
+                                  {dataSource === 'match_files' &&
+                                    result.match_types &&
+                                    result.match_types.length > 0 && (
+                                      <Badge variant='outline' className='ml-2 text-xs'>
+                                        {result.match_types.join(', ')}
+                                      </Badge>
+                                    )}
+                                </div>
+                                <div className='text-sm text-gray-600'>
+                                  {nonPendingMatches.length} match
+                                  {nonPendingMatches.length !== 1 ? 'es' : ''}
+                                  {dataSource === 'match_files' &&
+                                    result.original_texts &&
+                                    result.original_texts.length > 0 && (
+                                      <span className='ml-2 text-xs'>
+                                        • Original: {result.original_texts[0]}
+                                        {result.original_texts.length > 1 &&
+                                          ` (+${result.original_texts.length - 1} more)`}
+                                      </span>
+                                    )}
+                                </div>
+                              </div>
+                            </div>
+                            {hasNonPendingMatches && (
+                              <Badge
+                                className={getConfidenceColor(nonPendingMatches[0].confidence)}
+                              >
+                                {getConfidenceLabel(nonPendingMatches[0].confidence)} (
+                                {nonPendingMatches[0].confidence.toFixed(1)}%)
+                              </Badge>
+                            )}
+                          </div>
+
+                          {result.expanded && (
+                            <div className='mt-4 space-y-3 pl-8'>
+                              <WSDBAlignmentResultExpanded
+                                result={result}
+                                nonPendingMatches={nonPendingMatches}
+                                hasNonPendingMatches={hasNonPendingMatches}
+                                hasPendingOperations={hasPendingOperations}
+                                analysisMode={
+                                  viewMode === 'slug_finder' ? 'brand_scent' : analysisMode
+                                }
+                                direction='pipeline-to-wsdb'
+                                getMatchKey={getMatchKey}
+                                getConfidenceColor={getConfidenceColor}
+                                getConfidenceLabel={getConfidenceLabel}
+                                failedItemKeys={failedItemKeys}
+                                bulkNoMatchResultKey={bulkNoMatchResultKey}
+                                onNoMatchesForResult={handleNoMatchesForResult}
+                                onNotAMatch={handleNotAMatch}
+                                onAddScentAlias={handleAddScentAlias}
+                                dataSource={dataSource}
+                                commentIds={result.comment_ids}
+                                onCommentClick={handleCommentClick}
+                                commentLoading={commentLoading}
+                              />
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  );
-                  })}
+                      );
+                    })}
                 </div>
               ) : (
                 <div className='text-center py-8 text-gray-500'>
@@ -1494,15 +1545,15 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
         </TabsContent>
 
         <TabsContent value='wsdb-to-pipeline' className='space-y-4'>
-            {/* Statistics */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Statistics</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className='flex flex-wrap gap-4'>
-                  <div className='flex items-center space-x-2'>
-                    <span className='text-sm font-medium text-gray-700'>Total:</span>
+          {/* Statistics */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Statistics</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className='flex flex-wrap gap-4'>
+                <div className='flex items-center space-x-2'>
+                  <span className='text-sm font-medium text-gray-700'>Total:</span>
                   <Badge variant='secondary'>{wsdbStats.total}</Badge>
                 </div>
                 <div className='flex items-center space-x-2'>
@@ -1548,98 +1599,109 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
                       return true;
                     })
                     .map((result, index) => {
-                    // Filter out pending matches, saved non-matches, and pending slugs for this result
-                    let nonPendingMatches = (result.matches || []).filter(match =>
-                      !isMatchPending(result, match) &&
-                      !isNonMatch(result, match) &&
-                      !isSlugPending(result, match)
-                    );
-                    // When showing only Perfect (100%), hide sub-100% matches inside the card
-                    if (confidenceFilter === 'perfect') {
-                      nonPendingMatches = nonPendingMatches.filter(m => m.confidence === 100);
-                    }
-                    const hasNonPendingMatches = nonPendingMatches.length > 0;
-                    // Check if there are any pending operations for this result
-                    const hasPendingOperations = (result.matches || []).some(match => 
-                      isMatchPending(result, match) || isSlugPending(result, match)
-                    );
-                    // Use stable key based on brand+scent to prevent re-rendering
-                    const resultKey = `${result.source_brand}|${result.source_scent || ''}`;
-                    
-                    return (
-                    <div key={`${resultKey}-${index}`} className='border rounded-lg p-4'>
-                      <div
-                        className='flex items-center justify-between cursor-pointer'
-                        onClick={() => toggleExpanded(result, setWsdbResults)}
-                      >
-                        <div className='flex items-center space-x-3 flex-1'>
-                          {result.expanded ? (
-                            <ChevronDown className='h-5 w-5 text-gray-500' />
-                          ) : (
-                            <ChevronRight className='h-5 w-5 text-gray-500' />
-                          )}
-                          <div>
-                            <div className='font-medium text-gray-900'>
-                              {result.source_brand}
-                              {result.source_scent && ` - ${result.source_scent}`}
-                              {/* Show match count (both modes) */}
-                              {result.count && result.count > 1 && (
-                                <Badge variant='outline' className='ml-2 text-xs'>
-                                  {result.count} occurrences
-                                </Badge>
-                              )}
-                              {dataSource === 'match_files' && result.match_types && result.match_types.length > 0 && (
-                                <Badge variant='outline' className='ml-2 text-xs'>
-                                  {result.match_types.join(', ')}
-                                </Badge>
-                              )}
-                            </div>
-                            <div className='text-sm text-gray-600'>
-                              {nonPendingMatches.length} match{nonPendingMatches.length !== 1 ? 'es' : ''}
-                              {dataSource === 'match_files' && result.original_texts && result.original_texts.length > 0 && (
-                                <span className='ml-2 text-xs'>
-                                  • Original: {result.original_texts[0]}
-                                  {result.original_texts.length > 1 && ` (+${result.original_texts.length - 1} more)`}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        {hasNonPendingMatches && (
-                          <Badge className={getConfidenceColor(nonPendingMatches[0].confidence)}>
-                            {getConfidenceLabel(nonPendingMatches[0].confidence)} (
-                            {nonPendingMatches[0].confidence.toFixed(1)}%)
-                          </Badge>
-                        )}
-                      </div>
+                      // Filter out pending matches, saved non-matches, and pending slugs for this result
+                      let nonPendingMatches = (result.matches || []).filter(
+                        match =>
+                          !isMatchPending(result, match) &&
+                          !isNonMatch(result, match) &&
+                          !isSlugPending(result, match)
+                      );
+                      // When showing only Perfect (100%), hide sub-100% matches inside the card
+                      if (confidenceFilter === 'perfect') {
+                        nonPendingMatches = nonPendingMatches.filter(m => m.confidence === 100);
+                      }
+                      const hasNonPendingMatches = nonPendingMatches.length > 0;
+                      // Check if there are any pending operations for this result
+                      const hasPendingOperations = (result.matches || []).some(
+                        match => isMatchPending(result, match) || isSlugPending(result, match)
+                      );
+                      // Use stable key based on brand+scent to prevent re-rendering
+                      const resultKey = `${result.source_brand}|${result.source_scent || ''}`;
 
-                      {result.expanded && (
-                        <div className='mt-4 space-y-3 pl-8'>
-                          <WSDBAlignmentResultExpanded
-                            result={result}
-                            nonPendingMatches={nonPendingMatches}
-                            hasNonPendingMatches={hasNonPendingMatches}
-                            hasPendingOperations={hasPendingOperations}
-                            analysisMode={viewMode === 'slug_finder' ? 'brand_scent' : analysisMode}
-                            direction='wsdb-to-pipeline'
-                            getMatchKey={getMatchKey}
-                            getConfidenceColor={getConfidenceColor}
-                            getConfidenceLabel={getConfidenceLabel}
-                            failedItemKeys={failedItemKeys}
-                            bulkNoMatchResultKey={bulkNoMatchResultKey}
-                            onNoMatchesForResult={handleNoMatchesForResult}
-                            onNotAMatch={handleNotAMatch}
-                            onAddScentAlias={handleAddScentAlias}
-                            dataSource={dataSource}
-                            commentIds={result.comment_ids}
-                            onCommentClick={handleCommentClick}
-                            commentLoading={commentLoading}
-                          />
+                      return (
+                        <div key={`${resultKey}-${index}`} className='border rounded-lg p-4'>
+                          <div
+                            className='flex items-center justify-between cursor-pointer'
+                            onClick={() => toggleExpanded(result, setWsdbResults)}
+                          >
+                            <div className='flex items-center space-x-3 flex-1'>
+                              {result.expanded ? (
+                                <ChevronDown className='h-5 w-5 text-gray-500' />
+                              ) : (
+                                <ChevronRight className='h-5 w-5 text-gray-500' />
+                              )}
+                              <div>
+                                <div className='font-medium text-gray-900'>
+                                  {result.source_brand}
+                                  {result.source_scent && ` - ${result.source_scent}`}
+                                  {/* Show match count (both modes) */}
+                                  {result.count && result.count > 1 && (
+                                    <Badge variant='outline' className='ml-2 text-xs'>
+                                      {result.count} occurrences
+                                    </Badge>
+                                  )}
+                                  {dataSource === 'match_files' &&
+                                    result.match_types &&
+                                    result.match_types.length > 0 && (
+                                      <Badge variant='outline' className='ml-2 text-xs'>
+                                        {result.match_types.join(', ')}
+                                      </Badge>
+                                    )}
+                                </div>
+                                <div className='text-sm text-gray-600'>
+                                  {nonPendingMatches.length} match
+                                  {nonPendingMatches.length !== 1 ? 'es' : ''}
+                                  {dataSource === 'match_files' &&
+                                    result.original_texts &&
+                                    result.original_texts.length > 0 && (
+                                      <span className='ml-2 text-xs'>
+                                        • Original: {result.original_texts[0]}
+                                        {result.original_texts.length > 1 &&
+                                          ` (+${result.original_texts.length - 1} more)`}
+                                      </span>
+                                    )}
+                                </div>
+                              </div>
+                            </div>
+                            {hasNonPendingMatches && (
+                              <Badge
+                                className={getConfidenceColor(nonPendingMatches[0].confidence)}
+                              >
+                                {getConfidenceLabel(nonPendingMatches[0].confidence)} (
+                                {nonPendingMatches[0].confidence.toFixed(1)}%)
+                              </Badge>
+                            )}
+                          </div>
+
+                          {result.expanded && (
+                            <div className='mt-4 space-y-3 pl-8'>
+                              <WSDBAlignmentResultExpanded
+                                result={result}
+                                nonPendingMatches={nonPendingMatches}
+                                hasNonPendingMatches={hasNonPendingMatches}
+                                hasPendingOperations={hasPendingOperations}
+                                analysisMode={
+                                  viewMode === 'slug_finder' ? 'brand_scent' : analysisMode
+                                }
+                                direction='wsdb-to-pipeline'
+                                getMatchKey={getMatchKey}
+                                getConfidenceColor={getConfidenceColor}
+                                getConfidenceLabel={getConfidenceLabel}
+                                failedItemKeys={failedItemKeys}
+                                bulkNoMatchResultKey={bulkNoMatchResultKey}
+                                onNoMatchesForResult={handleNoMatchesForResult}
+                                onNotAMatch={handleNotAMatch}
+                                onAddScentAlias={handleAddScentAlias}
+                                dataSource={dataSource}
+                                commentIds={result.comment_ids}
+                                onCommentClick={handleCommentClick}
+                                commentLoading={commentLoading}
+                              />
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  );
-                  })}
+                      );
+                    })}
                 </div>
               ) : (
                 <div className='text-center py-8 text-gray-500'>
@@ -1673,4 +1735,3 @@ const WSDBAlignmentAnalyzer: React.FC = () => {
 };
 
 export default WSDBAlignmentAnalyzer;
-

@@ -42,7 +42,8 @@ describe('CommentModal extract overrides', () => {
   it('shows edit overrides and saves YAML-only message', async () => {
     (saveExtractOverrides as jest.Mock).mockResolvedValue({
       success: true,
-      message: 'Extract overrides saved. Re-run extract→match→enrich with --force for 2026-08 to apply.',
+      message:
+        'Extract overrides saved. Re-run extract→match→enrich with --force for 2026-08 to apply.',
       month: '2026-08',
       comment_id: 'abc123',
       fields: { razor: 'Koraat' },
@@ -64,9 +65,7 @@ describe('CommentModal extract overrides', () => {
       });
     });
 
-    expect(
-      await screen.findByText(/re-run extract→match→enrich/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/re-run extract→match→enrich/i)).toBeInTheDocument();
   });
 
   it('shows pending badge for pending override', () => {

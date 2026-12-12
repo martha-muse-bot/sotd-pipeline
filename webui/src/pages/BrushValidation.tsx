@@ -468,8 +468,8 @@ const BrushValidation: React.FC = () => {
         <CardContent className='p-4'>
           <div className='text-sm text-blue-800'>
             <strong>Note:</strong> Entries that were automatically matched from{' '}
-            <code className='bg-blue-100 px-1 rounded'>correct_matches directory</code> (with strategies{' '}
-            <code className='bg-blue-100 px-1 rounded'>correct_complete_brush</code> or{' '}
+            <code className='bg-blue-100 px-1 rounded'>correct_matches directory</code> (with
+            strategies <code className='bg-blue-100 px-1 rounded'>correct_complete_brush</code> or{' '}
             <code className='bg-blue-100 px-1 rounded'>correct_split_brush</code>) are filtered out{' '}
             since they are already processed and don't require user review.
           </div>

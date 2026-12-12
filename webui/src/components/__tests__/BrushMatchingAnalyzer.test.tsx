@@ -26,7 +26,9 @@ describe('BrushMatchingAnalyzer deep link', () => {
   it('prefills input and auto-analyzes from ?brush= query param', async () => {
     const brush = 'Declaration Grooming B2 Badger';
     render(
-      <MemoryRouter initialEntries={[`/brush-matching-analyzer?brush=${encodeURIComponent(brush)}`]}>
+      <MemoryRouter
+        initialEntries={[`/brush-matching-analyzer?brush=${encodeURIComponent(brush)}`]}
+      >
         <BrushMatchingAnalyzer />
       </MemoryRouter>
     );
@@ -94,9 +96,7 @@ describe('BrushMatchingAnalyzer inputParsing', () => {
 
     render(
       <MemoryRouter
-        initialEntries={[
-          `/brush-matching-analyzer?brush=${encodeURIComponent('Omega 26mm Boar')}`,
-        ]}
+        initialEntries={[`/brush-matching-analyzer?brush=${encodeURIComponent('Omega 26mm Boar')}`]}
       >
         <BrushMatchingAnalyzer />
       </MemoryRouter>

@@ -413,7 +413,7 @@ const SoapAnalyzer: React.FC = () => {
         if (entry.matched) {
           const brand = entry.matched.brand || entry.matched.maker || '';
           const scent = entry.matched.scent || '';
-          
+
           if (mode === 'brands') {
             return { brand, scent: '' };
           } else if (mode === 'brand_scent') {
@@ -423,7 +423,7 @@ const SoapAnalyzer: React.FC = () => {
             return { brand, scent };
           }
         }
-        
+
         // Fallback: parse from entry string
         if (mode === 'brands') {
           return { brand: entry.entry, scent: '' };
@@ -447,7 +447,10 @@ const SoapAnalyzer: React.FC = () => {
         return;
       }
 
-      if ((mode === 'brand_scent' || mode === 'scents') && (!entry1Data.scent || !entry2Data.scent)) {
+      if (
+        (mode === 'brand_scent' || mode === 'scents') &&
+        (!entry1Data.scent || !entry2Data.scent)
+      ) {
         setError('Missing scent information for one or both entries');
         return;
       }
@@ -902,7 +905,7 @@ const SoapAnalyzer: React.FC = () => {
                                   <Button
                                     variant='outline'
                                     size='sm'
-                                    onClick={(e) => {
+                                    onClick={e => {
                                       e.stopPropagation();
                                       const aboveEntry = filteredNeighborResults[index - 1];
                                       handleNotAMatch(result, aboveEntry, 'brands');
@@ -921,14 +924,16 @@ const SoapAnalyzer: React.FC = () => {
                               {result.similarity_to_next !== null ? (
                                 <div className='flex items-center gap-2'>
                                   <Badge
-                                    className={getNeighborSimilarityColor(result.similarity_to_next)}
+                                    className={getNeighborSimilarityColor(
+                                      result.similarity_to_next
+                                    )}
                                   >
                                     {result.similarity_to_next.toFixed(3)}
                                   </Badge>
                                   <Button
                                     variant='outline'
                                     size='sm'
-                                    onClick={(e) => {
+                                    onClick={e => {
                                       e.stopPropagation();
                                       const belowEntry = filteredNeighborResults[index + 1];
                                       handleNotAMatch(result, belowEntry, 'brands');
@@ -1093,9 +1098,9 @@ const SoapAnalyzer: React.FC = () => {
                                 {slug ? (
                                   <a
                                     href={`https://www.wetshavingdatabase.com/software/${slug}/`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-blue-600 hover:text-blue-800 hover:underline"
+                                    target='_blank'
+                                    rel='noopener noreferrer'
+                                    className='text-blue-600 hover:text-blue-800 hover:underline'
                                   >
                                     {scent}
                                   </a>
@@ -1116,7 +1121,7 @@ const SoapAnalyzer: React.FC = () => {
                                     <Button
                                       variant='outline'
                                       size='sm'
-                                      onClick={(e) => {
+                                      onClick={e => {
                                         e.stopPropagation();
                                         const aboveEntry = filteredNeighborResults[index - 1];
                                         handleNotAMatch(result, aboveEntry, 'brand_scent');
@@ -1144,7 +1149,7 @@ const SoapAnalyzer: React.FC = () => {
                                     <Button
                                       variant='outline'
                                       size='sm'
-                                      onClick={(e) => {
+                                      onClick={e => {
                                         e.stopPropagation();
                                         const belowEntry = filteredNeighborResults[index + 1];
                                         handleNotAMatch(result, belowEntry, 'brand_scent');
@@ -1309,9 +1314,9 @@ const SoapAnalyzer: React.FC = () => {
                                 {slug ? (
                                   <a
                                     href={`https://www.wetshavingdatabase.com/software/${slug}/`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-blue-600 hover:text-blue-800 hover:underline"
+                                    target='_blank'
+                                    rel='noopener noreferrer'
+                                    className='text-blue-600 hover:text-blue-800 hover:underline'
                                   >
                                     {scent}
                                   </a>
@@ -1332,7 +1337,7 @@ const SoapAnalyzer: React.FC = () => {
                                     <Button
                                       variant='outline'
                                       size='sm'
-                                      onClick={(e) => {
+                                      onClick={e => {
                                         e.stopPropagation();
                                         const aboveEntry = filteredNeighborResults[index - 1];
                                         handleNotAMatch(result, aboveEntry, 'scents');
@@ -1360,7 +1365,7 @@ const SoapAnalyzer: React.FC = () => {
                                     <Button
                                       variant='outline'
                                       size='sm'
-                                      onClick={(e) => {
+                                      onClick={e => {
                                         e.stopPropagation();
                                         const belowEntry = filteredNeighborResults[index + 1];
                                         handleNotAMatch(result, belowEntry, 'scents');
@@ -1427,7 +1432,7 @@ const SoapAnalyzer: React.FC = () => {
           onClose={handleCloseCommentModal}
           comments={[selectedComment]}
           currentIndex={0}
-          onNavigate={async () => { }} // No navigation needed for single comment
+          onNavigate={async () => {}} // No navigation needed for single comment
           remainingCommentIds={[]}
         />
       )}

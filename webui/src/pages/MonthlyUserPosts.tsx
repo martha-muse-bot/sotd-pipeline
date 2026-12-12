@@ -11,10 +11,7 @@ import CommentModal from '@/components/domain/CommentModal';
 import { getCommentDetail, CommentDetail } from '@/services/api';
 import MonthSelector from '@/components/forms/MonthSelector';
 import { isPublicBuild } from '@/lib/buildMode';
-import {
-  fillAbsentMonths,
-  type UserPostingAnalysis,
-} from '@/utils/userAnalysis';
+import { fillAbsentMonths, type UserPostingAnalysis } from '@/utils/userAnalysis';
 import axios from 'axios';
 
 interface UserData {
@@ -28,7 +25,9 @@ const MonthlyUserPosts: React.FC = () => {
   const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
   const [selectedUser, setSelectedUser] = useState<string>('');
   const [users, setUsers] = useState<UserData[]>([]);
-  const [userAnalyses, setUserAnalyses] = useState<Array<{ month: string; analysis: UserPostingAnalysis }>>([]);
+  const [userAnalyses, setUserAnalyses] = useState<
+    Array<{ month: string; analysis: UserPostingAnalysis }>
+  >([]);
   const [aggregatedAnalysis, setAggregatedAnalysis] = useState<UserPostingAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>('');
@@ -61,7 +60,10 @@ const MonthlyUserPosts: React.FC = () => {
 
     if (monthsParam) {
       // Parse comma-separated months
-      const months = monthsParam.split(',').map(m => m.trim()).filter(m => m.length > 0);
+      const months = monthsParam
+        .split(',')
+        .map(m => m.trim())
+        .filter(m => m.length > 0);
       if (months.length > 0) {
         setSelectedMonths(months);
       }
@@ -210,9 +212,7 @@ const MonthlyUserPosts: React.FC = () => {
       const batchSize = 6;
       const responses = await batchProcess(months, batchSize, async month => {
         try {
-          const response = await axios.get(
-            `/api/monthly-user-posts/analysis/${month}/${username}`
-          );
+          const response = await axios.get(`/api/monthly-user-posts/analysis/${month}/${username}`);
           return { month, response, error: null };
         } catch (err: any) {
           // Handle case where user doesn't exist in a month
@@ -229,11 +229,13 @@ const MonthlyUserPosts: React.FC = () => {
       if (errors.length > 0) {
         const firstError = errors[0].error;
         const errorMessage =
-          firstError instanceof Error && 'response' in firstError && (firstError as any).response?.status === 500
+          firstError instanceof Error &&
+          'response' in firstError &&
+          (firstError as any).response?.status === 500
             ? 'Server error: Failed to fetch user analysis. Please try again later.'
             : firstError instanceof Error
-            ? `Failed to fetch user analysis: ${firstError.message}`
-            : 'Failed to fetch user analysis';
+              ? `Failed to fetch user analysis: ${firstError.message}`
+              : 'Failed to fetch user analysis';
         setError(errorMessage);
         setAggregatedAnalysis(null);
         setUserAnalyses([]);
@@ -253,9 +255,7 @@ const MonthlyUserPosts: React.FC = () => {
 
       const validAnalysesWithMonths = fillAbsentMonths(
         responses.map(r => r.month),
-        Object.fromEntries(
-          found.map(r => [r.month, r.response!.data as UserPostingAnalysis])
-        ),
+        Object.fromEntries(found.map(r => [r.month, r.response!.data as UserPostingAnalysis])),
         username
       );
 
@@ -298,8 +298,8 @@ const MonthlyUserPosts: React.FC = () => {
         err instanceof Error && 'response' in err && (err as any).response?.status === 500
           ? 'Server error: Failed to fetch user analysis. Please try again later.'
           : err instanceof Error
-          ? `Failed to fetch user analysis: ${err.message}`
-          : 'Failed to fetch user analysis';
+            ? `Failed to fetch user analysis: ${err.message}`
+            : 'Failed to fetch user analysis';
       setError(errorMessage);
       setAggregatedAnalysis(null);
       setUserAnalyses([]);
@@ -599,7 +599,7 @@ const MonthlyUserPosts: React.FC = () => {
     commentIds.forEach(commentId => {
       const date = commentIdToDate[commentId];
       if (date && !dateToUrl[date]) {
-        dateToUrl[date] = includeUrls ? (commentUrlsMap[commentId] || '') : '';
+        dateToUrl[date] = includeUrls ? commentUrlsMap[commentId] || '' : '';
       }
     });
 
@@ -631,10 +631,11 @@ const MonthlyUserPosts: React.FC = () => {
   ): string => {
     const productTypeName = productType.charAt(0).toUpperCase() + productType.slice(1);
     let markdown = `## ${productTypeName}s Used\n\n`;
-    
+
     // For brushes, include handle and knot information
     if (productType === 'brush') {
-      markdown += '| # | Brand | Model | Handle Brand | Knot Brand | Knot Model | Count | Dates |\n';
+      markdown +=
+        '| # | Brand | Model | Handle Brand | Knot Brand | Knot Model | Count | Dates |\n';
       markdown += '|---|-------|-------|-------------|------------|------------|-------|-------|\n';
 
       for (const [index, product] of products.entries()) {
@@ -929,7 +930,8 @@ const MonthlyUserPosts: React.FC = () => {
     }
   };
 
-  const renderCalendarView = () => {    if (!aggregatedAnalysis || selectedMonths.length === 0) {
+  const renderCalendarView = () => {
+    if (!aggregatedAnalysis || selectedMonths.length === 0) {
       return (
         <div className='flex items-center justify-center h-64 text-muted-foreground'>
           Select a user to see their posting pattern
@@ -944,8 +946,8 @@ const MonthlyUserPosts: React.FC = () => {
           <div className='text-center mb-4'>
             <h3 className='text-lg font-semibold'>{selectedMonths.length} months selected</h3>
             <p className='text-sm text-muted-foreground'>
-              Posted: {aggregatedAnalysis.posted_days} days, Missed: {aggregatedAnalysis.missed_days}{' '}
-              days
+              Posted: {aggregatedAnalysis.posted_days} days, Missed:{' '}
+              {aggregatedAnalysis.missed_days} days
             </p>
           </div>
         )}
@@ -953,10 +955,12 @@ const MonthlyUserPosts: React.FC = () => {
         {/* Separate calendar section for each month */}
         {[...selectedMonths].sort().map(month => {
           const monthData = userAnalyses.find(a => a.month === month);
-          const monthAnalysis = monthData?.analysis || null;          if (!monthAnalysis) return null;
+          const monthAnalysis = monthData?.analysis || null;
+          if (!monthAnalysis) return null;
 
           // Parse the month to get year and month number
-          const [year, monthNum] = month.split('-').map(Number);          const startDate = new Date(year, monthNum - 1, 1);
+          const [year, monthNum] = month.split('-').map(Number);
+          const startDate = new Date(year, monthNum - 1, 1);
           const endDate = new Date(year, monthNum, 0);
           const daysInMonth = endDate.getDate();
 
@@ -1022,7 +1026,10 @@ const MonthlyUserPosts: React.FC = () => {
               <div className='grid grid-cols-7 gap-1'>
                 {/* Day headers */}
                 {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-                  <div key={day} className='p-2 text-center text-sm font-medium text-muted-foreground'>
+                  <div
+                    key={day}
+                    className='p-2 text-center text-sm font-medium text-muted-foreground'
+                  >
                     {day}
                   </div>
                 ))}
@@ -1035,7 +1042,9 @@ const MonthlyUserPosts: React.FC = () => {
                 {/* Month days */}
                 {dates.map(day => {
                   const isPosted = postedDays.has(day);
-                  const dateStr = `${year}-${String(monthNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`;                  const dayCommentIds = monthAnalysis.comments_by_date[dateStr] || [];                  return (
+                  const dateStr = `${year}-${String(monthNum).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                  const dayCommentIds = monthAnalysis.comments_by_date[dateStr] || [];
+                  return (
                     <div
                       key={day}
                       className={`p-2 text-center border rounded-md min-h-[48px] sm:min-h-[60px] flex flex-col items-center justify-center ${
@@ -1052,16 +1061,17 @@ const MonthlyUserPosts: React.FC = () => {
                           {(() => {
                             try {
                               return (
-                                <div
-                                  className={isPublicBuild() ? 'hidden md:block' : undefined}
-                                >
+                                <div className={isPublicBuild() ? 'hidden md:block' : undefined}>
                                   <CommentDisplay
                                     commentIds={dayCommentIds}
-                                    onCommentClick={commentId => handleCommentClick(commentId, dayCommentIds)}
+                                    onCommentClick={commentId =>
+                                      handleCommentClick(commentId, dayCommentIds)
+                                    }
                                   />
                                 </div>
                               );
-                            } catch (error) {                              return <span className='text-xs text-red-500'>Error</span>;
+                            } catch (error) {
+                              return <span className='text-xs text-red-500'>Error</span>;
                             }
                           })()}
                         </div>
@@ -1077,7 +1087,8 @@ const MonthlyUserPosts: React.FC = () => {
     );
   };
 
-  const renderListView = () => {    if (!aggregatedAnalysis || selectedMonths.length === 0) {
+  const renderListView = () => {
+    if (!aggregatedAnalysis || selectedMonths.length === 0) {
       return (
         <div className='flex items-center justify-center h-64 text-muted-foreground'>
           Select a user to see their posting pattern
@@ -1092,8 +1103,8 @@ const MonthlyUserPosts: React.FC = () => {
           <div className='text-center mb-4'>
             <h3 className='text-lg font-semibold'>{selectedMonths.length} months selected</h3>
             <p className='text-sm text-muted-foreground'>
-              Posted: {aggregatedAnalysis.posted_days} days, Missed: {aggregatedAnalysis.missed_days}{' '}
-              days
+              Posted: {aggregatedAnalysis.posted_days} days, Missed:{' '}
+              {aggregatedAnalysis.missed_days} days
             </p>
             <div className='flex flex-wrap items-center justify-center gap-2 mt-2'>
               <Button
@@ -1261,7 +1272,9 @@ const MonthlyUserPosts: React.FC = () => {
                         <div className='text-sm text-muted-foreground'>
                           <CommentDisplay
                             commentIds={dayCommentIds}
-                            onCommentClick={commentId => handleCommentClick(commentId, dayCommentIds)}
+                            onCommentClick={commentId =>
+                              handleCommentClick(commentId, dayCommentIds)
+                            }
                           />
                         </div>
                       )}
@@ -1278,686 +1291,765 @@ const MonthlyUserPosts: React.FC = () => {
 
   try {
     return (
-    <div className='container mx-auto p-0 sm:p-6 space-y-6'>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <div>
-          <h1 className='text-2xl sm:text-3xl font-bold'>Monthly User Posts</h1>
-          <p className='text-muted-foreground'>Analyze user posting patterns for any month</p>
-        </div>
-      </div>
-
-      {/* Month and User Selection */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Select Month and User</CardTitle>
-        </CardHeader>
-        <CardContent className='space-y-4'>
-          {/* Month Selection */}
-          <div className='space-y-2'>
-            <Label htmlFor='month'>Month</Label>
-            <MonthSelector
-              selectedMonths={selectedMonths}
-              onMonthsChange={handleMonthChange}
-              multiple={true}
-              label=''
-            />
+      <div className='container mx-auto p-0 sm:p-6 space-y-6'>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <div>
+            <h1 className='text-2xl sm:text-3xl font-bold'>Monthly User Posts</h1>
+            <p className='text-muted-foreground'>Analyze user posting patterns for any month</p>
           </div>
+        </div>
 
-          {/* User Selection */}
-          {selectedMonths.length > 0 && (
-            <div className='space-y-2'>
-              <Label htmlFor='user'>User</Label>
-              <div className='flex space-x-2'>
-                <Input
-                  id='user'
-                  placeholder='Search for a user...'
-                  value={selectedUser}
-                  onChange={e => setSelectedUser(e.target.value)}
-                  onKeyUp={e => handleUserSearch(e.currentTarget.value)}
-                  className='flex-1'
-                />
-                <Button
-                  onClick={() => handleUserSelect(selectedUser)}
-                  disabled={!selectedUser.trim()}
-                >
-                  Analyze
-                </Button>
-              </div>
-
-              {/* User Suggestions */}
-              {users.length > 0 && (
-                <div className='mt-2 space-y-1'>
-                  {users.slice(0, 10).map(user => (
-                    <div
-                      key={user.username}
-                      className='flex items-center justify-between p-2 hover:bg-muted rounded cursor-pointer'
-                      onClick={() => handleUserSelect(user.username)}
-                    >
-                      <span>{user.username}</span>
-                      <Badge variant='outline'>{user.post_count} posts</Badge>
-                    </div>
-                  ))}
-                  {users.length > 10 && (
-                    <div className='text-sm text-muted-foreground text-center'>
-                      +{users.length - 10} more users
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Error Display */}
-      {error && (
-        <Card className='border-destructive'>
-          <CardContent className='pt-6'>
-            <div className='text-destructive text-center'>{error}</div>
-            <div className='mt-2 text-sm text-muted-foreground text-center'>
-              Please check that the selected months have data available and try again.
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Analysis Results */}
-      {aggregatedAnalysis && (
+        {/* Month and User Selection */}
         <Card>
           <CardHeader>
-            <div className='flex flex-wrap items-center justify-between gap-2'>
-              <CardTitle>
-                Analysis for {aggregatedAnalysis.user} -{' '}
-                {selectedMonths.length === 1
-                  ? selectedMonths[0]
-                  : `${selectedMonths.length} months`}
-              </CardTitle>
-
-              {/* View Toggle */}
-              <div className='flex flex-wrap items-center gap-2'>
-                <Button
-                  variant={viewMode === 'calendar' ? 'default' : 'outline'}
-                  size='sm'
-                  onClick={() => setViewMode('calendar')}
-                >
-                  <CalendarIcon className='h-4 w-4 mr-2' />
-                  Calendar
-                </Button>
-                <Button
-                  variant={viewMode === 'list' ? 'default' : 'outline'}
-                  size='sm'
-                  onClick={() => setViewMode('list')}
-                >
-                  <ListIcon className='h-4 w-4 mr-2' />
-                  List
-                </Button>
-              </div>
-            </div>
+            <CardTitle>Select Month and User</CardTitle>
           </CardHeader>
-          <CardContent>
-            {loading ? (
-              <div className='flex items-center justify-center h-64'>
-                <Loader2 className='h-8 w-8 animate-spin' />
-              </div>
-            ) : (
-              <div>
-                {(() => {
-                  try {
-                    return viewMode === 'calendar' ? renderCalendarView() : renderListView();
-                  } catch (error) {                    return <div className='text-red-500'>Error rendering view: {error instanceof Error ? error.message : String(error)}</div>;
-                  }
-                })()}
+          <CardContent className='space-y-4'>
+            {/* Month Selection */}
+            <div className='space-y-2'>
+              <Label htmlFor='month'>Month</Label>
+              <MonthSelector
+                selectedMonths={selectedMonths}
+                onMonthsChange={handleMonthChange}
+                multiple={true}
+                label=''
+              />
+            </div>
+
+            {/* User Selection */}
+            {selectedMonths.length > 0 && (
+              <div className='space-y-2'>
+                <Label htmlFor='user'>User</Label>
+                <div className='flex space-x-2'>
+                  <Input
+                    id='user'
+                    placeholder='Search for a user...'
+                    value={selectedUser}
+                    onChange={e => setSelectedUser(e.target.value)}
+                    onKeyUp={e => handleUserSearch(e.currentTarget.value)}
+                    className='flex-1'
+                  />
+                  <Button
+                    onClick={() => handleUserSelect(selectedUser)}
+                    disabled={!selectedUser.trim()}
+                  >
+                    Analyze
+                  </Button>
+                </div>
+
+                {/* User Suggestions */}
+                {users.length > 0 && (
+                  <div className='mt-2 space-y-1'>
+                    {users.slice(0, 10).map(user => (
+                      <div
+                        key={user.username}
+                        className='flex items-center justify-between p-2 hover:bg-muted rounded cursor-pointer'
+                        onClick={() => handleUserSelect(user.username)}
+                      >
+                        <span>{user.username}</span>
+                        <Badge variant='outline'>{user.post_count} posts</Badge>
+                      </div>
+                    ))}
+                    {users.length > 10 && (
+                      <div className='text-sm text-muted-foreground text-center'>
+                        +{users.length - 10} more users
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </CardContent>
         </Card>
-      )}
 
-      {/* Product Usage Tables */}
-      {aggregatedAnalysis && (
-        <div className='space-y-6'>
-          {/* Razors Table */}
-          {aggregatedAnalysis && aggregatedAnalysis.razors.length > 0 && (
-            <Card>
-              <CardHeader>
-                <div className='flex flex-wrap items-center justify-between gap-2'>
-                  <CardTitle>Razors Used</CardTitle>
-                  <div className='flex items-center gap-2'>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() => handleCopyProductTableMarkdown(aggregatedAnalysis.razors, 'razor', true)}
-                      disabled={copyLoading['product-razor-with-urls']}
-                      className='flex items-center gap-2'
-                    >
-                      {copyLoading['product-razor-with-urls'] ? (
-                        <Loader2 className='h-4 w-4 animate-spin' />
-                      ) : copySuccess['product-razor-with-urls'] ? (
-                        <Check className='h-4 w-4' />
-                      ) : (
-                        <Copy className='h-4 w-4' />
-                      )}
-                      {copySuccess['product-razor-with-urls'] ? 'Copied!' : 'Copy (with URLs)'}
-                    </Button>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() => handleCopyProductTableMarkdown(aggregatedAnalysis.razors, 'razor', false)}
-                      disabled={copyLoading['product-razor-no-urls']}
-                      className='flex items-center gap-2'
-                    >
-                      {copyLoading['product-razor-no-urls'] ? (
-                        <Loader2 className='h-4 w-4 animate-spin' />
-                      ) : copySuccess['product-razor-no-urls'] ? (
-                        <Check className='h-4 w-4' />
-                      ) : (
-                        <Copy className='h-4 w-4' />
-                      )}
-                      {copySuccess['product-razor-no-urls'] ? 'Copied!' : 'Copy (no URLs)'}
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className='overflow-x-auto'>
-                  <table className='w-full min-w-[768px] border-collapse border border-border'>
-                    <thead>
-                      <tr className='bg-muted'>
-                        <th className='border border-border p-2 text-center'>#</th>
-                        <th className='border border-border p-2 text-left'>Brand</th>
-                        <th className='border border-border p-2 text-left'>Model</th>
-                        <th className='border border-border p-2 text-center'>Count</th>
-                        <th className='border border-border p-2 text-left'>Usage Dates</th>
-                        <th className='hidden md:table-cell border border-border p-2 text-left'>Comment IDs</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {aggregatedAnalysis.razors.map((razor, index) => (
-                        <tr key={razor.key} className='hover:bg-muted/50'>
-                          <td className='border border-border p-2 text-center font-medium'>
-                            {index + 1}
-                          </td>
-                          <td className='border border-border p-2'>
-                            <button
-                              onClick={() => handleProductClick('razor', razor.brand, razor.model)}
-                              className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
-                              type='button'
-                            >
-                              {razor.brand}
-                            </button>
-                          </td>
-                          <td className='border border-border p-2'>
-                            <button
-                              onClick={() => handleProductClick('razor', razor.brand, razor.model)}
-                              className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
-                              type='button'
-                            >
-                              {razor.model}
-                            </button>
-                          </td>
-                          <td className='border border-border p-2 text-center'>{razor.count}</td>
-                          <td className='border border-border p-2'>
-                            <CommentDisplay
-                              commentIds={getOrderedDateCommentPairs(
-                                razor.comment_ids,
-                                aggregatedAnalysis.comments_by_date
-                              ).commentIds}
-                              onCommentClick={commentId =>
-                                handleCommentClick(commentId, razor.comment_ids)
-                              }
-                              displayMode='dates'
-                              dates={getOrderedDateCommentPairs(
-                                razor.comment_ids,
-                                aggregatedAnalysis.comments_by_date
-                              ).dates}
-                              expanded={expandedProducts[getProductKey('razor', razor)]}
-                              onExpandChange={expanded =>
-                                handleProductExpandChange(getProductKey('razor', razor), expanded)
-                              }
-                            />
-                          </td>
-                          <td className='hidden md:table-cell border border-border p-2'>
-                            <CommentDisplay
-                              commentIds={getOrderedDateCommentPairs(
-                                razor.comment_ids,
-                                aggregatedAnalysis.comments_by_date
-                              ).commentIds}
-                              onCommentClick={commentId =>
-                                handleCommentClick(commentId, razor.comment_ids)
-                              }
-                              expanded={expandedProducts[getProductKey('razor', razor)]}
-                              onExpandChange={expanded =>
-                                handleProductExpandChange(getProductKey('razor', razor), expanded)
-                              }
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+        {/* Error Display */}
+        {error && (
+          <Card className='border-destructive'>
+            <CardContent className='pt-6'>
+              <div className='text-destructive text-center'>{error}</div>
+              <div className='mt-2 text-sm text-muted-foreground text-center'>
+                Please check that the selected months have data available and try again.
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
-          {/* Blades Table */}
-          {aggregatedAnalysis && aggregatedAnalysis.blades.length > 0 && (
-            <Card>
-              <CardHeader>
-                <div className='flex flex-wrap items-center justify-between gap-2'>
-                  <CardTitle>Blades Used</CardTitle>
-                  <div className='flex items-center gap-2'>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() => handleCopyProductTableMarkdown(aggregatedAnalysis.blades, 'blade', true)}
-                      disabled={copyLoading['product-blade-with-urls']}
-                      className='flex items-center gap-2'
-                    >
-                      {copyLoading['product-blade-with-urls'] ? (
-                        <Loader2 className='h-4 w-4 animate-spin' />
-                      ) : copySuccess['product-blade-with-urls'] ? (
-                        <Check className='h-4 w-4' />
-                      ) : (
-                        <Copy className='h-4 w-4' />
-                      )}
-                      {copySuccess['product-blade-with-urls'] ? 'Copied!' : 'Copy (with URLs)'}
-                    </Button>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() => handleCopyProductTableMarkdown(aggregatedAnalysis.blades, 'blade', false)}
-                      disabled={copyLoading['product-blade-no-urls']}
-                      className='flex items-center gap-2'
-                    >
-                      {copyLoading['product-blade-no-urls'] ? (
-                        <Loader2 className='h-4 w-4 animate-spin' />
-                      ) : copySuccess['product-blade-no-urls'] ? (
-                        <Check className='h-4 w-4' />
-                      ) : (
-                        <Copy className='h-4 w-4' />
-                      )}
-                      {copySuccess['product-blade-no-urls'] ? 'Copied!' : 'Copy (no URLs)'}
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className='overflow-x-auto'>
-                  <table className='w-full min-w-[768px] border-collapse border border-border'>
-                    <thead>
-                      <tr className='bg-muted'>
-                        <th className='border border-border p-2 text-center'>#</th>
-                        <th className='border border-border p-2 text-left'>Brand</th>
-                        <th className='border border-border p-2 text-left'>Model</th>
-                        <th className='border border-border p-2 text-center'>Count</th>
-                        <th className='border border-border p-2 text-left'>Usage Dates</th>
-                        <th className='hidden md:table-cell border border-border p-2 text-left'>Comment IDs</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {aggregatedAnalysis.blades.map((blade, index) => (
-                        <tr key={blade.key} className='hover:bg-muted/50'>
-                          <td className='border border-border p-2 text-center font-medium'>
-                            {index + 1}
-                          </td>
-                          <td className='border border-border p-2'>
-                            <button
-                              onClick={() => handleProductClick('blade', blade.brand, blade.model)}
-                              className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
-                              type='button'
-                            >
-                              {blade.brand}
-                            </button>
-                          </td>
-                          <td className='border border-border p-2'>
-                            <button
-                              onClick={() => handleProductClick('blade', blade.brand, blade.model)}
-                              className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
-                              type='button'
-                            >
-                              {blade.model}
-                            </button>
-                          </td>
-                          <td className='border border-border p-2 text-center'>{blade.count}</td>
-                          <td className='border border-border p-2'>
-                            <CommentDisplay
-                              commentIds={getOrderedDateCommentPairs(
-                                blade.comment_ids,
-                                aggregatedAnalysis.comments_by_date
-                              ).commentIds}
-                              onCommentClick={commentId =>
-                                handleCommentClick(commentId, blade.comment_ids)
-                              }
-                              displayMode='dates'
-                              dates={getOrderedDateCommentPairs(
-                                blade.comment_ids,
-                                aggregatedAnalysis.comments_by_date
-                              ).dates}
-                              expanded={expandedProducts[getProductKey('blade', blade)]}
-                              onExpandChange={expanded =>
-                                handleProductExpandChange(getProductKey('blade', blade), expanded)
-                              }
-                            />
-                          </td>
-                          <td className='hidden md:table-cell border border-border p-2'>
-                            <CommentDisplay
-                              commentIds={getOrderedDateCommentPairs(
-                                blade.comment_ids,
-                                aggregatedAnalysis.comments_by_date
-                              ).commentIds}
-                              onCommentClick={commentId =>
-                                handleCommentClick(commentId, blade.comment_ids)
-                              }
-                              expanded={expandedProducts[getProductKey('blade', blade)]}
-                              onExpandChange={expanded =>
-                                handleProductExpandChange(getProductKey('blade', blade), expanded)
-                              }
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+        {/* Analysis Results */}
+        {aggregatedAnalysis && (
+          <Card>
+            <CardHeader>
+              <div className='flex flex-wrap items-center justify-between gap-2'>
+                <CardTitle>
+                  Analysis for {aggregatedAnalysis.user} -{' '}
+                  {selectedMonths.length === 1
+                    ? selectedMonths[0]
+                    : `${selectedMonths.length} months`}
+                </CardTitle>
 
-          {/* Brushes Table */}
-          {aggregatedAnalysis && aggregatedAnalysis.brushes.length > 0 && (
-            <Card>
-              <CardHeader>
-                <div className='flex flex-wrap items-center justify-between gap-2'>
-                  <CardTitle>Brushes Used</CardTitle>
-                  <div className='flex items-center gap-2'>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() => handleCopyProductTableMarkdown(aggregatedAnalysis.brushes, 'brush', true)}
-                      disabled={copyLoading['product-brush-with-urls']}
-                      className='flex items-center gap-2'
-                    >
-                      {copyLoading['product-brush-with-urls'] ? (
-                        <Loader2 className='h-4 w-4 animate-spin' />
-                      ) : copySuccess['product-brush-with-urls'] ? (
-                        <Check className='h-4 w-4' />
-                      ) : (
-                        <Copy className='h-4 w-4' />
-                      )}
-                      {copySuccess['product-brush-with-urls'] ? 'Copied!' : 'Copy (with URLs)'}
-                    </Button>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() => handleCopyProductTableMarkdown(aggregatedAnalysis.brushes, 'brush', false)}
-                      disabled={copyLoading['product-brush-no-urls']}
-                      className='flex items-center gap-2'
-                    >
-                      {copyLoading['product-brush-no-urls'] ? (
-                        <Loader2 className='h-4 w-4 animate-spin' />
-                      ) : copySuccess['product-brush-no-urls'] ? (
-                        <Check className='h-4 w-4' />
-                      ) : (
-                        <Copy className='h-4 w-4' />
-                      )}
-                      {copySuccess['product-brush-no-urls'] ? 'Copied!' : 'Copy (no URLs)'}
-                    </Button>
-                  </div>
+                {/* View Toggle */}
+                <div className='flex flex-wrap items-center gap-2'>
+                  <Button
+                    variant={viewMode === 'calendar' ? 'default' : 'outline'}
+                    size='sm'
+                    onClick={() => setViewMode('calendar')}
+                  >
+                    <CalendarIcon className='h-4 w-4 mr-2' />
+                    Calendar
+                  </Button>
+                  <Button
+                    variant={viewMode === 'list' ? 'default' : 'outline'}
+                    size='sm'
+                    onClick={() => setViewMode('list')}
+                  >
+                    <ListIcon className='h-4 w-4 mr-2' />
+                    List
+                  </Button>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <div className='overflow-x-auto'>
-                  <table className='w-full min-w-[768px] border-collapse border border-border'>
-                    <thead>
-                      <tr className='bg-muted'>
-                        <th className='border border-border p-2 text-center'>#</th>
-                        <th className='border border-border p-2 text-left'>Brand</th>
-                        <th className='border border-border p-2 text-left'>Model</th>
-                        <th className='border border-border p-2 text-left'>Handle Brand</th>
-                        <th className='border border-border p-2 text-left'>Knot Brand</th>
-                        <th className='border border-border p-2 text-left'>Knot Model</th>
-                        <th className='border border-border p-2 text-center'>Count</th>
-                        <th className='border border-border p-2 text-left'>Usage Dates</th>
-                        <th className='hidden md:table-cell border border-border p-2 text-left'>Comment IDs</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {aggregatedAnalysis.brushes.map((brush, index) => (
-                        <tr key={brush.key} className='hover:bg-muted/50'>
-                          <td className='border border-border p-2 text-center font-medium'>
-                            {index + 1}
-                          </td>
-                          <td className='border border-border p-2'>
-                            {brush.brand ? (
-                              <button
-                                onClick={() => handleProductClick('brush', brush.brand || '', brush.model || '')}
-                                className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
-                                type='button'
-                              >
-                                {brush.brand}
-                              </button>
-                            ) : (
-                              '-'
-                            )}
-                          </td>
-                          <td className='border border-border p-2'>
-                            {brush.model ? (
-                              <button
-                                onClick={() => handleProductClick('brush', brush.brand || '', brush.model || '')}
-                                className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
-                                type='button'
-                              >
-                                {brush.model}
-                              </button>
-                            ) : (
-                              '-'
-                            )}
-                          </td>
-                          <td className='border border-border p-2'>{brush.handle_brand || '-'}</td>
-                          <td className='border border-border p-2'>{brush.knot_brand || '-'}</td>
-                          <td className='border border-border p-2'>{brush.knot_model || '-'}</td>
-                          <td className='border border-border p-2 text-center'>{brush.count}</td>
-                          <td className='border border-border p-2'>
-                            <CommentDisplay
-                              commentIds={getOrderedDateCommentPairs(
-                                brush.comment_ids,
-                                aggregatedAnalysis.comments_by_date
-                              ).commentIds}
-                              onCommentClick={commentId =>
-                                handleCommentClick(commentId, brush.comment_ids)
-                              }
-                              displayMode='dates'
-                              dates={getOrderedDateCommentPairs(
-                                brush.comment_ids,
-                                aggregatedAnalysis.comments_by_date
-                              ).dates}
-                              expanded={expandedProducts[getProductKey('brush', brush)]}
-                              onExpandChange={expanded =>
-                                handleProductExpandChange(getProductKey('brush', brush), expanded)
-                              }
-                            />
-                          </td>
-                          <td className='hidden md:table-cell border border-border p-2'>
-                            <CommentDisplay
-                              commentIds={getOrderedDateCommentPairs(
-                                brush.comment_ids,
-                                aggregatedAnalysis.comments_by_date
-                              ).commentIds}
-                              onCommentClick={commentId =>
-                                handleCommentClick(commentId, brush.comment_ids)
-                              }
-                              expanded={expandedProducts[getProductKey('brush', brush)]}
-                              onExpandChange={expanded =>
-                                handleProductExpandChange(getProductKey('brush', brush), expanded)
-                              }
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div className='flex items-center justify-center h-64'>
+                  <Loader2 className='h-8 w-8 animate-spin' />
                 </div>
-              </CardContent>
-            </Card>
-          )}
+              ) : (
+                <div>
+                  {(() => {
+                    try {
+                      return viewMode === 'calendar' ? renderCalendarView() : renderListView();
+                    } catch (error) {
+                      return (
+                        <div className='text-red-500'>
+                          Error rendering view:{' '}
+                          {error instanceof Error ? error.message : String(error)}
+                        </div>
+                      );
+                    }
+                  })()}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
-          {/* Soaps Table */}
-          {aggregatedAnalysis && aggregatedAnalysis.soaps.length > 0 && (
-            <Card>
-              <CardHeader>
-                <div className='flex flex-wrap items-center justify-between gap-2'>
-                  <CardTitle>Soaps Used</CardTitle>
-                  <div className='flex items-center gap-2'>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() => handleCopyProductTableMarkdown(aggregatedAnalysis.soaps, 'soap', true)}
-                      disabled={copyLoading['product-soap-with-urls']}
-                      className='flex items-center gap-2'
-                    >
-                      {copyLoading['product-soap-with-urls'] ? (
-                        <Loader2 className='h-4 w-4 animate-spin' />
-                      ) : copySuccess['product-soap-with-urls'] ? (
-                        <Check className='h-4 w-4' />
-                      ) : (
-                        <Copy className='h-4 w-4' />
-                      )}
-                      {copySuccess['product-soap-with-urls'] ? 'Copied!' : 'Copy (with URLs)'}
-                    </Button>
-                    <Button
-                      variant='outline'
-                      size='sm'
-                      onClick={() => handleCopyProductTableMarkdown(aggregatedAnalysis.soaps, 'soap', false)}
-                      disabled={copyLoading['product-soap-no-urls']}
-                      className='flex items-center gap-2'
-                    >
-                      {copyLoading['product-soap-no-urls'] ? (
-                        <Loader2 className='h-4 w-4 animate-spin' />
-                      ) : copySuccess['product-soap-no-urls'] ? (
-                        <Check className='h-4 w-4' />
-                      ) : (
-                        <Copy className='h-4 w-4' />
-                      )}
-                      {copySuccess['product-soap-no-urls'] ? 'Copied!' : 'Copy (no URLs)'}
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className='overflow-x-auto'>
-                  <table className='w-full min-w-[768px] border-collapse border border-border'>
-                    <thead>
-                      <tr className='bg-muted'>
-                        <th className='border border-border p-2 text-center'>#</th>
-                        <th className='border border-border p-2 text-left'>Brand</th>
-                        <th className='border border-border p-2 text-left'>Scent</th>
-                        <th className='border border-border p-2 text-center'>Count</th>
-                        <th className='border border-border p-2 text-left'>Usage Dates</th>
-                        <th className='hidden md:table-cell border border-border p-2 text-left'>Comment IDs</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {aggregatedAnalysis.soaps.map((soap, index) => (
-                        <tr key={soap.key} className='hover:bg-muted/50'>
-                          <td className='border border-border p-2 text-center font-medium'>
-                            {index + 1}
-                          </td>
-                          <td className='border border-border p-2'>
-                            <button
-                              onClick={() => handleProductClick('soap', soap.brand, soap.model)}
-                              className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
-                              type='button'
-                            >
-                              {soap.brand}
-                            </button>
-                          </td>
-                          <td className='border border-border p-2'>
-                            <button
-                              onClick={() => handleProductClick('soap', soap.brand, soap.model)}
-                              className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
-                              type='button'
-                            >
-                              {soap.model}
-                            </button>
-                          </td>
-                          <td className='border border-border p-2 text-center'>{soap.count}</td>
-                          <td className='border border-border p-2'>
-                            <CommentDisplay
-                              commentIds={getOrderedDateCommentPairs(
-                                soap.comment_ids,
-                                aggregatedAnalysis.comments_by_date
-                              ).commentIds}
-                              onCommentClick={commentId =>
-                                handleCommentClick(commentId, soap.comment_ids)
-                              }
-                              displayMode='dates'
-                              dates={getOrderedDateCommentPairs(
-                                soap.comment_ids,
-                                aggregatedAnalysis.comments_by_date
-                              ).dates}
-                              expanded={expandedProducts[getProductKey('soap', soap)]}
-                              onExpandChange={expanded =>
-                                handleProductExpandChange(getProductKey('soap', soap), expanded)
-                              }
-                            />
-                          </td>
-                          <td className='hidden md:table-cell border border-border p-2'>
-                            <CommentDisplay
-                              commentIds={getOrderedDateCommentPairs(
-                                soap.comment_ids,
-                                aggregatedAnalysis.comments_by_date
-                              ).commentIds}
-                              onCommentClick={commentId =>
-                                handleCommentClick(commentId, soap.comment_ids)
-                              }
-                              expanded={expandedProducts[getProductKey('soap', soap)]}
-                              onExpandChange={expanded =>
-                                handleProductExpandChange(getProductKey('soap', soap), expanded)
-                              }
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* No Products Message */}
-          {aggregatedAnalysis &&
-            aggregatedAnalysis.razors.length === 0 &&
-            aggregatedAnalysis.blades.length === 0 &&
-            aggregatedAnalysis.brushes.length === 0 &&
-            aggregatedAnalysis.soaps.length === 0 && (
+        {/* Product Usage Tables */}
+        {aggregatedAnalysis && (
+          <div className='space-y-6'>
+            {/* Razors Table */}
+            {aggregatedAnalysis && aggregatedAnalysis.razors.length > 0 && (
               <Card>
-                <CardContent className='pt-6'>
-                  <div className='text-center text-muted-foreground'>
-                    No product data available for this user in this month.
+                <CardHeader>
+                  <div className='flex flex-wrap items-center justify-between gap-2'>
+                    <CardTitle>Razors Used</CardTitle>
+                    <div className='flex items-center gap-2'>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={() =>
+                          handleCopyProductTableMarkdown(aggregatedAnalysis.razors, 'razor', true)
+                        }
+                        disabled={copyLoading['product-razor-with-urls']}
+                        className='flex items-center gap-2'
+                      >
+                        {copyLoading['product-razor-with-urls'] ? (
+                          <Loader2 className='h-4 w-4 animate-spin' />
+                        ) : copySuccess['product-razor-with-urls'] ? (
+                          <Check className='h-4 w-4' />
+                        ) : (
+                          <Copy className='h-4 w-4' />
+                        )}
+                        {copySuccess['product-razor-with-urls'] ? 'Copied!' : 'Copy (with URLs)'}
+                      </Button>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={() =>
+                          handleCopyProductTableMarkdown(aggregatedAnalysis.razors, 'razor', false)
+                        }
+                        disabled={copyLoading['product-razor-no-urls']}
+                        className='flex items-center gap-2'
+                      >
+                        {copyLoading['product-razor-no-urls'] ? (
+                          <Loader2 className='h-4 w-4 animate-spin' />
+                        ) : copySuccess['product-razor-no-urls'] ? (
+                          <Check className='h-4 w-4' />
+                        ) : (
+                          <Copy className='h-4 w-4' />
+                        )}
+                        {copySuccess['product-razor-no-urls'] ? 'Copied!' : 'Copy (no URLs)'}
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className='overflow-x-auto'>
+                    <table className='w-full min-w-[768px] border-collapse border border-border'>
+                      <thead>
+                        <tr className='bg-muted'>
+                          <th className='border border-border p-2 text-center'>#</th>
+                          <th className='border border-border p-2 text-left'>Brand</th>
+                          <th className='border border-border p-2 text-left'>Model</th>
+                          <th className='border border-border p-2 text-center'>Count</th>
+                          <th className='border border-border p-2 text-left'>Usage Dates</th>
+                          <th className='hidden md:table-cell border border-border p-2 text-left'>
+                            Comment IDs
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {aggregatedAnalysis.razors.map((razor, index) => (
+                          <tr key={razor.key} className='hover:bg-muted/50'>
+                            <td className='border border-border p-2 text-center font-medium'>
+                              {index + 1}
+                            </td>
+                            <td className='border border-border p-2'>
+                              <button
+                                onClick={() =>
+                                  handleProductClick('razor', razor.brand, razor.model)
+                                }
+                                className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
+                                type='button'
+                              >
+                                {razor.brand}
+                              </button>
+                            </td>
+                            <td className='border border-border p-2'>
+                              <button
+                                onClick={() =>
+                                  handleProductClick('razor', razor.brand, razor.model)
+                                }
+                                className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
+                                type='button'
+                              >
+                                {razor.model}
+                              </button>
+                            </td>
+                            <td className='border border-border p-2 text-center'>{razor.count}</td>
+                            <td className='border border-border p-2'>
+                              <CommentDisplay
+                                commentIds={
+                                  getOrderedDateCommentPairs(
+                                    razor.comment_ids,
+                                    aggregatedAnalysis.comments_by_date
+                                  ).commentIds
+                                }
+                                onCommentClick={commentId =>
+                                  handleCommentClick(commentId, razor.comment_ids)
+                                }
+                                displayMode='dates'
+                                dates={
+                                  getOrderedDateCommentPairs(
+                                    razor.comment_ids,
+                                    aggregatedAnalysis.comments_by_date
+                                  ).dates
+                                }
+                                expanded={expandedProducts[getProductKey('razor', razor)]}
+                                onExpandChange={expanded =>
+                                  handleProductExpandChange(getProductKey('razor', razor), expanded)
+                                }
+                              />
+                            </td>
+                            <td className='hidden md:table-cell border border-border p-2'>
+                              <CommentDisplay
+                                commentIds={
+                                  getOrderedDateCommentPairs(
+                                    razor.comment_ids,
+                                    aggregatedAnalysis.comments_by_date
+                                  ).commentIds
+                                }
+                                onCommentClick={commentId =>
+                                  handleCommentClick(commentId, razor.comment_ids)
+                                }
+                                expanded={expandedProducts[getProductKey('razor', razor)]}
+                                onExpandChange={expanded =>
+                                  handleProductExpandChange(getProductKey('razor', razor), expanded)
+                                }
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </CardContent>
               </Card>
             )}
-        </div>
-      )}
 
-      {/* Comment Modal */}
-      <CommentModal
-        comment={selectedComment}
-        isOpen={commentModalOpen}
-        onClose={handleCloseCommentModal}
-        comments={allComments}
-        currentIndex={currentCommentIndex}
-        onNavigate={handleCommentNavigation}
-        remainingCommentIds={remainingCommentIds}
-      />
-    </div>
+            {/* Blades Table */}
+            {aggregatedAnalysis && aggregatedAnalysis.blades.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <div className='flex flex-wrap items-center justify-between gap-2'>
+                    <CardTitle>Blades Used</CardTitle>
+                    <div className='flex items-center gap-2'>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={() =>
+                          handleCopyProductTableMarkdown(aggregatedAnalysis.blades, 'blade', true)
+                        }
+                        disabled={copyLoading['product-blade-with-urls']}
+                        className='flex items-center gap-2'
+                      >
+                        {copyLoading['product-blade-with-urls'] ? (
+                          <Loader2 className='h-4 w-4 animate-spin' />
+                        ) : copySuccess['product-blade-with-urls'] ? (
+                          <Check className='h-4 w-4' />
+                        ) : (
+                          <Copy className='h-4 w-4' />
+                        )}
+                        {copySuccess['product-blade-with-urls'] ? 'Copied!' : 'Copy (with URLs)'}
+                      </Button>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={() =>
+                          handleCopyProductTableMarkdown(aggregatedAnalysis.blades, 'blade', false)
+                        }
+                        disabled={copyLoading['product-blade-no-urls']}
+                        className='flex items-center gap-2'
+                      >
+                        {copyLoading['product-blade-no-urls'] ? (
+                          <Loader2 className='h-4 w-4 animate-spin' />
+                        ) : copySuccess['product-blade-no-urls'] ? (
+                          <Check className='h-4 w-4' />
+                        ) : (
+                          <Copy className='h-4 w-4' />
+                        )}
+                        {copySuccess['product-blade-no-urls'] ? 'Copied!' : 'Copy (no URLs)'}
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className='overflow-x-auto'>
+                    <table className='w-full min-w-[768px] border-collapse border border-border'>
+                      <thead>
+                        <tr className='bg-muted'>
+                          <th className='border border-border p-2 text-center'>#</th>
+                          <th className='border border-border p-2 text-left'>Brand</th>
+                          <th className='border border-border p-2 text-left'>Model</th>
+                          <th className='border border-border p-2 text-center'>Count</th>
+                          <th className='border border-border p-2 text-left'>Usage Dates</th>
+                          <th className='hidden md:table-cell border border-border p-2 text-left'>
+                            Comment IDs
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {aggregatedAnalysis.blades.map((blade, index) => (
+                          <tr key={blade.key} className='hover:bg-muted/50'>
+                            <td className='border border-border p-2 text-center font-medium'>
+                              {index + 1}
+                            </td>
+                            <td className='border border-border p-2'>
+                              <button
+                                onClick={() =>
+                                  handleProductClick('blade', blade.brand, blade.model)
+                                }
+                                className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
+                                type='button'
+                              >
+                                {blade.brand}
+                              </button>
+                            </td>
+                            <td className='border border-border p-2'>
+                              <button
+                                onClick={() =>
+                                  handleProductClick('blade', blade.brand, blade.model)
+                                }
+                                className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
+                                type='button'
+                              >
+                                {blade.model}
+                              </button>
+                            </td>
+                            <td className='border border-border p-2 text-center'>{blade.count}</td>
+                            <td className='border border-border p-2'>
+                              <CommentDisplay
+                                commentIds={
+                                  getOrderedDateCommentPairs(
+                                    blade.comment_ids,
+                                    aggregatedAnalysis.comments_by_date
+                                  ).commentIds
+                                }
+                                onCommentClick={commentId =>
+                                  handleCommentClick(commentId, blade.comment_ids)
+                                }
+                                displayMode='dates'
+                                dates={
+                                  getOrderedDateCommentPairs(
+                                    blade.comment_ids,
+                                    aggregatedAnalysis.comments_by_date
+                                  ).dates
+                                }
+                                expanded={expandedProducts[getProductKey('blade', blade)]}
+                                onExpandChange={expanded =>
+                                  handleProductExpandChange(getProductKey('blade', blade), expanded)
+                                }
+                              />
+                            </td>
+                            <td className='hidden md:table-cell border border-border p-2'>
+                              <CommentDisplay
+                                commentIds={
+                                  getOrderedDateCommentPairs(
+                                    blade.comment_ids,
+                                    aggregatedAnalysis.comments_by_date
+                                  ).commentIds
+                                }
+                                onCommentClick={commentId =>
+                                  handleCommentClick(commentId, blade.comment_ids)
+                                }
+                                expanded={expandedProducts[getProductKey('blade', blade)]}
+                                onExpandChange={expanded =>
+                                  handleProductExpandChange(getProductKey('blade', blade), expanded)
+                                }
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Brushes Table */}
+            {aggregatedAnalysis && aggregatedAnalysis.brushes.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <div className='flex flex-wrap items-center justify-between gap-2'>
+                    <CardTitle>Brushes Used</CardTitle>
+                    <div className='flex items-center gap-2'>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={() =>
+                          handleCopyProductTableMarkdown(aggregatedAnalysis.brushes, 'brush', true)
+                        }
+                        disabled={copyLoading['product-brush-with-urls']}
+                        className='flex items-center gap-2'
+                      >
+                        {copyLoading['product-brush-with-urls'] ? (
+                          <Loader2 className='h-4 w-4 animate-spin' />
+                        ) : copySuccess['product-brush-with-urls'] ? (
+                          <Check className='h-4 w-4' />
+                        ) : (
+                          <Copy className='h-4 w-4' />
+                        )}
+                        {copySuccess['product-brush-with-urls'] ? 'Copied!' : 'Copy (with URLs)'}
+                      </Button>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={() =>
+                          handleCopyProductTableMarkdown(aggregatedAnalysis.brushes, 'brush', false)
+                        }
+                        disabled={copyLoading['product-brush-no-urls']}
+                        className='flex items-center gap-2'
+                      >
+                        {copyLoading['product-brush-no-urls'] ? (
+                          <Loader2 className='h-4 w-4 animate-spin' />
+                        ) : copySuccess['product-brush-no-urls'] ? (
+                          <Check className='h-4 w-4' />
+                        ) : (
+                          <Copy className='h-4 w-4' />
+                        )}
+                        {copySuccess['product-brush-no-urls'] ? 'Copied!' : 'Copy (no URLs)'}
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className='overflow-x-auto'>
+                    <table className='w-full min-w-[768px] border-collapse border border-border'>
+                      <thead>
+                        <tr className='bg-muted'>
+                          <th className='border border-border p-2 text-center'>#</th>
+                          <th className='border border-border p-2 text-left'>Brand</th>
+                          <th className='border border-border p-2 text-left'>Model</th>
+                          <th className='border border-border p-2 text-left'>Handle Brand</th>
+                          <th className='border border-border p-2 text-left'>Knot Brand</th>
+                          <th className='border border-border p-2 text-left'>Knot Model</th>
+                          <th className='border border-border p-2 text-center'>Count</th>
+                          <th className='border border-border p-2 text-left'>Usage Dates</th>
+                          <th className='hidden md:table-cell border border-border p-2 text-left'>
+                            Comment IDs
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {aggregatedAnalysis.brushes.map((brush, index) => (
+                          <tr key={brush.key} className='hover:bg-muted/50'>
+                            <td className='border border-border p-2 text-center font-medium'>
+                              {index + 1}
+                            </td>
+                            <td className='border border-border p-2'>
+                              {brush.brand ? (
+                                <button
+                                  onClick={() =>
+                                    handleProductClick(
+                                      'brush',
+                                      brush.brand || '',
+                                      brush.model || ''
+                                    )
+                                  }
+                                  className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
+                                  type='button'
+                                >
+                                  {brush.brand}
+                                </button>
+                              ) : (
+                                '-'
+                              )}
+                            </td>
+                            <td className='border border-border p-2'>
+                              {brush.model ? (
+                                <button
+                                  onClick={() =>
+                                    handleProductClick(
+                                      'brush',
+                                      brush.brand || '',
+                                      brush.model || ''
+                                    )
+                                  }
+                                  className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
+                                  type='button'
+                                >
+                                  {brush.model}
+                                </button>
+                              ) : (
+                                '-'
+                              )}
+                            </td>
+                            <td className='border border-border p-2'>
+                              {brush.handle_brand || '-'}
+                            </td>
+                            <td className='border border-border p-2'>{brush.knot_brand || '-'}</td>
+                            <td className='border border-border p-2'>{brush.knot_model || '-'}</td>
+                            <td className='border border-border p-2 text-center'>{brush.count}</td>
+                            <td className='border border-border p-2'>
+                              <CommentDisplay
+                                commentIds={
+                                  getOrderedDateCommentPairs(
+                                    brush.comment_ids,
+                                    aggregatedAnalysis.comments_by_date
+                                  ).commentIds
+                                }
+                                onCommentClick={commentId =>
+                                  handleCommentClick(commentId, brush.comment_ids)
+                                }
+                                displayMode='dates'
+                                dates={
+                                  getOrderedDateCommentPairs(
+                                    brush.comment_ids,
+                                    aggregatedAnalysis.comments_by_date
+                                  ).dates
+                                }
+                                expanded={expandedProducts[getProductKey('brush', brush)]}
+                                onExpandChange={expanded =>
+                                  handleProductExpandChange(getProductKey('brush', brush), expanded)
+                                }
+                              />
+                            </td>
+                            <td className='hidden md:table-cell border border-border p-2'>
+                              <CommentDisplay
+                                commentIds={
+                                  getOrderedDateCommentPairs(
+                                    brush.comment_ids,
+                                    aggregatedAnalysis.comments_by_date
+                                  ).commentIds
+                                }
+                                onCommentClick={commentId =>
+                                  handleCommentClick(commentId, brush.comment_ids)
+                                }
+                                expanded={expandedProducts[getProductKey('brush', brush)]}
+                                onExpandChange={expanded =>
+                                  handleProductExpandChange(getProductKey('brush', brush), expanded)
+                                }
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Soaps Table */}
+            {aggregatedAnalysis && aggregatedAnalysis.soaps.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <div className='flex flex-wrap items-center justify-between gap-2'>
+                    <CardTitle>Soaps Used</CardTitle>
+                    <div className='flex items-center gap-2'>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={() =>
+                          handleCopyProductTableMarkdown(aggregatedAnalysis.soaps, 'soap', true)
+                        }
+                        disabled={copyLoading['product-soap-with-urls']}
+                        className='flex items-center gap-2'
+                      >
+                        {copyLoading['product-soap-with-urls'] ? (
+                          <Loader2 className='h-4 w-4 animate-spin' />
+                        ) : copySuccess['product-soap-with-urls'] ? (
+                          <Check className='h-4 w-4' />
+                        ) : (
+                          <Copy className='h-4 w-4' />
+                        )}
+                        {copySuccess['product-soap-with-urls'] ? 'Copied!' : 'Copy (with URLs)'}
+                      </Button>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        onClick={() =>
+                          handleCopyProductTableMarkdown(aggregatedAnalysis.soaps, 'soap', false)
+                        }
+                        disabled={copyLoading['product-soap-no-urls']}
+                        className='flex items-center gap-2'
+                      >
+                        {copyLoading['product-soap-no-urls'] ? (
+                          <Loader2 className='h-4 w-4 animate-spin' />
+                        ) : copySuccess['product-soap-no-urls'] ? (
+                          <Check className='h-4 w-4' />
+                        ) : (
+                          <Copy className='h-4 w-4' />
+                        )}
+                        {copySuccess['product-soap-no-urls'] ? 'Copied!' : 'Copy (no URLs)'}
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className='overflow-x-auto'>
+                    <table className='w-full min-w-[768px] border-collapse border border-border'>
+                      <thead>
+                        <tr className='bg-muted'>
+                          <th className='border border-border p-2 text-center'>#</th>
+                          <th className='border border-border p-2 text-left'>Brand</th>
+                          <th className='border border-border p-2 text-left'>Scent</th>
+                          <th className='border border-border p-2 text-center'>Count</th>
+                          <th className='border border-border p-2 text-left'>Usage Dates</th>
+                          <th className='hidden md:table-cell border border-border p-2 text-left'>
+                            Comment IDs
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {aggregatedAnalysis.soaps.map((soap, index) => (
+                          <tr key={soap.key} className='hover:bg-muted/50'>
+                            <td className='border border-border p-2 text-center font-medium'>
+                              {index + 1}
+                            </td>
+                            <td className='border border-border p-2'>
+                              <button
+                                onClick={() => handleProductClick('soap', soap.brand, soap.model)}
+                                className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
+                                type='button'
+                              >
+                                {soap.brand}
+                              </button>
+                            </td>
+                            <td className='border border-border p-2'>
+                              <button
+                                onClick={() => handleProductClick('soap', soap.brand, soap.model)}
+                                className='text-blue-600 hover:text-blue-800 hover:underline cursor-pointer font-medium'
+                                type='button'
+                              >
+                                {soap.model}
+                              </button>
+                            </td>
+                            <td className='border border-border p-2 text-center'>{soap.count}</td>
+                            <td className='border border-border p-2'>
+                              <CommentDisplay
+                                commentIds={
+                                  getOrderedDateCommentPairs(
+                                    soap.comment_ids,
+                                    aggregatedAnalysis.comments_by_date
+                                  ).commentIds
+                                }
+                                onCommentClick={commentId =>
+                                  handleCommentClick(commentId, soap.comment_ids)
+                                }
+                                displayMode='dates'
+                                dates={
+                                  getOrderedDateCommentPairs(
+                                    soap.comment_ids,
+                                    aggregatedAnalysis.comments_by_date
+                                  ).dates
+                                }
+                                expanded={expandedProducts[getProductKey('soap', soap)]}
+                                onExpandChange={expanded =>
+                                  handleProductExpandChange(getProductKey('soap', soap), expanded)
+                                }
+                              />
+                            </td>
+                            <td className='hidden md:table-cell border border-border p-2'>
+                              <CommentDisplay
+                                commentIds={
+                                  getOrderedDateCommentPairs(
+                                    soap.comment_ids,
+                                    aggregatedAnalysis.comments_by_date
+                                  ).commentIds
+                                }
+                                onCommentClick={commentId =>
+                                  handleCommentClick(commentId, soap.comment_ids)
+                                }
+                                expanded={expandedProducts[getProductKey('soap', soap)]}
+                                onExpandChange={expanded =>
+                                  handleProductExpandChange(getProductKey('soap', soap), expanded)
+                                }
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* No Products Message */}
+            {aggregatedAnalysis &&
+              aggregatedAnalysis.razors.length === 0 &&
+              aggregatedAnalysis.blades.length === 0 &&
+              aggregatedAnalysis.brushes.length === 0 &&
+              aggregatedAnalysis.soaps.length === 0 && (
+                <Card>
+                  <CardContent className='pt-6'>
+                    <div className='text-center text-muted-foreground'>
+                      No product data available for this user in this month.
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+          </div>
+        )}
+
+        {/* Comment Modal */}
+        <CommentModal
+          comment={selectedComment}
+          isOpen={commentModalOpen}
+          onClose={handleCloseCommentModal}
+          comments={allComments}
+          currentIndex={currentCommentIndex}
+          onNavigate={handleCommentNavigation}
+          remainingCommentIds={remainingCommentIds}
+        />
+      </div>
     );
   } catch (error) {
     console.error('[MonthlyUserPosts] ====== ERROR DURING RENDER ======', error);
-    console.error('[MonthlyUserPosts] Error details:', error instanceof Error ? error.stack : String(error));
+    console.error(
+      '[MonthlyUserPosts] Error details:',
+      error instanceof Error ? error.stack : String(error)
+    );
     return (
       <div className='container mx-auto p-4 sm:p-6'>
         <div className='text-red-500'>

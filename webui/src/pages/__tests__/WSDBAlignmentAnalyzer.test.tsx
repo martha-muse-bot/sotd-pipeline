@@ -176,7 +176,9 @@ describe('WSDBAlignmentAnalyzer', () => {
       render(<WSDBAlignmentAnalyzer />);
 
       await waitFor(() => {
-        expect(screen.getByText(/Align pipeline soap brands and scents with the Wet Shaving Database/i)).toBeInTheDocument();
+        expect(
+          screen.getByText(/Align pipeline soap brands and scents with the Wet Shaving Database/i)
+        ).toBeInTheDocument();
       });
 
       fireEvent.click(screen.getByRole('button', { name: /^Slug finder$/ }));
@@ -205,7 +207,9 @@ describe('WSDBAlignmentAnalyzer', () => {
         expect(screen.getByText(/WSDB Alignment Analyzer/i)).toBeInTheDocument();
       });
       await waitFor(() => {
-        const btn = screen.getByRole('button', { name: /Analyze Alignment|Find slug suggestions/i });
+        const btn = screen.getByRole('button', {
+          name: /Analyze Alignment|Find slug suggestions/i,
+        });
         expect(btn).toBeInTheDocument();
       });
 
@@ -218,7 +222,9 @@ describe('WSDBAlignmentAnalyzer', () => {
       (global.fetch as jest.Mock).mockResolvedValueOnce({
         ok: true,
         json: async () => ({
-          pipeline_results: [{ source_brand: 'Barrister and Mann', source_scent: 'Seville', matches: [] }],
+          pipeline_results: [
+            { source_brand: 'Barrister and Mann', source_scent: 'Seville', matches: [] },
+          ],
           wsdb_results: [],
         }),
       });
@@ -288,18 +294,23 @@ describe('WSDBAlignmentAnalyzer', () => {
         expect(screen.getByText(/Estes/i)).toBeInTheDocument();
       });
 
-      const rowContainer = screen.getByText(/345 Soap Co./i).closest(
-        'div.flex.items-center.justify-between.cursor-pointer'
-      ) || screen.getByText(/345 Soap Co./i).closest('div.border.rounded-lg');
+      const rowContainer =
+        screen
+          .getByText(/345 Soap Co./i)
+          .closest('div.flex.items-center.justify-between.cursor-pointer') ||
+        screen.getByText(/345 Soap Co./i).closest('div.border.rounded-lg');
       if (rowContainer) {
         fireEvent.click(rowContainer);
       } else {
         fireEvent.click(screen.getByText(/345 Soap Co./i));
       }
 
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /Add Slug/i })).toBeInTheDocument();
-      }, { timeout: 5000 });
+      await waitFor(
+        () => {
+          expect(screen.getByRole('button', { name: /Add Slug/i })).toBeInTheDocument();
+        },
+        { timeout: 5000 }
+      );
     });
 
     test('row is removed after successful Add Slug', async () => {
@@ -363,18 +374,23 @@ describe('WSDBAlignmentAnalyzer', () => {
         expect(screen.getByText(/Estes/i)).toBeInTheDocument();
       });
 
-      const rowContainer = screen.getByText(/345 Soap Co./i).closest(
-        'div.flex.items-center.justify-between.cursor-pointer'
-      ) || screen.getByText(/345 Soap Co./i).closest('div.border.rounded-lg');
+      const rowContainer =
+        screen
+          .getByText(/345 Soap Co./i)
+          .closest('div.flex.items-center.justify-between.cursor-pointer') ||
+        screen.getByText(/345 Soap Co./i).closest('div.border.rounded-lg');
       if (rowContainer) {
         fireEvent.click(rowContainer);
       } else {
         fireEvent.click(screen.getByText(/345 Soap Co./i));
       }
 
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /Add Slug/i })).toBeInTheDocument();
-      }, { timeout: 5000 });
+      await waitFor(
+        () => {
+          expect(screen.getByRole('button', { name: /Add Slug/i })).toBeInTheDocument();
+        },
+        { timeout: 5000 }
+      );
 
       fireEvent.click(screen.getByRole('button', { name: /Add Slug/i }));
 
@@ -415,7 +431,9 @@ describe('WSDBAlignmentAnalyzer', () => {
           // Either success message appears or button is enabled (data loaded)
           const successMessage = screen.queryByText(/Loaded.*WSDB.*pipeline/i);
           const analyzeButton = screen.queryByText('Analyze Alignment');
-          expect(successMessage || (analyzeButton && !analyzeButton.hasAttribute('disabled'))).toBeTruthy();
+          expect(
+            successMessage || (analyzeButton && !analyzeButton.hasAttribute('disabled'))
+          ).toBeTruthy();
         },
         { timeout: 5000 }
       );
@@ -447,7 +465,11 @@ describe('WSDBAlignmentAnalyzer', () => {
       (global.fetch as jest.Mock)
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => ({ success: true, soap_count: 100, updated_at: new Date().toISOString() }),
+          json: async () => ({
+            success: true,
+            soap_count: 100,
+            updated_at: new Date().toISOString(),
+          }),
         })
         // After refresh, reloads WSDB data
         .mockResolvedValueOnce({
@@ -468,9 +490,14 @@ describe('WSDBAlignmentAnalyzer', () => {
       });
 
       // After refresh, loadData() is called which shows "Loaded X WSDB soaps and Y pipeline brands"
-      await waitFor(() => {
-        expect(screen.getByText(/Loaded 100 WSDB soaps and 0 pipeline brands/i)).toBeInTheDocument();
-      }, { timeout: 3000 });
+      await waitFor(
+        () => {
+          expect(
+            screen.getByText(/Loaded 100 WSDB soaps and 0 pipeline brands/i)
+          ).toBeInTheDocument();
+        },
+        { timeout: 3000 }
+      );
     });
 
     test('displays error on refresh failure', async () => {
@@ -1096,7 +1123,9 @@ describe('WSDBAlignmentAnalyzer', () => {
       await waitFor(() => {
         // Check for aliases display
         expect(screen.getByText(/Alexandria Grooming/i)).toBeInTheDocument();
-        expect(screen.getByText(/\(aka Alexendria Fragrances, Alexandria Fragrance\)/i)).toBeInTheDocument();
+        expect(
+          screen.getByText(/\(aka Alexendria Fragrances, Alexandria Fragrance\)/i)
+        ).toBeInTheDocument();
       });
     });
 
@@ -1340,8 +1369,9 @@ describe('WSDBAlignmentAnalyzer', () => {
 
       // Find the row container (the div with the brand name) and click it to expand
       const brandText = screen.getByText(/Barrister and Mann/i);
-      const rowContainer = brandText.closest('div.flex.items-center.justify-between.cursor-pointer') || 
-                          brandText.closest('div.border.rounded-lg');
+      const rowContainer =
+        brandText.closest('div.flex.items-center.justify-between.cursor-pointer') ||
+        brandText.closest('div.border.rounded-lg');
       if (rowContainer) {
         fireEvent.click(rowContainer);
       } else {
@@ -1350,9 +1380,12 @@ describe('WSDBAlignmentAnalyzer', () => {
       }
 
       // Wait for "Not a Match" button to appear (per-row button; bulk button also contains "not a match")
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /✕ Not a Match/ })).toBeInTheDocument();
-      }, { timeout: 5000 });
+      await waitFor(
+        () => {
+          expect(screen.getByRole('button', { name: /✕ Not a Match/ })).toBeInTheDocument();
+        },
+        { timeout: 5000 }
+      );
     });
 
     test('displays "Not a Match" button in brand+scent mode', async () => {
@@ -1414,8 +1447,9 @@ describe('WSDBAlignmentAnalyzer', () => {
 
       // Find the row container and click it to expand
       const brandText = screen.getByText(/Barrister and Mann/i);
-      const rowContainer = brandText.closest('div.flex.items-center.justify-between.cursor-pointer') || 
-                          brandText.closest('div.border.rounded-lg');
+      const rowContainer =
+        brandText.closest('div.flex.items-center.justify-between.cursor-pointer') ||
+        brandText.closest('div.border.rounded-lg');
       if (rowContainer) {
         fireEvent.click(rowContainer);
       } else {
@@ -1424,9 +1458,12 @@ describe('WSDBAlignmentAnalyzer', () => {
       }
 
       // Wait for "Not a Match" button to appear (per-row button; bulk button also contains "not a match")
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /✕ Not a Match/ })).toBeInTheDocument();
-      }, { timeout: 5000 });
+      await waitFor(
+        () => {
+          expect(screen.getByRole('button', { name: /✕ Not a Match/ })).toBeInTheDocument();
+        },
+        { timeout: 5000 }
+      );
     });
 
     test('clicking "Not a Match" saves and filters result', async () => {
@@ -1497,8 +1534,9 @@ describe('WSDBAlignmentAnalyzer', () => {
 
       // Find the row container and click it to expand
       const brandText = screen.getByText(/Barrister and Mann/i);
-      const rowContainer = brandText.closest('div.flex.items-center.justify-between.cursor-pointer') || 
-                          brandText.closest('div.border.rounded-lg');
+      const rowContainer =
+        brandText.closest('div.flex.items-center.justify-between.cursor-pointer') ||
+        brandText.closest('div.border.rounded-lg');
       if (rowContainer) {
         fireEvent.click(rowContainer);
       } else {
@@ -1507,30 +1545,39 @@ describe('WSDBAlignmentAnalyzer', () => {
       }
 
       // Wait for "Not a Match" button (per-row button; bulk button also contains "not a match")
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: /✕ Not a Match/ })).toBeInTheDocument();
-      }, { timeout: 5000 });
+      await waitFor(
+        () => {
+          expect(screen.getByRole('button', { name: /✕ Not a Match/ })).toBeInTheDocument();
+        },
+        { timeout: 5000 }
+      );
 
       // Click "Not a Match" button
       const notMatchButton = screen.getByRole('button', { name: /✕ Not a Match/ });
       fireEvent.click(notMatchButton);
 
       // Verify POST request was made
-      await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalledWith(
-          expect.stringContaining('/api/wsdb-alignment/non-matches'),
-          expect.objectContaining({
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-          })
-        );
-      }, { timeout: 5000 });
+      await waitFor(
+        () => {
+          expect(global.fetch).toHaveBeenCalledWith(
+            expect.stringContaining('/api/wsdb-alignment/non-matches'),
+            expect.objectContaining({
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+            })
+          );
+        },
+        { timeout: 5000 }
+      );
 
       // Verify success message (displayed via toast notification)
       // The mock returns "Non-match added successfully", component uses data.message
-      await waitFor(() => {
-        expect(screen.getByText(/Non-match added successfully/i)).toBeInTheDocument();
-      }, { timeout: 5000 });
+      await waitFor(
+        () => {
+          expect(screen.getByText(/Non-match added successfully/i)).toBeInTheDocument();
+        },
+        { timeout: 5000 }
+      );
     });
 
     test('non-matches are loaded and applied on mount', async () => {
@@ -1602,7 +1649,10 @@ describe('WSDBAlignmentAnalyzer', () => {
           json: async () => ({
             soaps: mockPipelineSoaps,
             total_brands: mockPipelineSoaps.length,
-            total_scents: mockPipelineSoaps.reduce((sum, soap) => sum + (soap.scents?.length || 0), 0),
+            total_scents: mockPipelineSoaps.reduce(
+              (sum, soap) => sum + (soap.scents?.length || 0),
+              0
+            ),
           }),
         })
         .mockResolvedValueOnce({
@@ -1639,10 +1689,13 @@ describe('WSDBAlignmentAnalyzer', () => {
 
       // Wait for mode switch to complete - check for any text that indicates match files mode
       // The MonthSelector should render with "Analysis Months" label
-      await waitFor(() => {
-        // Look for "Analysis Months" which is the MonthSelector's label prop
-        expect(screen.getByText(/Analysis Months/i)).toBeInTheDocument();
-      }, { timeout: 5000 });
+      await waitFor(
+        () => {
+          // Look for "Analysis Months" which is the MonthSelector's label prop
+          expect(screen.getByText(/Analysis Months/i)).toBeInTheDocument();
+        },
+        { timeout: 5000 }
+      );
     });
 
     it('should call batch-analyze-match-files endpoint when analyzing in match files mode', async () => {
@@ -1657,7 +1710,10 @@ describe('WSDBAlignmentAnalyzer', () => {
           json: async () => ({
             soaps: mockPipelineSoaps,
             total_brands: mockPipelineSoaps.length,
-            total_scents: mockPipelineSoaps.reduce((sum, soap) => sum + (soap.scents?.length || 0), 0),
+            total_scents: mockPipelineSoaps.reduce(
+              (sum, soap) => sum + (soap.scents?.length || 0),
+              0
+            ),
           }),
         })
         .mockResolvedValueOnce({
@@ -1704,9 +1760,12 @@ describe('WSDBAlignmentAnalyzer', () => {
       fireEvent.click(matchFilesButton);
 
       // Wait for mode switch to complete - check for "Analysis Months" which is the MonthSelector's label
-      await waitFor(() => {
-        expect(screen.getByText(/Analysis Months/i)).toBeInTheDocument();
-      }, { timeout: 5000 });
+      await waitFor(
+        () => {
+          expect(screen.getByText(/Analysis Months/i)).toBeInTheDocument();
+        },
+        { timeout: 5000 }
+      );
 
       // Note: MonthSelector component interaction would require more complex setup
       // This test verifies the mode switching works
@@ -1714,4 +1773,3 @@ describe('WSDBAlignmentAnalyzer', () => {
     });
   });
 });
-

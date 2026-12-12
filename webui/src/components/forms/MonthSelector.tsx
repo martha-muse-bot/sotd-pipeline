@@ -172,9 +172,7 @@ const MonthSelector: React.FC<MonthSelectorProps> = ({
         }
       } else {
         // Delta not enabled, just remove from selectedMonths
-        const newSelectedMonths = multiple
-          ? selectedMonths.filter(m => m !== month)
-          : [];
+        const newSelectedMonths = multiple ? selectedMonths.filter(m => m !== month) : [];
         if (!multiple) {
           newPrimaryMonths = [];
         }

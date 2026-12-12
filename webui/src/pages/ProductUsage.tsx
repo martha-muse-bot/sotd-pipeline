@@ -12,11 +12,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Calendar as CalendarIcon, List as ListIcon, Table as TableIcon, BarChart3 as SummaryIcon, Loader2, Copy, Check } from 'lucide-react';
+import {
+  Calendar as CalendarIcon,
+  List as ListIcon,
+  Table as TableIcon,
+  BarChart3 as SummaryIcon,
+  Loader2,
+  Copy,
+  Check,
+} from 'lucide-react';
 import { CommentDisplay } from '@/components/domain/CommentDisplay';
 import CommentModal from '@/components/domain/CommentModal';
 import { getCommentDetail, CommentDetail } from '@/services/api';
-import { getProductsForMonth, getProductUsageAnalysis, getProductYearlySummary } from '@/services/api';
+import {
+  getProductsForMonth,
+  getProductUsageAnalysis,
+  getProductYearlySummary,
+} from '@/services/api';
 import { Product, ProductUsageAnalysis, ProductYearlySummary } from '@/types/productUsage';
 import MonthSelector from '@/components/forms/MonthSelector';
 import { isPublicBuild } from '@/lib/buildMode';
@@ -26,12 +38,16 @@ const ProductUsage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedMonths, setSelectedMonths] = useState<string[]>([]);
-  const [selectedProductType, setSelectedProductType] = useState<'razor' | 'blade' | 'brush' | 'soap' | ''>('');
+  const [selectedProductType, setSelectedProductType] = useState<
+    'razor' | 'blade' | 'brush' | 'soap' | ''
+  >('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [productSearch, setProductSearch] = useState<string>('');
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
-  const [productAnalyses, setProductAnalyses] = useState<Array<{ month: string; analysis: ProductUsageAnalysis }>>([]);
+  const [productAnalyses, setProductAnalyses] = useState<
+    Array<{ month: string; analysis: ProductUsageAnalysis }>
+  >([]);
   const [aggregatedAnalysis, setAggregatedAnalysis] = useState<ProductUsageAnalysis | null>(null);
   const [yearlySummary, setYearlySummary] = useState<ProductYearlySummary | null>(null);
   const [yearlySummaryLoading, setYearlySummaryLoading] = useState(false);
@@ -64,7 +80,10 @@ const ProductUsage: React.FC = () => {
 
     if (monthsParam) {
       // Parse comma-separated months
-      const months = monthsParam.split(',').map(m => m.trim()).filter(m => m.length > 0);
+      const months = monthsParam
+        .split(',')
+        .map(m => m.trim())
+        .filter(m => m.length > 0);
       if (months.length > 0) {
         setSelectedMonths(months);
       }
@@ -144,8 +163,7 @@ const ProductUsage: React.FC = () => {
       const searchLower = productSearch.toLowerCase();
       const filtered = products.filter(
         p =>
-          p.brand.toLowerCase().includes(searchLower) ||
-          p.model.toLowerCase().includes(searchLower)
+          p.brand.toLowerCase().includes(searchLower) || p.model.toLowerCase().includes(searchLower)
       );
       setFilteredProducts(filtered);
     }
@@ -201,7 +219,9 @@ const ProductUsage: React.FC = () => {
         });
       });
 
-      const mergedProducts = Array.from(productMap.values()).sort((a, b) => b.usage_count - a.usage_count);
+      const mergedProducts = Array.from(productMap.values()).sort(
+        (a, b) => b.usage_count - a.usage_count
+      );
       setProducts(mergedProducts);
       setFilteredProducts(mergedProducts);
       setSelectedProduct(null);
@@ -311,7 +331,12 @@ const ProductUsage: React.FC = () => {
       const batchSize = 6;
       const responses = await batchProcess(months, batchSize, async month => {
         try {
-          const analysis = await getProductUsageAnalysis(month, productType, product.brand, product.model);
+          const analysis = await getProductUsageAnalysis(
+            month,
+            productType,
+            product.brand,
+            product.model
+          );
           return { month, analysis, error: null };
         } catch (err: any) {
           // Handle case where product doesn't exist in a month
@@ -328,11 +353,13 @@ const ProductUsage: React.FC = () => {
       if (errors.length > 0) {
         const firstError = errors[0].error;
         const errorMessage =
-          firstError instanceof Error && 'response' in firstError && (firstError as any).response?.status === 500
+          firstError instanceof Error &&
+          'response' in firstError &&
+          (firstError as any).response?.status === 500
             ? 'Server error: Failed to fetch product analysis. Please try again later.'
             : firstError instanceof Error
-            ? `Failed to fetch product analysis: ${firstError.message}`
-            : 'Failed to fetch product analysis';
+              ? `Failed to fetch product analysis: ${firstError.message}`
+              : 'Failed to fetch product analysis';
         setError(errorMessage);
         setAggregatedAnalysis(null);
         setProductAnalyses([]);
@@ -397,8 +424,8 @@ const ProductUsage: React.FC = () => {
         err instanceof Error && 'response' in err && (err as any).response?.status === 500
           ? 'Server error: Failed to fetch product analysis. Please try again later.'
           : err instanceof Error
-          ? `Failed to fetch product analysis: ${err.message}`
-          : 'Failed to fetch product analysis';
+            ? `Failed to fetch product analysis: ${err.message}`
+            : 'Failed to fetch product analysis';
       setError(errorMessage);
       setAggregatedAnalysis(null);
       setProductAnalyses([]);
@@ -413,7 +440,12 @@ const ProductUsage: React.FC = () => {
     try {
       setYearlySummaryLoading(true);
       setError('');
-      const summary = await getProductYearlySummary(month, productType, product.brand, product.model);
+      const summary = await getProductYearlySummary(
+        month,
+        productType,
+        product.brand,
+        product.model
+      );
       setYearlySummary(summary);
     } catch (err) {
       setError('Failed to fetch yearly summary');
@@ -613,7 +645,9 @@ const ProductUsage: React.FC = () => {
   const handleUsernameClick = (username: string) => {
     if (selectedMonths.length > 0) {
       const monthsParam = selectedMonths.join(',');
-      navigate(`/monthly-user-posts?user=${encodeURIComponent(username)}&months=${encodeURIComponent(monthsParam)}`);
+      navigate(
+        `/monthly-user-posts?user=${encodeURIComponent(username)}&months=${encodeURIComponent(monthsParam)}`
+      );
     }
   };
 
@@ -671,7 +705,7 @@ const ProductUsage: React.FC = () => {
     commentIds.forEach(commentId => {
       const date = commentIdToDate[commentId];
       if (date && !dateToUrl[date]) {
-        dateToUrl[date] = includeUrls ? (commentUrlsMap[commentId] || '') : '';
+        dateToUrl[date] = includeUrls ? commentUrlsMap[commentId] || '' : '';
       }
     });
 
@@ -994,7 +1028,9 @@ const ProductUsage: React.FC = () => {
                 <th className='border border-border p-2 text-left'>Username</th>
                 <th className='border border-border p-2 text-center'>Usage Count</th>
                 <th className='border border-border p-2 text-left'>Usage Dates</th>
-                <th className='hidden md:table-cell border border-border p-2 text-left'>Comment IDs</th>
+                <th className='hidden md:table-cell border border-border p-2 text-left'>
+                  Comment IDs
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -1005,13 +1041,17 @@ const ProductUsage: React.FC = () => {
                 );
                 return (
                   <tr key={user.username} className='hover:bg-muted/50'>
-                    <td className='border border-border p-2 text-center font-medium'>{index + 1}</td>
+                    <td className='border border-border p-2 text-center font-medium'>
+                      {index + 1}
+                    </td>
                     <td className='border border-border p-2'>{user.username}</td>
                     <td className='border border-border p-2 text-center'>{user.usage_count}</td>
                     <td className='border border-border p-2'>
                       <CommentDisplay
                         commentIds={ordered.commentIds}
-                        onCommentClick={commentId => handleCommentClick(commentId, user.comment_ids)}
+                        onCommentClick={commentId =>
+                          handleCommentClick(commentId, user.comment_ids)
+                        }
                         displayMode='dates'
                         dates={ordered.dates}
                         expanded={expandedUsers[user.username]}
@@ -1021,7 +1061,9 @@ const ProductUsage: React.FC = () => {
                     <td className='hidden md:table-cell border border-border p-2'>
                       <CommentDisplay
                         commentIds={ordered.commentIds}
-                        onCommentClick={commentId => handleCommentClick(commentId, user.comment_ids)}
+                        onCommentClick={commentId =>
+                          handleCommentClick(commentId, user.comment_ids)
+                        }
                         expanded={expandedUsers[user.username]}
                         onExpandChange={expanded => handleUserExpandChange(user.username, expanded)}
                       />
@@ -1052,7 +1094,8 @@ const ProductUsage: React.FC = () => {
           <div className='text-center mb-4'>
             <h3 className='text-lg font-semibold'>{selectedMonths.length} months selected</h3>
             <p className='text-sm text-muted-foreground'>
-              Total Usage: {aggregatedAnalysis.total_usage} times by {aggregatedAnalysis.unique_users} users
+              Total Usage: {aggregatedAnalysis.total_usage} times by{' '}
+              {aggregatedAnalysis.unique_users} users
             </p>
           </div>
         )}
@@ -1104,7 +1147,8 @@ const ProductUsage: React.FC = () => {
                   })}
                 </h3>
                 <p className='text-sm text-muted-foreground'>
-                  Total Usage: {monthAnalysis.total_usage} times by {monthAnalysis.unique_users} users
+                  Total Usage: {monthAnalysis.total_usage} times by {monthAnalysis.unique_users}{' '}
+                  users
                 </p>
                 <div className='flex flex-wrap items-center justify-center gap-2 mt-2'>
                   <Button
@@ -1145,7 +1189,10 @@ const ProductUsage: React.FC = () => {
               <div className='grid grid-cols-7 gap-1'>
                 {/* Day headers */}
                 {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-                  <div key={day} className='p-2 text-center text-sm font-medium text-muted-foreground'>
+                  <div
+                    key={day}
+                    className='p-2 text-center text-sm font-medium text-muted-foreground'
+                  >
                     {day}
                   </div>
                 ))}
@@ -1184,14 +1231,12 @@ const ProductUsage: React.FC = () => {
                           </div>
                           {/* Public desktop: IDs link to Reddit; public mobile: no IDs (cell too
                               tight) — counts above stay non-clickable labels. Admin: modal. */}
-                          <div
-                            className={
-                              isPublicBuild() ? 'hidden md:block mt-1' : 'mt-1'
-                            }
-                          >
+                          <div className={isPublicBuild() ? 'hidden md:block mt-1' : 'mt-1'}>
                             <CommentDisplay
                               commentIds={dayCommentIds}
-                              onCommentClick={commentId => handleCommentClick(commentId, dayCommentIds)}
+                              onCommentClick={commentId =>
+                                handleCommentClick(commentId, dayCommentIds)
+                              }
                             />
                           </div>
                         </div>
@@ -1223,7 +1268,8 @@ const ProductUsage: React.FC = () => {
           <div className='text-center mb-4'>
             <h3 className='text-lg font-semibold'>{selectedMonths.length} months selected</h3>
             <p className='text-sm text-muted-foreground'>
-              Total Usage: {aggregatedAnalysis.total_usage} times by {aggregatedAnalysis.unique_users} users
+              Total Usage: {aggregatedAnalysis.total_usage} times by{' '}
+              {aggregatedAnalysis.unique_users} users
             </p>
             <div className='flex flex-wrap items-center justify-center gap-2 mt-2'>
               <Button
@@ -1339,7 +1385,8 @@ const ProductUsage: React.FC = () => {
                   })}
                 </h3>
                 <p className='text-sm text-muted-foreground'>
-                  Total Usage: {monthAnalysis.total_usage} times by {monthAnalysis.unique_users} users
+                  Total Usage: {monthAnalysis.total_usage} times by {monthAnalysis.unique_users}{' '}
+                  users
                 </p>
                 <div className='flex flex-wrap items-center justify-center gap-2 mt-2'>
                   <Button
@@ -1397,7 +1444,10 @@ const ProductUsage: React.FC = () => {
                     >
                       <div className='flex items-center space-x-3'>
                         <span className='font-medium'>Day {day}</span>
-                        <Badge variant={isUsed ? 'default' : 'outline'} className={isUsed ? 'bg-green-600' : ''}>
+                        <Badge
+                          variant={isUsed ? 'default' : 'outline'}
+                          className={isUsed ? 'bg-green-600' : ''}
+                        >
                           {isUsed ? 'Used' : 'Not Used'}
                         </Badge>
                         {isUsed && (
@@ -1409,9 +1459,7 @@ const ProductUsage: React.FC = () => {
                               {distinctUsers} {distinctUsers === 1 ? 'user' : 'users'}
                             </Badge>
                             {dayUsers.length > 0 && (
-                              <span className='text-muted-foreground'>
-                                ({dayUsers.join(', ')})
-                              </span>
+                              <span className='text-muted-foreground'>({dayUsers.join(', ')})</span>
                             )}
                           </div>
                         )}
@@ -1420,7 +1468,9 @@ const ProductUsage: React.FC = () => {
                         <div className='text-sm text-muted-foreground'>
                           <CommentDisplay
                             commentIds={dayCommentIds}
-                            onCommentClick={commentId => handleCommentClick(commentId, dayCommentIds)}
+                            onCommentClick={commentId =>
+                              handleCommentClick(commentId, dayCommentIds)
+                            }
                           />
                         </div>
                       )}
@@ -1458,7 +1508,9 @@ const ProductUsage: React.FC = () => {
             Yearly Summary: {yearlySummary.product.brand} {yearlySummary.product.model}
           </h3>
           {selectedProductType === 'razor' && (
-            <p className='text-sm text-muted-foreground'>Manufacturer: {yearlySummary.product.brand}</p>
+            <p className='text-sm text-muted-foreground'>
+              Manufacturer: {yearlySummary.product.brand}
+            </p>
           )}
           <p className='text-sm text-muted-foreground'>Past 12 Months</p>
         </div>
@@ -1517,7 +1569,9 @@ const ProductUsage: React.FC = () => {
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div>
           <h1 className='text-2xl sm:text-3xl font-bold'>Product Usage</h1>
-          <p className='text-muted-foreground'>Analyze which users used a specific product in any month</p>
+          <p className='text-muted-foreground'>
+            Analyze which users used a specific product in any month
+          </p>
         </div>
       </div>
 
@@ -1675,7 +1729,8 @@ const ProductUsage: React.FC = () => {
             <div className='flex flex-wrap items-center justify-between gap-2'>
               <div>
                 <CardTitle>
-                  Usage Analysis for {aggregatedAnalysis.product.brand} {aggregatedAnalysis.product.model} -{' '}
+                  Usage Analysis for {aggregatedAnalysis.product.brand}{' '}
+                  {aggregatedAnalysis.product.model} -{' '}
                   {selectedMonths.length === 1
                     ? selectedMonths[0]
                     : `${selectedMonths.length} months`}
@@ -1734,15 +1789,14 @@ const ProductUsage: React.FC = () => {
                 {viewMode === 'table' && renderTableView()}
                 {viewMode === 'calendar' && renderCalendarView()}
                 {viewMode === 'list' && renderListView()}
-                {viewMode === 'summary' && (
-                  yearlySummaryLoading ? (
+                {viewMode === 'summary' &&
+                  (yearlySummaryLoading ? (
                     <div className='flex items-center justify-center h-64'>
                       <Loader2 className='h-8 w-8 animate-spin' />
                     </div>
                   ) : (
                     renderSummaryView()
-                  )
-                )}
+                  ))}
               </div>
             )}
           </CardContent>
@@ -1800,7 +1854,9 @@ const ProductUsage: React.FC = () => {
                     <th className='border border-border p-2 text-left'>Username</th>
                     <th className='border border-border p-2 text-center'>Usage Count</th>
                     <th className='border border-border p-2 text-left'>Usage Dates</th>
-                    <th className='hidden md:table-cell border border-border p-2 text-left'>Comment IDs</th>
+                    <th className='hidden md:table-cell border border-border p-2 text-left'>
+                      Comment IDs
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1875,4 +1931,3 @@ const ProductUsage: React.FC = () => {
 };
 
 export default ProductUsage;
-

@@ -45,9 +45,7 @@ describe('ProductUsage Component Tests', () => {
 
     // Mock getProductUsageAnalysis
     (
-      mockApi.getProductUsageAnalysis as jest.MockedFunction<
-        typeof mockApi.getProductUsageAnalysis
-      >
+      mockApi.getProductUsageAnalysis as jest.MockedFunction<typeof mockApi.getProductUsageAnalysis>
     ).mockResolvedValue({
       product: {
         type: 'razor',
@@ -111,9 +109,7 @@ describe('ProductUsage Component Tests', () => {
 
     // Mock getProductYearlySummary
     (
-      mockApi.getProductYearlySummary as jest.MockedFunction<
-        typeof mockApi.getProductYearlySummary
-      >
+      mockApi.getProductYearlySummary as jest.MockedFunction<typeof mockApi.getProductYearlySummary>
     ).mockResolvedValue({
       product: {
         type: 'razor',
@@ -397,7 +393,11 @@ describe('ProductUsage Component Tests', () => {
 
       fireEvent.click(screen.getAllByText('Jun 1')[0]);
 
-      expect(openSpy).toHaveBeenCalledWith('https://reddit.com/test', '_blank', 'noopener,noreferrer');
+      expect(openSpy).toHaveBeenCalledWith(
+        'https://reddit.com/test',
+        '_blank',
+        'noopener,noreferrer'
+      );
       // The comment-detail modal must not open on the public site
       await waitFor(() => {
         expect(screen.queryByText('Comment Details')).not.toBeInTheDocument();
@@ -405,4 +405,3 @@ describe('ProductUsage Component Tests', () => {
     });
   });
 });
-

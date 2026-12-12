@@ -126,11 +126,11 @@ describe('BrushSplitTable', () => {
       // checkbox[5]: Don't split for row 3 (checked) - should be checked since should_not_split: true
 
       // Filter checkboxes by aria-label to get the right ones
-      const validatedCheckboxes = checkboxes.filter(
-        cb => cb.getAttribute('aria-label')?.includes('Validated')
+      const validatedCheckboxes = checkboxes.filter(cb =>
+        cb.getAttribute('aria-label')?.includes('Validated')
       );
-      const dontSplitCheckboxes = checkboxes.filter(
-        cb => cb.getAttribute('aria-label')?.includes("Don't split")
+      const dontSplitCheckboxes = checkboxes.filter(cb =>
+        cb.getAttribute('aria-label')?.includes("Don't split")
       );
 
       // First row: should_not_split = false, validated = false
