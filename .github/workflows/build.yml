@@ -90,7 +90,9 @@ jobs:
         working-directory: webui
         run: |
           npm ci
-          npx eslint src/public vite.config.public.ts --ext ts,tsx --report-unused-disable-directives --max-warnings 0
+          npm run lint
+          npx eslint vite.config.public.ts --report-unused-disable-directives --max-warnings 0
+          npx tsc --noEmit
           npm run test
 
   build:
