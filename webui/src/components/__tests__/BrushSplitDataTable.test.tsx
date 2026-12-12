@@ -61,6 +61,7 @@ const mockBrushSplits = [
     validated: false,
     corrected: false,
     validated_at: null,
+    should_not_split: false,
     occurrences: [],
   },
   {
@@ -70,6 +71,7 @@ const mockBrushSplits = [
     validated: true,
     corrected: false,
     validated_at: new Date().toISOString(),
+    should_not_split: false,
     occurrences: [],
   },
   {
@@ -79,6 +81,7 @@ const mockBrushSplits = [
     validated: false,
     corrected: true,
     validated_at: null,
+    should_not_split: false,
     occurrences: [],
   },
 ];
@@ -233,6 +236,7 @@ describe('BrushSplitDataTable', () => {
           validated: false,
           corrected: false,
           validated_at: null,
+          should_not_split: false,
           occurrences: [],
         },
       ] as unknown as BrushSplit[];
@@ -253,6 +257,7 @@ describe('BrushSplitDataTable', () => {
         validated: i % 2 === 0,
         corrected: i % 3 === 0,
         validated_at: i % 2 === 0 ? new Date().toISOString() : null,
+        should_not_split: false,
         occurrences: [],
       }));
 

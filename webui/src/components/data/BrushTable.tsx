@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/data-table';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CommentDisplay } from '../domain/CommentDisplay';
@@ -35,23 +36,19 @@ interface BrushData {
   };
 }
 
-const flattenBrushData = (
-  items: BrushData[],
-  filteredStatus: Record<string, boolean> = {}
-): Array<{
+type BrushRow = {
   main: BrushData['main'];
   components: BrushData['components'];
   type: 'main' | 'handle' | 'knot';
   parentText?: string;
   isParentFiltered?: boolean;
-}> => {
-  const flattened: Array<{
-    main: BrushData['main'];
-    components: BrushData['components'];
-    type: 'main' | 'handle' | 'knot';
-    parentText?: string;
-    isParentFiltered?: boolean;
-  }> = [];
+};
+
+const flattenBrushData = (
+  items: BrushData[],
+  filteredStatus: Record<string, boolean> = {}
+): BrushRow[] => {
+  const flattened: BrushRow[] = [];
 
   items.forEach(item => {
     const isParentFiltered = filteredStatus[item.main.brush] || false;
@@ -103,7 +100,7 @@ const BrushTable: React.FC<BrushTableProps> = ({
     [items, filteredStatus]
   );
 
-  const columns = useMemo(
+  const columns = useMemo<ColumnDef<BrushRow>[]>(
     () => [
       {
         accessorKey: 'brush',
@@ -217,7 +214,7 @@ const BrushTable: React.FC<BrushTableProps> = ({
               <div className={isParentFiltered ? 'text-gray-400' : ''}>
                 <CommentDisplay
                   commentIds={commentIds}
-                  onCommentClick={onCommentClick}
+                  onCommentClick={onCommentClick ?? (() => {})}
                   commentLoading={commentLoading}
                   maxDisplay={3}
                 />

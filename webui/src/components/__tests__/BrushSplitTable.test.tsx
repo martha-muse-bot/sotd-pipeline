@@ -314,6 +314,7 @@ describe('BrushSplitTable', () => {
           validated: false,
           corrected: false,
           validated_at: null,
+          should_not_split: false,
           occurrences: [],
         },
         null,
@@ -324,6 +325,7 @@ describe('BrushSplitTable', () => {
           validated: false,
           corrected: false,
           validated_at: null,
+          should_not_split: false,
           occurrences: [],
         },
       ];
@@ -374,6 +376,7 @@ describe('BrushSplitTable', () => {
           validated: false,
           corrected: false,
           validated_at: null,
+          should_not_split: false,
           occurrences: [],
         },
       ];

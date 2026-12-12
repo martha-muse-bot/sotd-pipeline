@@ -36,6 +36,7 @@ describe('BrushSplitModal', () => {
       knot: 'B2 Badger',
       corrected: false,
       validated_at: null,
+      validated: false,
       should_not_split: false,
       occurrences: [],
     };
@@ -52,6 +53,7 @@ describe('BrushSplitModal', () => {
       knot: 'B2 Badger',
       corrected: false,
       validated_at: null,
+      validated: false,
       should_not_split: false,
       occurrences: [],
     };
@@ -263,6 +265,7 @@ describe('BrushSplitModal', () => {
       knot: 'B2 Badger',
       corrected: true,
       validated_at: '2025-01-27T14:30:00Z',
+      validated: true,
       should_not_split: false,
       occurrences: [],
     };

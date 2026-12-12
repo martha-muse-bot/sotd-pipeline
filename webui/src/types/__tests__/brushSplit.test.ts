@@ -30,6 +30,7 @@ describe('BrushSplit Types', () => {
         validated: true,
         corrected: false,
         validated_at: '2025-01-27T14:30:00Z',
+        should_not_split: false,
         occurrences: [
           {
             file: '2025-01.json',
@@ -51,6 +52,7 @@ describe('BrushSplit Types', () => {
         validated: true,
         corrected: true,
         validated_at: '2025-01-27T14:30:00Z',
+        should_not_split: false,
         system_handle: 'Declaration B15',
         system_knot: 'Chisel & Hound Zebra',
         system_confidence: 'high',
@@ -116,6 +118,7 @@ describe('BrushSplit Types', () => {
             validated: false,
             corrected: false,
             validated_at: null,
+            should_not_split: false,
             occurrences: [],
           },
         ],
@@ -150,6 +153,7 @@ describe('BrushSplit Types', () => {
             validated: true,
             corrected: false,
             validated_at: '2025-01-27T14:30:00Z',
+            should_not_split: false,
             occurrences: [],
           },
         ],

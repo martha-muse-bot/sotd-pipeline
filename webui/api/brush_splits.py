@@ -332,6 +332,9 @@ class BrushSplitModel(BaseModel):
     )
     match_type: Optional[str] = Field(None, description="Match type from brush matcher")
     corrected: bool = Field(False, description="Whether this split was corrected (changed)")
+    # Declared so response_model serialization keeps it: the UI filters, renders,
+    # and decides what to save from this flag (derived from validated_at in to_dict).
+    validated: bool = Field(False, description="Whether this split has been validated")
     validated_at: Optional[str] = Field(None, description="ISO timestamp when validated")
     system_handle: Optional[str] = Field(None, description="System-generated handle")
     system_knot: Optional[str] = Field(None, description="System-generated knot")

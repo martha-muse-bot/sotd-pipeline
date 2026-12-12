@@ -351,3 +351,41 @@ class TestBrushSplitsAPI:
         # Total should equal sum of all split types
         total_split_types = sum(split_types.values())
         assert total_split_types == data["total"]
+
+
+def test_yaml_endpoint_reports_validated_flag(tmp_path, monkeypatch):
+    """The UI keys off `validated`; the response model must not strip it.
+
+    Regression: BrushSplitModel lacked `validated`, so FastAPI dropped it from
+    /yaml and /load responses. The UI then treated every split as unvalidated
+    and a save sent only edited rows, overwriting brush_splits.yaml without
+    the previously validated ones.
+    """
+    from webui.api import brush_splits
+
+    yaml_file = tmp_path / "brush_splits.yaml"
+    yaml_file.write_text(
+        "Done Brush:\n"
+        "  handle: Done\n"
+        "  knot: Brush\n"
+        "  corrected: false\n"
+        "  validated_at: '2026-01-01T00:00:00'\n"
+        "  should_not_split: false\n"
+        "  occurrences: []\n"
+        "Todo Brush:\n"
+        "  handle: Todo\n"
+        "  knot: Brush\n"
+        "  corrected: false\n"
+        "  validated_at: null\n"
+        "  should_not_split: false\n"
+        "  occurrences: []\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(brush_splits.validator, "yaml_path", yaml_file)
+
+    response = client.get("/api/brushes/splits/yaml")
+
+    assert response.status_code == 200
+    by_original = {s["original"]: s for s in response.json()["brush_splits"]}
+    assert by_original["Done Brush"]["validated"] is True
+    assert by_original["Todo Brush"]["validated"] is False

@@ -9,6 +9,7 @@ export interface BrushSplit {
   knot: string | null;
   match_type?: string | null;
   corrected: boolean;
+  validated: boolean; // derived from validated_at by the API
   validated_at: string | null;
   system_handle?: string | null;
   system_knot?: string | null;

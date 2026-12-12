@@ -182,6 +182,7 @@ export const BrushSplitModal: React.FC<BrushSplitModalProps> = ({
         knot: shouldNotSplit ? original : knot.trim(),
         match_type: existingSplit?.match_type || null,
         corrected: existingSplit ? true : false,
+        validated: true,
         validated_at: new Date().toISOString(),
         system_handle: existingSplit?.system_handle || null,
         system_knot: existingSplit?.system_knot || null,

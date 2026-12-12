@@ -71,7 +71,7 @@ export function BrushSplitDataTable({
 
   // Track original values before "Don't Split" was checked
   const [originalValues, setOriginalValues] = useState<
-    Record<number, { handle: string | null; knot: string; validated: boolean }>
+    Record<number, { handle: string | null; knot: string | null; validated: boolean }>
   >({});
 
   // Use ref to access current brushSplits without causing re-renders
