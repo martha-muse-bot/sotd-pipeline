@@ -224,6 +224,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
     const typeCounts = new Map<string, number>();
 
     data.forEach(item => {
+      if (isGroupedDataItem(item)) return; // grouped rows are soap-only
       const brushType = getBrushType(item.matched);
       const type = brushType.type || 'Unknown';
       typeCounts.set(type, (typeCounts.get(type) || 0) + 1);
@@ -242,6 +243,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
     const strategyCounts = new Map<string, number>();
 
     data.forEach(item => {
+      if (isGroupedDataItem(item)) return; // grouped rows are soap-only
       const strategy = getStrategyField(item);
       strategyCounts.set(strategy, (strategyCounts.get(strategy) || 0) + 1);
     });
@@ -264,12 +266,14 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
 
       // Apply brush type filter (only for brush field)
       if (field === 'brush' && brushTypeFilter.size > 0) {
+        if (isGroupedDataItem(item)) return false; // grouped rows are soap-only
         const brushType = getBrushType(item.matched);
         if (!brushTypeFilter.has(brushType.type)) return false;
       }
 
       // Apply strategy filter (only for brush field)
       if (field === 'brush' && strategyFilter.size > 0) {
+        if (isGroupedDataItem(item)) return false; // grouped rows are soap-only
         const strategy = getStrategyField(item);
         if (!strategyFilter.has(strategy)) return false;
       }
@@ -373,7 +377,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
   };
 
   const handleVisibleRowsChange = useCallback(
-    (rows: MismatchItem[]) => {
+    (rows: AnalyzerDataItem[]) => {
       onVisibleRowsChange?.(rows);
     },
     [onVisibleRowsChange]
@@ -381,7 +385,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
 
   // Handle row selection changes from DataTable
   const handleSelectionChange = useCallback(
-    (selectedRows: MismatchItem[]) => {
+    (selectedRows: AnalyzerDataItem[]) => {
       if (!onItemSelection) return;
 
       // Convert selected rows to item keys
@@ -614,10 +618,12 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
             {
               accessorKey: 'matched',
               header: 'Matched',
-              sortingFn: (rowA, rowB) => {
-                const a = formatMatchedData(rowA.original.matched, field, rowA.original.enriched);
-                const b = formatMatchedData(rowB.original.matched, field, rowB.original.enriched);
-                return a.localeCompare(b);
+              sortingFn: (rowA: Row<AnalyzerDataItem>, rowB: Row<AnalyzerDataItem>) => {
+                const text = (item: AnalyzerDataItem) =>
+                  isGroupedDataItem(item)
+                    ? item.matched_string
+                    : formatMatchedData(item.matched, field, item.enriched);
+                return text(rowA.original).localeCompare(text(rowB.original));
               },
               cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
                 const item = row.original;
@@ -710,9 +716,10 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
     if (field === 'blade') {
       baseColumns.push({
         id: 'format',
-        accessorFn: (row: MismatchItem) => {
+        accessorFn: (row: AnalyzerDataItem) => {
+          if (isGroupedDataItem(row)) return '';
           const matched = row.matched as Record<string, unknown>;
-          return matched?.format || 'DE';
+          return String(matched?.format ?? 'DE');
         },
         header: () => (
           <div className='flex items-center gap-1 group'>
@@ -727,8 +734,9 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
         ),
         cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
           const item = row.original;
+          if (isGroupedDataItem(item)) return null;
           const matched = item.matched as Record<string, unknown>;
-          const format = matched?.format || 'DE';
+          const format = String(matched?.format ?? 'DE');
 
           // Color-code different formats for better visibility
           const getFormatColor = (fmt: string) => {
@@ -806,6 +814,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
       baseColumns.push({
         id: 'brush_type',
         accessorFn: row => {
+          if (isGroupedDataItem(row)) return '';
           const brushType = getBrushType(row.matched);
           return brushType.type;
         },
@@ -830,6 +839,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
         ),
         cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
           const item = row.original;
+          if (isGroupedDataItem(item)) return null;
           const brushType = getBrushType(item.matched);
           const isUnmatched = brushType.type === 'Unmatched';
           const pillClass = isUnmatched
@@ -857,6 +867,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
       baseColumns.push({
         id: 'strategy',
         accessorFn: row => {
+          if (isGroupedDataItem(row)) return '';
           return getStrategyField(row);
         },
         header: () => (
@@ -880,6 +891,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
         ),
         cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
           const item = row.original;
+          if (isGroupedDataItem(item)) return null;
           const strategy = getStrategyField(item);
 
           // Color-code different strategies for better visibility
@@ -921,11 +933,13 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
       baseColumns.push({
         id: 'brush_pattern',
         accessorFn: row => {
+          if (isGroupedDataItem(row)) return '';
           return row.pattern || '';
         },
         header: 'Brush Pattern',
         cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
           const item = row.original;
+          if (isGroupedDataItem(item)) return null;
           const patternText = item.pattern || '';
           return (
             <div
@@ -943,11 +957,13 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
         {
           id: 'handle',
           accessorFn: row => {
+            if (isGroupedDataItem(row)) return '';
             return formatBrushComponent(row.matched, 'handle');
           },
           header: 'Handle',
           cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
             const item = row.original;
+            if (isGroupedDataItem(item)) return null;
             const handleText = formatBrushComponent(item.matched, 'handle');
             return (
               <div className='text-sm text-gray-900' title={handleText}>
@@ -959,11 +975,13 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
         {
           id: 'handle_pattern',
           accessorFn: row => {
+            if (isGroupedDataItem(row)) return '';
             return getBrushComponentPattern(row.matched, 'handle');
           },
           header: 'Handle Pattern',
           cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
             const item = row.original;
+            if (isGroupedDataItem(item)) return null;
             const patternText = getBrushComponentPattern(item.matched, 'handle');
             return (
               <div className='text-sm text-gray-500 font-mono' title={patternText}>
@@ -975,11 +993,13 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
         {
           id: 'knot',
           accessorFn: row => {
+            if (isGroupedDataItem(row)) return '';
             return formatBrushComponent(row.matched, 'knot');
           },
           header: 'Knot',
           cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
             const item = row.original;
+            if (isGroupedDataItem(item)) return null;
             const knotText = formatBrushComponent(item.matched, 'knot');
             return (
               <div className='text-sm text-gray-900' title={knotText}>
@@ -991,11 +1011,13 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
         {
           id: 'knot_pattern',
           accessorFn: row => {
+            if (isGroupedDataItem(row)) return '';
             return getBrushComponentPattern(row.matched, 'knot');
           },
           header: 'Knot Pattern',
           cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
             const item = row.original;
+            if (isGroupedDataItem(item)) return null;
             const patternText = getBrushComponentPattern(item.matched, 'knot');
             return (
               <div className='text-sm text-gray-500 font-mono' title={patternText}>
@@ -1012,6 +1034,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
         header: 'Pattern',
         cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
           const item = row.original;
+          if (isGroupedDataItem(item)) return null;
           return <div className='text-sm text-gray-500 font-mono'>{item.pattern}</div>;
         },
       });
@@ -1024,6 +1047,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
         header: 'Confidence',
         cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
           const item = row.original;
+          if (isGroupedDataItem(item)) return null;
           return (
             <span className='text-sm text-gray-900'>
               {item.confidence ? `${Math.round(item.confidence * 100)}%` : 'N/A'}
@@ -1036,6 +1060,7 @@ const MismatchAnalyzerDataTable: React.FC<MismatchAnalyzerDataTableProps> = ({
         header: 'Comments',
         cell: ({ row }: { row: Row<AnalyzerDataItem> }) => {
           const item = row.original;
+          if (isGroupedDataItem(item)) return null;
           const commentIds = item.comment_ids || [];
           const photoUrl = !isGroupedDataItem(item) ? item.sotd_photo_url : undefined;
 

@@ -311,20 +311,8 @@ export interface GroupByMatchedRequest {
 }
 
 export interface GroupByMatchedResult {
-  groups: Array<{
-    matched_string: string;
-    total_count: number;
-    top_patterns: Array<{
-      original: string;
-      count: number;
-    }>;
-    remaining_count: number;
-    all_patterns: Array<{
-      original: string;
-      count: number;
-    }>;
-    pattern_count: number;
-  }>;
+  // Backend (soap_analyzer /group-by-matched) returns full GroupedDataItem rows
+  groups: GroupedDataItem[];
   total_groups: number;
   total_matches: number;
   months_processed: string[];

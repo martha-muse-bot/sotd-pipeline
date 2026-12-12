@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { analyzerItemKey } from '../utils/analyzerItemKey';
 import { SortingState } from '@tanstack/react-table';
 import { Button } from '@/components/ui/button';
 import { Filter, Eye, EyeOff } from 'lucide-react';
@@ -665,10 +666,7 @@ const MatchAnalyzer: React.FC = () => {
   const handleSelectAll = useCallback(() => {
     if (!visibleRows.length) return;
 
-    const allKeys = visibleRows.map(item => {
-      // Since backend groups by case-insensitive original text, use that as the key
-      return `${selectedField}:${item.original.toLowerCase()}`;
-    });
+    const allKeys = visibleRows.map(item => analyzerItemKey(selectedField, item));
     setSelectedItems(new Set(allKeys));
   }, [visibleRows, selectedField]);
 
@@ -684,15 +682,7 @@ const MatchAnalyzer: React.FC = () => {
 
   // Memoize item keys to avoid repeated operations
   const visibleItemKeys = useMemo(() => {
-    return visibleRows.map(item => {
-      if (isGroupedDataItem(item)) {
-        // For grouped data, use matched_string as the key
-        return `${selectedField}:${item.matched_string?.toLowerCase() || 'unknown'}`;
-      } else {
-        // For regular data, use original text as the key
-        return `${selectedField}:${item.original?.toLowerCase() || 'unknown'}`;
-      }
-    });
+    return visibleRows.map(item => analyzerItemKey(selectedField, item));
   }, [visibleRows, selectedField]);
 
   // Count selected items that are currently visible on the page
@@ -1437,7 +1427,7 @@ const MatchAnalyzer: React.FC = () => {
 
     // Filter out pending items from regular results
     return filtered.filter(item => {
-      const itemKey = `${selectedField}:${item.original?.toLowerCase() || 'unknown'}`;
+      const itemKey = analyzerItemKey(selectedField, item);
       return !pendingItems.has(itemKey);
     });
   }, [
@@ -1688,7 +1678,7 @@ const MatchAnalyzer: React.FC = () => {
       visibleRows.forEach((item, index) => {
         const itemKey = visibleItemKeys[index];
         if (selectedItems.has(itemKey)) {
-          if (item.mismatch_type === 'intentionally_unmatched') {
+          if (!isGroupedDataItem(item) && item.mismatch_type === 'intentionally_unmatched') {
             removeCount++;
           } else {
             addCount++;
@@ -2461,7 +2451,6 @@ const MatchAnalyzer: React.FC = () => {
                         commentLoading={commentLoading}
                         selectedItems={selectedItems}
                         onItemSelection={handleItemSelection}
-                        isItemConfirmed={isItemConfirmed}
                         onVisibleRowsChange={handleVisibleRowsChange}
                         onBrushSplitClick={handleBrushSplitClick}
                         activeRowIndex={activeRowIndex}

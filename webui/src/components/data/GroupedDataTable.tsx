@@ -19,7 +19,6 @@ interface GroupedDataTableProps {
   commentLoading?: boolean;
   selectedItems?: Set<string>;
   onItemSelection?: (itemId: string, selected: boolean) => void;
-  isItemConfirmed?: (itemId: string) => boolean;
   onVisibleRowsChange?: (rows: AnalyzerDataItem[]) => void;
   onBrushSplitClick?: (item: any) => void;
   activeRowIndex?: number;
@@ -40,7 +39,6 @@ const GroupedDataTable: React.FC<GroupedDataTableProps> = ({
   commentLoading,
   selectedItems = new Set(),
   onItemSelection,
-  isItemConfirmed,
   onVisibleRowsChange,
   onBrushSplitClick,
   activeRowIndex = -1,
@@ -180,8 +178,8 @@ const GroupedDataTable: React.FC<GroupedDataTableProps> = ({
   const compatibleData = useMemo(() => {
     return data.map(item => ({
       ...item,
-      is_grouped: true,
-    })) as AnalyzerDataItem[];
+      is_grouped: true as const,
+    }));
   }, [data]);
 
   return (
