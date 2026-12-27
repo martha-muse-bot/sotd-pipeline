@@ -7985,6 +7985,9 @@ Stirling Soap Co.:
       patterns:
       - st[ie]rling.*clementine
       wsdb_slug: stirling-soap-co-clementine-soap
+    Cockbite:
+      patterns:
+      - st[ie]rling.*cockbite
     Coconut Lime:
       patterns:
       - stirling.*c\w+nut lime
