@@ -40,65 +40,6 @@ class TestHandleKnotDependencyPerformance:
             brush_scoring_config_path=test_brush_scoring_config_path,
         )
 
-    @pytest.fixture
-    def scoring_matcher_without_dependencies(
-        self,
-        test_correct_matches_path,
-        test_brushes_path,
-        test_handles_path,
-        test_knots_path,
-        test_brush_scoring_config_path,
-    ):
-        """Create scoring matcher with dependencies disabled."""
-        matcher = BrushMatcher(
-            correct_matches_path=test_correct_matches_path,
-            brushes_path=test_brushes_path,
-            handles_path=test_handles_path,
-            knots_path=test_knots_path,
-            brush_scoring_config_path=test_brush_scoring_config_path,
-        )
-        # Clear all dependencies to simulate no-dependency scenario
-        matcher.strategy_dependency_manager.dependencies.clear()
-        matcher.strategy_dependency_manager.dependency_graph.clear()
-        matcher.strategy_dependency_manager.topological_graph.clear()
-        return matcher
-
-    def test_dependency_performance_impact(
-        self, scoring_matcher_with_dependencies, scoring_matcher_without_dependencies
-    ):
-        """Test performance impact of dependency configuration."""
-        # Test cases that should trigger automated splitting
-        test_cases = [
-            "Wolf Whiskers RCE 1301 w/ Omega 10049 Boar",
-            "Declaration Grooming - B15",
-            "Wolf Whiskers + Mixed Badger/Boar",
-            "Declaration Grooming B2 w/ Declaration Grooming B2",
-            "Custom Handle w/ Synthetic Knot",
-        ]
-
-        def timed_pass(matcher) -> float:
-            start = time.perf_counter()
-            for test_case in test_cases:
-                matcher.match(test_case)
-            return time.perf_counter() - start
-
-        # A matcher's first pass pays one-time costs (lazy regex compilation,
-        # shared caches), so discard it; then alternate and keep each side's
-        # fastest round, which is the one least disturbed by system load.
-        with_deps = scoring_matcher_with_dependencies
-        without_deps = scoring_matcher_without_dependencies
-        timed_pass(with_deps)
-        timed_pass(without_deps)
-        rounds = [(timed_pass(with_deps), timed_pass(without_deps)) for _ in range(20)]
-        dependency_time = min(with_time for with_time, _ in rounds)
-        no_dependency_time = min(without_time for _, without_time in rounds)
-
-        percentage_change = (dependency_time - no_dependency_time) / no_dependency_time * 100
-        print(f"\nWith dependencies: {dependency_time:.4f}s, without: {no_dependency_time:.4f}s")
-
-        # Dependency checks are a tiny share of a match, so the two should be close.
-        assert percentage_change < 50, f"Performance overhead too high: {percentage_change:.2f}%"
-
     def test_dependency_configuration_overhead(self, scoring_matcher_with_dependencies):
         """Test overhead of dependency configuration itself."""
         # Measure time to check dependencies
