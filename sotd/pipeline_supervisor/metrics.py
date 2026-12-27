@@ -180,7 +180,7 @@ def persist_metrics_state(path: str | None = None) -> None:
 
 
 def restore_metrics_state(path: str | None = None) -> None:
-    """Restore run-state gauges/counters from the state file on boot."""
+    """Set run-state gauges/counters to the saved values (safe to repeat)."""
     path = path or default_state_path()
     p = Path(path)
     if not p.is_file():
@@ -203,11 +203,11 @@ def restore_metrics_state(path: str | None = None) -> None:
         elif key == "consecutive_failures":
             consecutive_failures.set(value)
         elif key == "runs_ok":
-            runs_total.labels(outcome="ok").inc(value)
+            runs_total.labels(outcome="ok")._value.set(value)
         elif key == "runs_failed":
-            runs_total.labels(outcome="failed").inc(value)
+            runs_total.labels(outcome="failed")._value.set(value)
         elif key == "publish_failures":
-            publish_failures_total.inc(value)
+            publish_failures_total._value.set(value)
     logger.info("restored metrics state from %s", path)
 
 

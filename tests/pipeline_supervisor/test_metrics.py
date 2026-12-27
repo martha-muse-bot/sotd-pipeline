@@ -184,16 +184,6 @@ def test_persist_and_restore_roundtrip(tmp_path):
     publish_failures_total.inc(3)
 
     persist_metrics_state(str(state_file))
-    # Counters cannot be reset, so persist captures the RUNNING TOTAL and
-    # restore re-adds it. The contract being tested: restore adds exactly the
-    # persisted total to whatever the counter holds — across a real redeploy
-    # the fresh container's counters start at 0, so the restore lands them at
-    # the pre-redeploy total (continuity). Emulate that here by zeroing via a
-    # fresh registry: assert against the persisted file's values instead of
-    # deltas, with the counter's at-persist-time value as the base.
-    after_inc_ok = runs_total._metrics[("ok",)]._value.get()
-    after_inc_failed = runs_total._metrics[("failed",)]._value.get()
-    after_inc_pf = publish_failures_total._value.get()
     persisted = json.loads(state_file.read_text())
 
     last_run_timestamp.set(0)
@@ -206,11 +196,9 @@ def test_persist_and_restore_roundtrip(tmp_path):
     assert publish_last_success._value.get() == 1700000100
     assert catalog_catchup_success._value.get() == 1700000200
     assert consecutive_failures._value.get() == 2
-    assert runs_total._metrics[("ok",)]._value.get() == after_inc_ok + persisted["runs_ok"]
-    assert (
-        runs_total._metrics[("failed",)]._value.get() == after_inc_failed + persisted["runs_failed"]
-    )
-    assert publish_failures_total._value.get() == after_inc_pf + persisted["publish_failures"]
+    assert runs_total._metrics[("ok",)]._value.get() == persisted["runs_ok"]
+    assert runs_total._metrics[("failed",)]._value.get() == persisted["runs_failed"]
+    assert publish_failures_total._value.get() == persisted["publish_failures"]
 
 
 def test_restore_missing_file_is_noop(tmp_path):
@@ -275,3 +263,23 @@ def test_persist_is_atomic_no_partial_reads(tmp_path):
 
     json.loads(f.read_text())  # valid JSON
     assert not f.with_suffix(".json.tmp").exists()  # tmp renamed away
+
+
+def test_restore_is_idempotent_for_counters(tmp_path):
+    """The watcher re-applies the loop's own state file after every write;
+    restoring must set the saved totals, not add them again."""
+    from sotd.pipeline_supervisor.metrics import (
+        publish_failures_total,
+        restore_metrics_state,
+        runs_total,
+    )
+
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"runs_ok": 10, "runs_failed": 2, "publish_failures": 3}))
+
+    restore_metrics_state(str(state))
+    restore_metrics_state(str(state))
+
+    assert runs_total.labels(outcome="ok")._value.get() == 10
+    assert runs_total.labels(outcome="failed")._value.get() == 2
+    assert publish_failures_total._value.get() == 3

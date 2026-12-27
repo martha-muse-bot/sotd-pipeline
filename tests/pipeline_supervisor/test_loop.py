@@ -726,3 +726,33 @@ def test_sync_failure_records_failed_run_and_persists(tmp_path, monkeypatch):
     assert consecutive_failures._value.get() == 1
     assert runs_total._metrics[("failed",)]._value.get() == before + 1
     assert persist_calls == [1]
+
+
+def test_once_mode_keeps_saved_metrics_state(tmp_path, monkeypatch):
+    """A --once run is a fresh process with zeroed gauges: it must load the
+    saved state first, or its own persist wipes the history with zeros."""
+    import json
+
+    import sotd.pipeline_supervisor.loop as loop_mod
+    from sotd.pipeline_supervisor import metrics
+
+    data = tmp_path / "data"
+    (data / "enriched").mkdir(parents=True)
+    state = data / ".metrics_state.json"
+    state.write_text(json.dumps({"publish_last_success": 123.0, "runs_ok": 7}))
+    monkeypatch.setenv("SOTD_METRICS_STATE", str(state))
+    metrics.publish_last_success.set(0)
+    metrics.runs_total.labels(outcome="ok")._value.set(0)
+    monkeypatch.setattr(
+        "sotd.pipeline_supervisor.loop.Path",
+        lambda p="": {"/data": data, "/app": tmp_path, "/bundle": tmp_path}.get(p, Path(p)),
+    )
+    monkeypatch.setattr(loop_mod, "_current_and_prior", lambda dt: ("2026-10",))
+    monkeypatch.setattr(loop_mod, "_all_months", lambda d: ("2026-10", "2026-10"))
+    monkeypatch.setattr("sys.argv", ["loop.py", "--once"])
+
+    loop_mod.main()  # tmp_path is not a git repo: the pull fails
+
+    saved = json.loads(state.read_text())
+    assert saved["publish_last_success"] == 123.0
+    assert saved["runs_ok"] == 7

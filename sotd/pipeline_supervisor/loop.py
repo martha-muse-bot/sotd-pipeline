@@ -143,8 +143,14 @@ def run_nightly(
     runner=subprocess.run,
     months: tuple[str, ...],
     all_months: tuple[str, str],
+    restore_state: bool = False,
 ) -> RunResult:
     with _run_lock(data_dir):
+        if restore_state:
+            # A --once process starts with zeroed gauges; load the saved state
+            # (under the lock, so it is current) before persisting over it.
+            restore_metrics_state()
+            set_last_run_timestamp(time.time())
         return _run_nightly_locked(
             repo_dir=repo_dir,
             data_dir=data_dir,
@@ -396,6 +402,7 @@ def main() -> None:
                 bundle_dir=bundle_dir,
                 months=_current_and_prior(target),
                 all_months=_all_months(data_dir),
+                restore_state=args.once,
             )
             logger.info("nightly run: %s", res)
         except Exception:
