@@ -245,7 +245,7 @@ def _run_nightly_locked(
         # Annual files are built from the months just rewritten.
         if result.catchup_ok:
             result.catchup_ok = _run_annual(runner, repo_dir, first, last)
-        last_run_status.labels(phase="catchup").set(1 if result.catchup_ok else 0)
+        _set_phase_status(result, "catchup", {"history": result.catchup_ok})
         if catchup is not None and catchup.stdout:
             _record_phases(catchup.stdout, "catchup", result.catchup_ok)
         if result.catchup_ok:

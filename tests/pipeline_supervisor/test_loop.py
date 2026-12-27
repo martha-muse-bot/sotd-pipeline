@@ -758,8 +758,11 @@ def test_once_mode_keeps_saved_metrics_state(tmp_path, monkeypatch):
     assert saved["runs_ok"] == 7
 
 
-def _catchup_run(tmp_path, monkeypatch, fail_annual=False):
-    """Run one night with a changed catalog hash; return (result, data, commands)."""
+def _catchup_run(tmp_path, monkeypatch, fail_on=None):
+    """Run one night with a changed catalog hash; return (result, data, commands).
+
+    fail_on: a command argument ("extract:aggregate", "--annual") that exits 1.
+    """
     repo, data, bundle = setup_dirs(tmp_path)
     (data / ".catalog_hash").write_text("old")
     monkeypatch.setattr("sotd.pipeline_supervisor.loop.catalog_hash", lambda d: "new")
@@ -771,7 +774,7 @@ def _catchup_run(tmp_path, monkeypatch, fail_annual=False):
 
     def runner(cmd, **kw):
         commands.append(cmd)
-        code = 1 if fail_annual and "--annual" in cmd else 0
+        code = 1 if fail_on in cmd else 0
         return subprocess.CompletedProcess(cmd, code, stdout="", stderr="boom")
 
     result = run_nightly(
@@ -800,9 +803,25 @@ def test_catchup_reruns_from_extract_then_rebuilds_annual(tmp_path, monkeypatch)
 
 
 def test_annual_failure_leaves_catchup_to_retry(tmp_path, monkeypatch):
-    result, data, commands = _catchup_run(tmp_path, monkeypatch, fail_annual=True)
+    result, data, commands = _catchup_run(tmp_path, monkeypatch, fail_on="--annual")
 
     assert result.catchup_ok is False
     assert (data / ".catalog_hash").read_text() == "old"
     after_annual = commands[next(i for i, c in enumerate(commands) if "--annual" in c) + 1 :]
     assert ["publish"] not in after_annual
+
+
+@pytest.mark.parametrize("fail_on", ["extract:aggregate", "--annual"])
+def test_failed_catchup_counts_as_a_failed_run(tmp_path, monkeypatch, fail_on):
+    """Monthly phases and publish succeed; the catch-up alone must still move
+    consecutive_failures, or a catch-up broken every night never alerts."""
+    from sotd.pipeline_supervisor.metrics import consecutive_failures, runs_total
+
+    consecutive_failures.set(0)
+    failed_before = runs_total.labels(outcome="failed")._value.get()
+
+    result, _, _ = _catchup_run(tmp_path, monkeypatch, fail_on=fail_on)
+
+    assert result.phases["catchup"] is False
+    assert consecutive_failures._value.get() == 1
+    assert runs_total.labels(outcome="failed")._value.get() == failed_before + 1

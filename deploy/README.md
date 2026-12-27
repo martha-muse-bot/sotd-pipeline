@@ -301,4 +301,6 @@ published bundle, and the public site reflects the new run.
   are unaffected. Check the NAS can reach `ghcr.io`.
 - **Catalog catch-up retries**: a failed all-months catch-up leaves the
   catalog hash unsaved, so it retries the next night automatically; the
-  daily bundle is already published by then regardless.
+  daily bundle is already published by then regardless. The night counts as
+  a failed run, so a catch-up that keeps failing raises
+  `sotd_pipeline_consecutive_failures`.
