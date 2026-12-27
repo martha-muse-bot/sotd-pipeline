@@ -118,7 +118,7 @@ def record_phase_durations(durations: dict[str, float], *, context: str) -> None
     """Set phase_duration_seconds{phase, scope} for each parsed phase.
 
     `context` doubles as the scope label: "monthly" for per-month
-    fetch:aggregate runs, "catchup" for the all-months match:aggregate run —
+    fetch:aggregate runs, "catchup" for the all-months extract:aggregate run —
     match over 2 months isn't comparable to match over 159+.
 
     A FAILED subprocess's OK phases are emitted (real completed work); the

@@ -178,7 +178,7 @@ volume (`/app`, cloned on first boot by the entrypoint — the image
 provides only the Python env + git + rsync); data lives on its own
 volume (`/data`); catalogs arrive via nightly `git pull` (the supervisor
 syncs the operator-authored match inputs from `/app/data` into `/data`,
-then a hash over the volume triggers an all-months `match:aggregate`
+then a hash over the volume triggers an all-months `extract:aggregate`
 catch-up when they change); the bundle is verified then rsync'd into the
 public share (failure keeps the last good bundle — never a hole). Each
 month runs as ONE command (`run.py --month M --force fetch:aggregate`)
@@ -280,7 +280,7 @@ published bundle, and the public site reflects the new run.
   carries one duration per pipeline phase parsed from run.py's summary —
   `phase` is fetch/extract/match/enrich/aggregate, `scope` is `monthly`
   (per-month `fetch:aggregate` runs) or `catchup` (the all-months
-  `match:aggregate` run; match over 2 months isn't comparable to match over
+  `extract:aggregate` run; match over 2 months isn't comparable to match over
   159+). A failed phase gets no duration; earlier OK phases of a failed run
   still do. In Grafana, trend `phase_duration_seconds{phase}` (split by
   `scope`) to watch fetch vs match vs catch-up timing drift.

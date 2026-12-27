@@ -122,7 +122,7 @@
     {
       "id": 7,
       "title": "Phase durations by scope",
-      "description": "monthly = per-month fetch:aggregate runs; catchup = all-months match:aggregate.",
+      "description": "monthly = per-month fetch:aggregate runs; catchup = all-months extract:aggregate.",
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },

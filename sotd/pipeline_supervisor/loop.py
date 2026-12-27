@@ -228,6 +228,7 @@ def _run_nightly_locked(
     if hash_changed:
         result.catchup_ran = True
         first, last = all_months
+        # From extract, not match: extract_overrides.yaml triggers this too.
         catchup = _subprocess(
             runner,
             [
@@ -236,11 +237,14 @@ def _run_nightly_locked(
                 "--range",
                 f"{first}:{last}",
                 "--force",
-                "match:aggregate",
+                "extract:aggregate",
             ],
             repo_dir,
         )
         result.catchup_ok = catchup is not None and catchup.returncode == 0
+        # Annual files are built from the months just rewritten.
+        if result.catchup_ok:
+            result.catchup_ok = _run_annual(runner, repo_dir, first, last)
         last_run_status.labels(phase="catchup").set(1 if result.catchup_ok else 0)
         if catchup is not None and catchup.stdout:
             _record_phases(catchup.stdout, "catchup", result.catchup_ok)
@@ -303,6 +307,19 @@ def _run_monthly(runner, repo_dir: Path, month: str) -> bool:
         logger.error("fetch:aggregate failed for %s: %s", month, proc.stderr)
     if proc is not None and proc.stdout:
         _record_phases(proc.stdout, "monthly", ok)
+    return ok
+
+
+def _run_annual(runner, repo_dir: Path, first: str, last: str) -> bool:
+    years = f"{first[:4]}:{last[:4]}"
+    proc = _subprocess(
+        runner,
+        ["python", "run.py", "aggregate", "--range", years, "--annual", "--force"],
+        repo_dir,
+    )
+    ok = proc is not None and proc.returncode == 0
+    if proc is not None and not ok:
+        logger.error("annual aggregation failed for %s: %s", years, proc.stderr)
     return ok
 
 

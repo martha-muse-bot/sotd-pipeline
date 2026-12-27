@@ -756,3 +756,53 @@ def test_once_mode_keeps_saved_metrics_state(tmp_path, monkeypatch):
     saved = json.loads(state.read_text())
     assert saved["publish_last_success"] == 123.0
     assert saved["runs_ok"] == 7
+
+
+def _catchup_run(tmp_path, monkeypatch, fail_annual=False):
+    """Run one night with a changed catalog hash; return (result, data, commands)."""
+    repo, data, bundle = setup_dirs(tmp_path)
+    (data / ".catalog_hash").write_text("old")
+    monkeypatch.setattr("sotd.pipeline_supervisor.loop.catalog_hash", lambda d: "new")
+    commands = []
+    monkeypatch.setattr(
+        "sotd.pipeline_supervisor.loop.publish_bundle",
+        lambda *a: commands.append(["publish"]) or True,
+    )
+
+    def runner(cmd, **kw):
+        commands.append(cmd)
+        code = 1 if fail_annual and "--annual" in cmd else 0
+        return subprocess.CompletedProcess(cmd, code, stdout="", stderr="boom")
+
+    result = run_nightly(
+        repo_dir=repo,
+        data_dir=data,
+        bundle_dir=bundle,
+        runner=runner,
+        months=("2026-10",),
+        all_months=("2016-05", "2026-10"),
+    )
+    return result, data, commands
+
+
+def test_catchup_reruns_from_extract_then_rebuilds_annual(tmp_path, monkeypatch):
+    """extract_overrides.yaml triggers the catch-up, so it must start at
+    extract; annual files are rebuilt from the new months before publishing."""
+    result, data, commands = _catchup_run(tmp_path, monkeypatch)
+
+    history = ["python", "run.py", "--range", "2016-05:2026-10", "--force", "extract:aggregate"]
+    annual = ["python", "run.py", "aggregate", "--range", "2016:2026", "--annual", "--force"]
+    start = commands.index(history)
+    assert commands[start + 1] == annual
+    assert commands[start + 2] == ["publish"]  # only after both
+    assert result.catchup_ok is True
+    assert (data / ".catalog_hash").read_text() == "new"
+
+
+def test_annual_failure_leaves_catchup_to_retry(tmp_path, monkeypatch):
+    result, data, commands = _catchup_run(tmp_path, monkeypatch, fail_annual=True)
+
+    assert result.catchup_ok is False
+    assert (data / ".catalog_hash").read_text() == "old"
+    after_annual = commands[next(i for i, c in enumerate(commands) if "--annual" in c) + 1 :]
+    assert ["publish"] not in after_annual
