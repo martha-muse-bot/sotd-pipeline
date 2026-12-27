@@ -2,8 +2,6 @@ import json
 import tempfile
 from pathlib import Path
 
-import yaml
-
 from sotd.extract.run import run_extraction_for_month
 
 
@@ -64,12 +62,6 @@ def test_run_extraction_for_month_with_normalization(monkeypatch):
         data_dir = Path(tmpdir) / "data"
         data_dir.mkdir(parents=True)
 
-        # Create competition tags file in the right location
-        competition_tags = {"strip_tags": ["DOORKNOB", "CNC", "ARTISTCLUB"], "preserve_tags": []}
-        tags_path = Path(tmpdir) / "data/competition_tags.yaml"
-        with open(tags_path, "w", encoding="utf-8") as f:
-            yaml.dump(competition_tags, f)
-
         # Create comments file
         path = data_dir / "comments/2025-04.json"
         path.parent.mkdir(parents=True)
@@ -77,11 +69,6 @@ def test_run_extraction_for_month_with_normalization(monkeypatch):
             json.dump({"data": comments}, f, ensure_ascii=False)
 
         monkeypatch.chdir(tmpdir)
-
-        # Clear competition tags cache to ensure fresh loading
-        from sotd.utils.competition_tags import clear_competition_tags_cache
-
-        clear_competition_tags_cache()
 
         result = run_extraction_for_month("2025-04")
 
@@ -205,12 +192,6 @@ def test_blade_normalization_hash_usage_counts(monkeypatch):
         with open(path, "w", encoding="utf-8") as f:
             json.dump({"data": comments}, f, ensure_ascii=False)
 
-        # Create competition tags file in the right location
-        competition_tags = {"strip_tags": ["DOORKNOB", "CNC", "ARTISTCLUB"], "preserve_tags": []}
-        tags_path = Path(tmpdir) / "data/competition_tags.yaml"
-        with open(tags_path, "w", encoding="utf-8") as f:
-            yaml.dump(competition_tags, f)
-
         monkeypatch.chdir(tmpdir)
         result = run_extraction_for_month("2025-04")
 
@@ -250,12 +231,6 @@ def test_blade_normalization_approximate_numbers(monkeypatch):
         path.parent.mkdir(parents=True)
         with open(path, "w", encoding="utf-8") as f:
             json.dump({"data": comments}, f, ensure_ascii=False)
-
-        # Create competition tags file in the right location
-        competition_tags = {"strip_tags": ["DOORKNOB", "CNC", "ARTISTCLUB"], "preserve_tags": []}
-        tags_path = Path(tmpdir) / "data/competition_tags.yaml"
-        with open(tags_path, "w", encoding="utf-8") as f:
-            yaml.dump(competition_tags, f)
 
         monkeypatch.chdir(tmpdir)
         result = run_extraction_for_month("2025-04")
@@ -304,12 +279,6 @@ def test_blade_normalization_asterisk_stripping(monkeypatch):
         path.parent.mkdir(parents=True)
         with open(path, "w", encoding="utf-8") as f:
             json.dump({"data": comments}, f, ensure_ascii=False)
-
-        # Create competition tags file in the right location
-        competition_tags = {"strip_tags": ["DOORKNOB", "CNC", "ARTISTCLUB"], "preserve_tags": []}
-        tags_path = Path(tmpdir) / "data/competition_tags.yaml"
-        with open(tags_path, "w", encoding="utf-8") as f:
-            yaml.dump(competition_tags, f)
 
         monkeypatch.chdir(tmpdir)
         result = run_extraction_for_month("2025-04")
@@ -408,12 +377,6 @@ def test_blade_normalization_comprehensive_shave_counts(monkeypatch):
         path.parent.mkdir(parents=True)
         with open(path, "w", encoding="utf-8") as f:
             json.dump({"data": comments}, f, ensure_ascii=False)
-
-        # Create competition tags file in the right location
-        competition_tags = {"strip_tags": ["DOORKNOB", "CNC", "ARTISTCLUB"], "preserve_tags": []}
-        tags_path = Path(tmpdir) / "data/competition_tags.yaml"
-        with open(tags_path, "w", encoding="utf-8") as f:
-            yaml.dump(competition_tags, f)
 
         monkeypatch.chdir(tmpdir)
         result = run_extraction_for_month("2025-04")
