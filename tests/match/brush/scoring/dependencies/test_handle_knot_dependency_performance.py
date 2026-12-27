@@ -76,32 +76,28 @@ class TestHandleKnotDependencyPerformance:
             "Custom Handle w/ Synthetic Knot",
         ]
 
-        # Measure performance with dependencies
-        start_time = time.time()
-        for test_case in test_cases:
-            _ = scoring_matcher_with_dependencies.match(test_case)
-        dependency_time = time.time() - start_time
+        def timed_pass(matcher) -> float:
+            start = time.perf_counter()
+            for test_case in test_cases:
+                matcher.match(test_case)
+            return time.perf_counter() - start
 
-        # Measure performance without dependencies
-        start_time = time.time()
-        for test_case in test_cases:
-            _ = scoring_matcher_without_dependencies.match(test_case)
-        no_dependency_time = time.time() - start_time
+        # A matcher's first pass pays one-time costs (lazy regex compilation,
+        # shared caches), so discard it; then alternate and keep each side's
+        # fastest round, which is the one least disturbed by system load.
+        with_deps = scoring_matcher_with_dependencies
+        without_deps = scoring_matcher_without_dependencies
+        timed_pass(with_deps)
+        timed_pass(without_deps)
+        rounds = [(timed_pass(with_deps), timed_pass(without_deps)) for _ in range(20)]
+        dependency_time = min(with_time for with_time, _ in rounds)
+        no_dependency_time = min(without_time for _, without_time in rounds)
 
-        # Calculate performance difference
-        time_difference = dependency_time - no_dependency_time
-        percentage_change = (time_difference / no_dependency_time) * 100
+        percentage_change = (dependency_time - no_dependency_time) / no_dependency_time * 100
+        print(f"\nWith dependencies: {dependency_time:.4f}s, without: {no_dependency_time:.4f}s")
 
-        # Log performance metrics
-        print("\nPerformance Test Results:")
-        print(f"With Dependencies: {dependency_time:.4f}s")
-        print(f"Without Dependencies: {no_dependency_time:.4f}s")
-        print(f"Time Difference: {time_difference:.4f}s")
-        print(f"Percentage Change: {percentage_change:.2f}%")
-
-        # Assert that performance impact is reasonable (less than 300% overhead)
-        # Note: Performance tests can be flaky due to system load, so we use a more generous threshold
-        assert percentage_change < 300, f"Performance overhead too high: {percentage_change:.2f}%"
+        # Dependency checks are a tiny share of a match, so the two should be close.
+        assert percentage_change < 50, f"Performance overhead too high: {percentage_change:.2f}%"
 
     def test_dependency_configuration_overhead(self, scoring_matcher_with_dependencies):
         """Test overhead of dependency configuration itself."""
