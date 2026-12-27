@@ -616,6 +616,75 @@ class TestAnnualAggregationEngine:
         assert len(result["soaps"]) == 1
         assert result["soaps"][0]["name"] == "Soap - A"
 
+    @patch.object(AnnualAggregationEngine, "_load_enriched_records")
+    def test_aggregate_all_categories_includes_blade_manufacturers(self, mock_load_enriched):
+        """Annual file includes the blade_manufacturers table (survey #28(e)).
+
+        Monthly processor.py produces blade_manufacturers, but
+        aggregate_all_categories never aggregated it — even though the
+        plumbing (identifier map + BladeManufacturerAggregator class map)
+        was already in place. Shaves sum across months; unique_users,
+        averages and medians are recalculated from enriched records,
+        not summed.
+        """
+        engine = AnnualAggregationEngine("2024", Path("/data"))
+        monthly_data = {
+            "2024-01": {
+                "meta": {"total_shaves": 10, "unique_shavers": 5},
+                "data": {
+                    "blade_manufacturers": [
+                        {"brand": "Feather", "shaves": 6, "unique_users": 4, "rank": 1},
+                        {"brand": "Gillette", "shaves": 4, "unique_users": 3, "rank": 2},
+                    ],
+                },
+            },
+            "2024-02": {
+                "meta": {"total_shaves": 8, "unique_shavers": 4},
+                "data": {
+                    "blade_manufacturers": [
+                        {"brand": "Feather", "shaves": 5, "unique_users": 3, "rank": 1},
+                        {"brand": "Personna", "shaves": 3, "unique_users": 2, "rank": 2},
+                    ],
+                },
+            },
+        }
+        mock_load_enriched.return_value = create_enriched_records_for_category(
+            "blades",
+            [
+                {"name": "Feather Hi-Stainless", "shaves": 11, "unique_users": 4},
+                {"name": "Gillette Platinum", "shaves": 4, "unique_users": 3},
+                {"name": "Personna Lab Blue", "shaves": 3, "unique_users": 2},
+            ],
+        )
+
+        result = engine.aggregate_all_categories(monthly_data)
+
+        assert "blade_manufacturers" in result
+        by_name = {row["name"]: row for row in result["blade_manufacturers"]}
+        assert by_name["Feather"]["shaves"] == 11  # 6 + 5 across months
+        assert by_name["Feather"]["unique_users"] == 4  # recalculated, not 4 + 3
+        assert by_name["Feather"]["rank"] == 1
+        assert by_name["Feather"]["avg_shaves_per_user"] == 2.8
+        assert by_name["Feather"]["median_shaves_per_user"] == 3.0
+        assert by_name["Gillette"]["shaves"] == 4
+        assert by_name["Gillette"]["unique_users"] == 3
+        assert by_name["Gillette"]["rank"] == 2
+        assert by_name["Personna"]["shaves"] == 3
+        assert by_name["Personna"]["unique_users"] == 2
+        assert by_name["Personna"]["rank"] == 3
+
+        # Cross-check: the monthly aggregator on the same records agrees.
+        from sotd.aggregate.aggregators.manufacturers.blade_manufacturer_aggregator import (
+            BladeManufacturerAggregator,
+        )
+
+        monthly = BladeManufacturerAggregator().aggregate(mock_load_enriched.return_value)
+        monthly_by_brand = {row["brand"]: row for row in monthly}
+        for name, row in by_name.items():
+            assert row["shaves"] == monthly_by_brand[name]["shaves"]
+            assert row["unique_users"] == monthly_by_brand[name]["unique_users"]
+            assert row["rank"] == monthly_by_brand[name]["rank"]
+
     def test_aggregate_all_categories_empty_data(self):
         """Test aggregating all categories with empty data."""
         engine = AnnualAggregationEngine("2024", Path("/data"))
