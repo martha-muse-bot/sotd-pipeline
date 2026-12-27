@@ -1559,6 +1559,9 @@ class AnnualAggregationEngine:
             "razor_manufacturers": self._aggregate_specialized_category(
                 monthly_data, "razor_manufacturers", "brand"
             ),
+            "blade_manufacturers": self._aggregate_specialized_category(
+                monthly_data, "blade_manufacturers", "brand"
+            ),
             # Razor specialized aggregations
             "blackbird_plates": self._aggregate_specialized_category(
                 monthly_data, "blackbird_plates", "plate"
