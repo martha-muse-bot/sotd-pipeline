@@ -15,7 +15,7 @@ import json
 import logging
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Set, Tuple
 
@@ -421,7 +421,7 @@ def generate_search_index(data_dir: Path, output_path: Path) -> bool:
         "users": users_list,
         "available_months": sorted_months,
         "available_years": sorted_years,
-        "generated_at": datetime.utcnow().isoformat() + "Z",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
     }
 
     # Write search index
