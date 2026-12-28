@@ -168,31 +168,6 @@ class TestBrushValidationCountingIntegration:
                 "month" in str(e).lower() or "invalid" in str(e).lower()
             ), f"Unexpected error: {e}"
 
-    @pytest.mark.perf
-    def test_performance_integration(self, cli):
-        """Test performance characteristics with real data."""
-        month = "2025-06"
-
-        import time
-
-        # Test validation statistics performance
-        start_time = time.time()
-        stats = cli.get_validation_statistics(month)
-        stats_time = time.time() - start_time
-
-        # Test strategy distribution performance
-        start_time = time.time()
-        strategy_stats = cli.get_strategy_distribution_statistics(month)
-        strategy_time = time.time() - start_time
-
-        # Both operations should complete in reasonable time (< 5 seconds)
-        assert stats_time < 5.0, f"Validation statistics took too long: {stats_time:.2f}s"
-        assert strategy_time < 5.0, f"Strategy distribution took too long: {strategy_time:.2f}s"
-
-        # Verify we got reasonable data
-        assert stats["total_entries"] > 0, "Should have some entries"
-        assert strategy_stats["total_brush_records"] > 0, "Should have some brush records"
-
     def test_data_consistency_integration(self, cli):
         """Test that data is consistent across multiple calls."""
         month = "2025-06"

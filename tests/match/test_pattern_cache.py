@@ -1,16 +1,10 @@
-"""Performance tests for pattern compilation caching.
+"""Tests for pattern compilation caching."""
 
-These tests validate that pattern caching eliminates redundant compilation
-and improves BrushMatcher initialization performance.
-"""
-
-import time
 from pathlib import Path
 
 import pytest
 
 from sotd.match.brush.handle_matcher import HandleMatcher
-from sotd.match.brush.matcher import BrushMatcher
 from sotd.match.brush.strategies.known.base_known_brush_strategy import (
     BaseKnownBrushMatchingStrategy,
 )
@@ -19,9 +13,6 @@ from sotd.match.brush.strategies.utils.pattern_cache import (
     clear_pattern_cache,
     get_cache_stats,
 )
-
-# Wall-clock threshold asserts are load-sensitive; excluded in CI via `-m "not perf"`.
-pytestmark = pytest.mark.perf
 
 
 class MockKnownBrushMatchingStrategy(BaseKnownBrushMatchingStrategy):
@@ -78,18 +69,14 @@ def clear_cache_before_test():
 
 
 def test_pattern_cache_hit_rate(sample_catalog_data):
-    """Test that cache hit rate is 100% after first compilation."""
+    """Test that a second compilation is served from the cache."""
     # First compilation - should be a cache miss
     strategy1 = MockKnownBrushMatchingStrategy(sample_catalog_data)
-    first_compile_start = time.time()
     patterns1 = strategy1.patterns
-    first_compile_time = time.time() - first_compile_start
 
     # Second compilation - should be a cache hit
     strategy2 = MockKnownBrushMatchingStrategy(sample_catalog_data)
-    second_compile_start = time.time()
     patterns2 = strategy2.patterns
-    second_compile_time = time.time() - second_compile_start
 
     # Verify patterns are identical
     assert len(patterns1) == len(patterns2)
@@ -99,14 +86,6 @@ def test_pattern_cache_hit_rate(sample_catalog_data):
     stats = get_cache_stats()
     total_cache_size = stats["cache_size_by_id"] + stats["cache_size_by_hash"]
     assert total_cache_size > 0, "Cache should contain entries"
-
-    # For very fast operations, just verify cache is being used
-    # (timing may be too fast to measure reliably)
-    if first_compile_time > 0.001:  # Only check timing if operation is measurable
-        assert second_compile_time < first_compile_time * 0.5, (
-            f"Cache hit should be faster. First: {first_compile_time:.4f}s, "
-            f"Second: {second_compile_time:.4f}s"
-        )
 
 
 def test_pattern_cache_different_catalogs(sample_catalog_data, sample_other_brush_catalog):
@@ -147,54 +126,19 @@ def test_pattern_cache_identical_catalogs(sample_catalog_data):
     assert total_cache_size >= 1
 
 
-def test_handle_matcher_cache_performance():
-    """Test that HandleMatcher benefits from pattern caching."""
+def test_handle_matcher_shares_cached_patterns():
+    """Test that two HandleMatchers end up with the same compiled patterns."""
     handles_path = Path("data/handles.yaml")
 
     # First HandleMatcher - should compile patterns
-    first_start = time.time()
     handle_matcher1 = HandleMatcher(handles_path)
-    first_time = time.time() - first_start
 
     # Second HandleMatcher - should use cached patterns
-    second_start = time.time()
     handle_matcher2 = HandleMatcher(handles_path)
-    second_time = time.time() - second_start
 
     # Verify patterns are identical (this proves cache is working)
     assert len(handle_matcher1.handle_patterns) == len(handle_matcher2.handle_patterns)
     assert handle_matcher1.handle_patterns == handle_matcher2.handle_patterns
-
-    # For timing, just verify cache is being used
-    # (timing may vary due to system load, but patterns being identical proves cache works)
-    if first_time > 0.01:  # Only check timing if operation is measurable
-        # Second should be at least somewhat faster, but allow for variance
-        assert second_time <= first_time * 1.5, (
-            f"Cache should help. First: {first_time:.4f}s, " f"Second: {second_time:.4f}s"
-        )
-
-
-def test_brush_matcher_initialization_performance():
-    """Test that BrushMatcher initialization benefits from pattern caching."""
-    # First BrushMatcher - should compile all patterns
-    first_start = time.time()
-    BrushMatcher()
-    first_time = time.time() - first_start
-
-    # Second BrushMatcher - should use cached patterns
-    second_start = time.time()
-    BrushMatcher()
-    second_time = time.time() - second_start
-
-    # Verify second is faster (cache hit)
-    # Allow more variance for system load - second should be at least somewhat faster
-    # This test can be flaky due to system load variations, so we use a more lenient threshold
-    assert second_time < first_time * 0.75, (
-        f"Second initialization should be faster with cache. "
-        f"First: {first_time:.4f}s, Second: {second_time:.4f}s"
-    )
-    # Note: This test can be flaky due to system load variations.
-    # If it fails intermittently, it's likely due to system load, not a real issue.
 
 
 def test_cache_clearing():

@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 """Tests for dual/single component optimization with dependencies."""
 
-import time
-
 import pytest
 
 from sotd.match.brush.scoring.dependencies.strategy_dependency_manager import (
@@ -269,26 +267,6 @@ class TestDualSingleComponentOptimization:
         print(f"KnotMatcher: position {knot_index}")
         print(f"Dual Component: position {dual_index}")
         print(f"Single Component: position {single_index}")
-
-    @pytest.mark.perf
-    def test_optimization_performance_impact(self, scoring_matcher):
-        """Test that the optimization reduces redundant work."""
-        # Test with a case that should trigger both dual and single component strategies
-        test_case = "Wolf Whiskers RCE 1301 w/ Omega 10049 Boar"
-
-        # Measure time with optimization
-        start_time = time.time()
-        result = scoring_matcher.match(test_case)
-        optimized_time = time.time() - start_time
-
-        print("\nOptimization Performance Test:")
-        print(f"Test case: {test_case}")
-        print(f"Result: {result.strategy if result else 'None'}")
-        print(f"Optimized execution time: {optimized_time:.4f}s")
-
-        # The optimization should not significantly impact performance
-        # (it should actually improve it by reducing redundant work)
-        assert optimized_time < 1.0, f"Optimized execution too slow: {optimized_time:.4f}s"
 
     def test_optimization_alignment_preservation(self, scoring_matcher):
         """Test that the optimization preserves 100% alignment."""

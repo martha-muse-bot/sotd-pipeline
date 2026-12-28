@@ -9,8 +9,8 @@ data edit must not break ``make test`` with failures unrelated to any code
 change. The path-resolution tests using synthetic fixture data stay in
 ``tests/enrich/test_soap_mashup_enricher.py``.
 
-Note: CI's default ``pytest tests/`` invocation still runs this file (it
-only deselects ``-m "not perf"``), so the move is the repo convention for
+Note: CI's default ``pytest tests/`` invocation still runs this file, so a data
+edit can still surface here -- the location is the repo convention for
 catalog-asserting tests, not an exclusion from the default suite.
 """
 

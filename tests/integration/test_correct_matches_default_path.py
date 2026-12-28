@@ -9,10 +9,9 @@ data edit must not break ``make test`` with failures unrelated to any code
 change. The path-resolution tests (no catalog content asserted) stay in
 ``tests/match/test_correct_matches_default_path.py``.
 
-Note: CI's default ``pytest tests/`` invocation still runs this file (it
-only deselects ``-m "not perf"``), so a data edit can still surface here --
-the marker + location is the repo convention for catalog-asserting tests,
-not an exclusion from the default suite.
+Note: CI's default ``pytest tests/`` invocation still runs this file, so a data
+edit can still surface here -- the location is the repo convention for
+catalog-asserting tests, not an exclusion from the default suite.
 """
 
 from pathlib import Path
