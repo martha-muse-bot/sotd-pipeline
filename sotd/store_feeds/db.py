@@ -179,15 +179,13 @@ class FeedIndex:
         return dict(rows)
 
     def listings(self) -> Iterator[Listing]:
-        rows = self._db.execute(
-            """
+        rows = self._db.execute("""
             SELECT p.store, p.handle, p.title, p.vendor, p.product_type, p.created_at,
                    p.image_url, p.first_seen, p.last_seen,
                    p.last_seen < COALESCE(s.completed_at, '')
             FROM products p JOIN stores s ON s.host = p.store
             ORDER BY p.store, p.handle
-            """
-        )
+            """)
         for store, *product, first_seen, last_seen, gone in rows:
             yield Listing(store, Product(*product), first_seen, last_seen, bool(gone))
 
