@@ -186,7 +186,10 @@ describe('editing a soap', () => {
   test('accepts the edited name and patterns, and says what was added', async () => {
     render(panel(data([proposal('Yue')])));
     await retype('Scent', 'Yue (Moon)');
-    await retype('Patterns (one per line)', 'stirling.*yue{enter}{enter}stirling.*moon');
+    await retype('Pattern 1', 'stirling.*yue');
+    await userEvent.click(card('Yue').getByRole('button', { name: 'Add pattern' }));
+    await userEvent.click(card('Yue').getByRole('button', { name: 'Add pattern' }));
+    await userEvent.type(card('Yue').getByLabelText('Pattern 3'), 'stirling.*moon');
     await userEvent.selectOptions(card('Yue').getByLabelText('Format'), 'Cream');
     await userEvent.click(card('Yue').getByRole('button', { name: 'Accept' }));
     expect(mockAccept).toHaveBeenCalledWith('2026-12', 0, {
@@ -209,6 +212,28 @@ describe('editing a soap', () => {
     expect(card('Yue').queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
   });
 
+  test('removes the chosen pattern, but never the only one', async () => {
+    render(panel(data([proposal('Yue', { patterns: ['one', 'two', 'three'] })])));
+    await userEvent.click(card('Yue').getByRole('button', { name: 'Remove pattern 2' }));
+    expect(card('Yue').getByLabelText('Pattern 2')).toHaveValue('three');
+    await userEvent.click(card('Yue').getByRole('button', { name: 'Remove pattern 1' }));
+    expect(card('Yue').getByLabelText('Pattern 1')).toHaveValue('three');
+    expect(card('Yue').queryByRole('button', { name: /Remove pattern/ })).not.toBeInTheDocument();
+  });
+
+  test('needs at least one pattern to test or accept', async () => {
+    render(panel(data([proposal('Yue')])));
+    await userEvent.clear(card('Yue').getByLabelText('Pattern 1'));
+    await userEvent.click(card('Yue').getByRole('button', { name: 'Add pattern' }));
+    await userEvent.type(card('Yue').getByLabelText('Pattern 2'), ' ');
+    expect(card('Yue').getByText('Enter at least one pattern.')).toBeInTheDocument();
+    expect(card('Yue').getByRole('button', { name: 'Accept' })).toBeDisabled();
+    expect(card('Yue').getByRole('button', { name: 'Test' })).toBeDisabled();
+    await userEvent.type(card('Yue').getByLabelText('Pattern 2'), 'yue');
+    expect(card('Yue').queryByText('Enter at least one pattern.')).not.toBeInTheDocument();
+    expect(card('Yue').getByRole('button', { name: 'Accept' })).toBeEnabled();
+  });
+
   test('tests an edit and shows the entry and the posts', async () => {
     mockPreview.mockResolvedValue(
       preview({
@@ -221,7 +246,7 @@ describe('editing a soap', () => {
       })
     );
     render(panel(data([proposal('Yue')])));
-    await retype('Patterns (one per line)', 'yue');
+    await retype('Pattern 1', 'yue');
     await userEvent.click(card('Yue').getByRole('button', { name: 'Test' }));
     expect(await screen.findByText(/Yue \(Moon\):/)).toBeInTheDocument();
     expect(mockPreview.mock.calls[0][2].patterns).toEqual(['yue']);

@@ -29,7 +29,7 @@ page title and photo, so that accepting or rejecting takes a glance.
 
 ## Editing a soap before accepting it
 
-Each open soap card has its brand, scent, format and patterns as inputs. **Test** applies the edited
+Each open soap card has its brand, scent, format and patterns as inputs, with at least one pattern. **Test** applies the edited
 entry to a temporary copy of the catalog and runs the real matcher (`/preview-entry`). It shows the
 exact lines that Accept will add, whether the post it came from matches, which of the month's posts
 change, and confirmed entries of other soaps that the patterns also fit. Invalid patterns, and

@@ -45,7 +45,7 @@ import {
   EditedSoap,
 } from '@/services/api';
 import { errorDetail } from '@/utils/errorDetail';
-import { SoapEntryEditor, draftOf, editedSoap } from './SoapEntryEditor';
+import { SoapEntryEditor, draftOf, editedSoap, hasPattern } from './SoapEntryEditor';
 
 // --- Props ---
 
@@ -869,7 +869,7 @@ function ProposalCard({
               size='sm'
               className='bg-green-600 hover:bg-green-700 text-white'
               onClick={() => onAccept(index, isEditable ? editedSoap(draft) : undefined)}
-              disabled={isLoading}
+              disabled={isLoading || (isEditable && !hasPattern(draft))}
             >
               {isLoading ? 'Accepting...' : 'Accept'}
             </Button>

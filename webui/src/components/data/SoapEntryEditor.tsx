@@ -6,25 +6,27 @@ import { Input } from '@/components/ui/input';
 import { EditedSoap, EntryPreview, PreviewPost, ProposalItem, previewEntry } from '@/services/api';
 import { errorDetail } from '@/utils/errorDetail';
 
-/** The entry as typed, with one pattern per line. */
+/** The entry as typed; blank patterns are left out when it is sent. */
 export interface SoapDraft {
   brand: string;
   model: string;
-  patterns: string;
+  patterns: string[];
   format: string;
 }
 
 export const draftOf = (proposal: ProposalItem): SoapDraft => ({
   brand: proposal.brand,
   model: proposal.model,
-  patterns: (proposal.patterns ?? [proposal.suggested_pattern]).join('\n'),
+  patterns: proposal.patterns ?? [proposal.suggested_pattern],
   format: proposal.format ?? '',
 });
 
 export const editedSoap = (draft: SoapDraft): EditedSoap => ({
   ...draft,
-  patterns: draft.patterns.split('\n').filter(line => line.trim()),
+  patterns: draft.patterns.filter(pattern => pattern.trim()),
 });
+
+export const hasPattern = (draft: SoapDraft) => draft.patterns.some(pattern => pattern?.trim());
 
 interface SoapEntryEditorProps {
   month: string;
@@ -99,17 +101,48 @@ export function SoapEntryEditor({
           </label>
         )}
       </div>
-      <label className='block'>
-        <span className={label}>Patterns (one per line)</span>
-        <textarea
-          value={draft.patterns}
-          onChange={e => change({ patterns: e.target.value })}
-          rows={Math.max(2, draft.patterns.split('\n').length)}
-          spellCheck={false}
-          className='w-full rounded-md border border-input bg-white px-3 py-1.5 text-xs font-mono'
-        />
-      </label>
-      <Button size='sm' variant='outline' onClick={test} disabled={testing}>
+      <fieldset>
+        <legend className={label}>Patterns</legend>
+        <div className='space-y-2'>
+          {draft.patterns.map((pattern, i) => (
+            <div key={i} className='flex items-center gap-2'>
+              <Input
+                aria-label={`Pattern ${i + 1}`}
+                aria-invalid={!hasPattern(draft)}
+                value={pattern}
+                onChange={e =>
+                  change({ patterns: draft.patterns.map((p, j) => (j === i ? e.target.value : p)) })
+                }
+                autoFocus={i > 0 && pattern === ''}
+                spellCheck={false}
+                className='h-8 text-xs font-mono'
+              />
+              {draft.patterns.length > 1 && (
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  aria-label={`Remove pattern ${i + 1}`}
+                  onClick={() => change({ patterns: draft.patterns.filter((_, j) => j !== i) })}
+                >
+                  ✕
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+        {!hasPattern(draft) && (
+          <p className='mt-1 text-xs text-red-600'>Enter at least one pattern.</p>
+        )}
+        <Button
+          size='sm'
+          variant='outline'
+          className='mt-2'
+          onClick={() => change({ patterns: [...draft.patterns, ''] })}
+        >
+          Add pattern
+        </Button>
+      </fieldset>
+      <Button size='sm' variant='outline' onClick={test} disabled={testing || !hasPattern(draft)}>
         {testing ? 'Testing...' : 'Test'}
       </Button>
       {error && (
