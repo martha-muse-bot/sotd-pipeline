@@ -202,7 +202,15 @@ def test_waits_never_run_past_the_time_limit(tmp_path):
         return FeedResult([], "x")
 
     limit = timedelta(milliseconds=50)
-    update(tmp_path, force=True, hosts=["a.com"], download=throttled, time_limit=limit)
+    # A fixed clock, so that a slow machine cannot use up the limit before the store's turn
+    update(
+        tmp_path,
+        force=True,
+        hosts=["a.com"],
+        download=throttled,
+        now=lambda: NOW,
+        time_limit=limit,
+    )
     assert waited[0] < 5
 
 
