@@ -469,6 +469,7 @@ def run_phase(phase: str, args: List[str], debug: bool = False) -> Tuple[int, st
         "fetch": "sotd.fetch.run",
         "fetch_json": "sotd.fetch_via_json.run",  # JSON-based fetch (no PRAW dependency)
         "community": "sotd.fetch.community",  # community context sidecar (not a pipeline phase)
+        "stores": "sotd.store_feeds.run",  # store product index sidecar (not a pipeline phase)
         "extract": "sotd.extract.run",
         "match": "sotd.match.run",
         "enrich": "sotd.enrich.run",
@@ -492,6 +493,16 @@ def run_phase(phase: str, args: List[str], debug: bool = False) -> Tuple[int, st
 
         while i < len(args):
             arg = args[i]
+
+            # The store index has no months; it takes only these
+            if phase == "stores":
+                if arg == "--data-dir":
+                    phase_args.extend(args[i : i + 2])
+                    i += 1
+                elif arg in ("--force", "--debug"):
+                    phase_args.append(arg)
+                i += 1
+                continue
 
             # Handle arguments that take values
             if arg.startswith("--delta-months"):
@@ -591,12 +602,12 @@ def run_phase(phase: str, args: List[str], debug: bool = False) -> Tuple[int, st
             logger.debug(f"{phase} phase args: {phase_args}")
 
         # Capture stdout during phase execution
-        # For long-running interactive phases (fetch_json, community), use
+        # For long-running interactive phases (fetch_json, community, stores), use
         # Tee-like stdout to show output in real-time while still capturing it
         # for final output. Everything else is buffered until phase completion.
         output_buffer = io.StringIO()
 
-        if phase in ("fetch_json", "community"):
+        if phase in ("fetch_json", "community", "stores"):
             # Create a Tee-like stdout that writes to both buffer and real stdout
             class TeeStdout:
                 def __init__(self, buffer: io.StringIO, real_stdout: Any):
@@ -766,6 +777,8 @@ def get_phase_range(phase_range: str) -> List[str]:
     """
     # Normal phases for regular operations (fetch_json excluded - it's a fallback only)
     all_phases = ["fetch", "extract", "match", "enrich", "aggregate", "report"]
+    # Sidecars are single-phase only - never part of a range (even a fetch_json range)
+    sidecars = ["community", "stores"]
     # All available phases including fetch_json (for explicit use)
     all_available_phases = [
         "fetch",
@@ -775,7 +788,7 @@ def get_phase_range(phase_range: str) -> List[str]:
         "enrich",
         "aggregate",
         "report",
-        "community",
+        *sidecars,
     ]
 
     if not phase_range:
@@ -802,11 +815,10 @@ def get_phase_range(phase_range: str) -> List[str]:
         return all_phases
 
     # Determine which phase list to use based on whether fetch_json is explicitly requested
-    # If fetch_json is in the range, use all_available_phases (community excluded), otherwise all_phases
+    # If fetch_json is in the range, use all_available_phases without sidecars
     use_fetch_json = start_phase == "fetch_json" or end_phase == "fetch_json"
-    # Community is single-phase only - never part of a range (even a fetch_json range)
     phases_for_range = (
-        [p for p in all_available_phases if p != "community"] if use_fetch_json else all_phases
+        [p for p in all_available_phases if p not in sidecars] if use_fetch_json else all_phases
     )
 
     if not start_phase:
@@ -883,6 +895,7 @@ Pipeline Phases:
   aggregate  - Generate statistical summaries
   report     - Generate hardware and software reports
   community  - Fetch all posts + full comment trees (community context sidecar)
+  stores     - Update the local index of store product feeds (sidecar)
 
 Examples:
   # Run individual phases (defaults to previous month)
@@ -901,6 +914,7 @@ Examples:
   python run.py aggregate --month 2025-01
   python run.py report --month 2025-01 --type hardware
   python run.py community --month 2025-05 --force  # Fetch community context
+  python run.py stores  # Update the store product index if over 24 hours old
   
   # Run complete pipeline (all phases, defaults to previous month)
   python run.py

@@ -84,6 +84,22 @@ Also read `data/intentionally_unmatched.yaml` — this contains entries that hav
 Only load catalog/correct_matches for fields that have entries to validate (skip empty fields).
 When `--field` is specified, do not load catalogs or correct_matches files for inactive fields, even if existing output files contain entries for those fields.
 
+### Store listings (soap field, `propose` or `full` mode)
+
+Run this once, before dispatching the soap agents:
+
+```bash
+python -m sotd.store_feeds match --month {MONTH} --json --optional
+```
+
+Give the command a timeout of 10 minutes. It usually answers in seconds, but an index over 24 hours
+old is updated first, which can take about 6 minutes and prints progress on stderr.
+
+It looks the month's new soaps up in a local index of store product feeds. The index is
+**optional**: if the command fails or prints `"available": false`, show the last line of its stderr
+and carry on; the agents then verify every scent by web search. Otherwise keep each soap agent's
+matching `matches` items as `STORE LISTINGS` for its prompt.
+
 ## Step 4: Dispatch Field Agents
 
 For each non-empty field, dispatch an agent using the **Agent tool**. Run all agents in parallel.
@@ -105,8 +121,11 @@ Construct each agent's prompt by concatenating:
 6. `"\n\n## Correct Matches (for reference)\n\n"` followed by the raw YAML correct_matches content
 7. `"\n\n## Intentionally Unmatched (do not propose these)\n\n"` followed by the relevant section from intentionally_unmatched.yaml
 
-For the soap agent, include this additional instruction at the end:
-`"\n\nREMINDER: You MUST use the WebSearch tool to verify any new scent before proposing a new_scent. Do not skip this step."`
+For the soap agent, also include, when store listings are available:
+`"\n\n## STORE LISTINGS\n\n"` followed by that batch's listings as a JSON array
+
+Then include this additional instruction at the end:
+`"\n\nREMINDER: Verify every new scent before proposing a new_scent: by a STORE LISTINGS item that qualifies as confirmation, or else with the WebSearch tool. Do not skip this step."`
 
 **CATALOG SIZE MANAGEMENT:** Some catalogs are large (soaps.yaml is ~7000 lines). To avoid context overflow:
 - For the catalog reference, only include the brands that appear in the entries being validated. Extract the relevant brand sections from the YAML rather than sending the entire file.
@@ -411,7 +430,15 @@ MATCHING CONTEXT:
 - match_type "unmatched" means nothing matched
 
 CRITICAL — SOAP SCENT VERIFICATION:
-For **every** proposal of type "new_scent", you MUST verify the scent exists by using the WebSearch tool to search for it. Search for: "{brand} {scent} shaving soap" or check the artisan's website.
+For **every** proposal of type "new_scent", you MUST verify the scent exists.
+
+First look for the brand and scent in STORE LISTINGS, if that section is present. An item confirms the scent (tier 1) when `is_shave_soap` is true and its `title` really is this brand and scent. No web search is needed then:
+- Put its `url` in `source_url`, and its `title` and `image_url` in `research`.
+- Our index saw the listing itself, so it stays valid proof after the store drops it. If `gone` is true or `link` is "gone", start `research` with "No longer listed; seen {first_seen} to {last_seen}:".
+- If `is_exact_scent` is false, the title has more words next to the scent ("Vanilla Sandalwood" for "Sandalwood"). Accept it only if you are sure it is the same scent; otherwise treat it only as a lead and search.
+- If `is_shave_soap` is false (an aftershave, a bowl or an unclear listing), treat it only as a lead and search.
+
+For everything else, use the WebSearch tool. Search for: "{brand} {scent} shaving soap" or check the artisan's website.
 - If you can confirm the scent exists → propose with source_url
 - If you cannot confirm → set verdict to "needs_review" and do NOT propose a new_scent
 

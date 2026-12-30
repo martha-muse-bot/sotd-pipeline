@@ -290,6 +290,24 @@ published bundle, and the public site reflects the new run.
   then reload the public site — product usage / monthly posts should
   include the newest processed month.
 
+### Store feed index
+
+After each nightly run, the supervisor updates the store feed index at
+`store_feeds/latest.db` in its data volume (`python run.py stores --force`). It can take up to
+6 hours; stores it did not reach go first the next night. Follow it in
+`store_feeds/update.log`. Its result is
+`sotd_pipeline_last_run_status{phase="stores"}` and never counts as a failed run. **Back this file
+up**: it keeps proof of products that stores have since dropped, which cannot be downloaded again.
+
+To let another machine copy it instead of downloading every feed, set this there, in the
+environment or in the gitignored `.env` in the repo root. Never commit the real value:
+
+```bash
+SOTD_STORE_FEEDS_REMOTE=user@host:/path/latest.db
+```
+
+It is any rsync source, read over SSH with keys (no password prompt).
+
 ### Troubleshooting
 
 - **A phase fails overnight**: the loop aborts before publish; the

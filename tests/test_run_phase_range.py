@@ -38,3 +38,12 @@ def test_fetch_json_open_range_excludes_community():
 def test_fetch_json_to_community_range_is_rejected():
     with pytest.raises(ValueError):
         get_phase_range("fetch_json:community")
+
+
+def test_stores_is_single_phase_only():
+    assert get_phase_range("stores") == ["stores"]
+    assert "stores" not in get_phase_range("")
+    assert "stores" not in get_phase_range("fetch_json:")
+    for bad in ("fetch:stores", "stores:report", "fetch_json:stores"):
+        with pytest.raises(ValueError):
+            get_phase_range(bad)

@@ -151,7 +151,7 @@ def run_nightly(
             # (under the lock, so it is current) before persisting over it.
             restore_metrics_state()
             set_last_run_timestamp(time.time())
-        return _run_nightly_locked(
+        result = _run_nightly_locked(
             repo_dir=repo_dir,
             data_dir=data_dir,
             bundle_dir=bundle_dir,
@@ -159,6 +159,8 @@ def run_nightly(
             months=months,
             all_months=all_months,
         )
+        _run_stores(runner, repo_dir)
+        return result
 
 
 def _run_nightly_locked(
@@ -264,6 +266,28 @@ def _run_nightly_locked(
     return result
 
 
+def _run_stores(runner, repo_dir: Path) -> None:
+    """Update the store feed index once the night's own outcome is recorded.
+
+    It depends on many outside websites, so its result is its own status label
+    and never counts as a failed pipeline run. ``--force`` because last night's
+    update finished under 24 hours ago, which would otherwise skip tonight's.
+    """
+    # It stops by itself after 6 hours; progress is in store_feeds/update.log meanwhile
+    cmd = ["python", "run.py", "stores", "--force"]
+    proc = _subprocess(runner, cmd, repo_dir, timeout=7 * 3600)
+    ok = proc is not None and proc.returncode == 0
+    if proc is not None:
+        summary = [line for line in proc.stdout.splitlines() if not line.startswith("[")]
+        logger.log(
+            logging.INFO if ok else logging.ERROR,
+            "store feeds %s:\n%s",
+            "updated" if ok else "failed",
+            "\n".join(summary) + proc.stderr,
+        )
+    last_run_status.labels(phase="stores").set(1 if ok else 0)
+
+
 def _record_publish(ok: bool) -> None:
     """Publish outcome metrics: freshness anchor + failure counter.
 
@@ -364,10 +388,10 @@ def _read_hash(data_dir: Path) -> str | None:
         return None
 
 
-def _subprocess(runner, cmd: list[str], repo_dir: Path):
+def _subprocess(runner, cmd: list[str], repo_dir: Path, **options):
     """Run one subprocess with the injected runner, crashing calls become None."""
     try:
-        return runner(cmd, capture_output=True, text=True, cwd=str(repo_dir))
+        return runner(cmd, capture_output=True, text=True, cwd=str(repo_dir), **options)
     except Exception:
         logger.exception("subprocess crashed: %s", cmd)
         return None

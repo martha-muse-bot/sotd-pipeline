@@ -24,6 +24,7 @@ data/extracted/*.json
 data/matched/*.json
 data/matched_legacy/*.json
 data/threads/*.json
+data/store_feeds/
 data/community/*.json
 data/community/summaries/
 data/community/summaries_v1/

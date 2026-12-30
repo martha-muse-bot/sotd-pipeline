@@ -38,6 +38,7 @@ python run.py aggregate --month 2025-05 --force  # Generate statistics
 python run.py report --month 2025-05 --force     # Generate reports
 python run.py report --month 2025-05 --force --no-slug  # Reports without WSDB links in soap names
 python run.py community --month 2025-05 --force  # Fetch all posts + full comment trees (community context)
+python run.py stores                             # Update the store product index if over 24 hours old
 ```
 
 #### Complete Pipeline
@@ -61,7 +62,30 @@ python run.py --range 2024-01:2024-06 --force        # Alternative range syntax
 python run.py --range 2025-01:2025-12 --reverse --force  # Newest-to-oldest order
 ```
 
-**Note**: The `--force` flag is MANDATORY for all pipeline operations unless explicitly specified otherwise. This ensures fresh data processing and avoids cached results.
+**Note**: The `--force` flag is MANDATORY for all pipeline operations (except `stores`) unless explicitly specified otherwise. This ensures fresh data processing and avoids cached results.
+
+#### Store feed index
+
+A local index of shaving stores' public product feeds (`/products.json`), used to confirm that a
+new soap is real. Optional: `/propose-soaps` falls back to web search without it, so a fresh clone
+needs no setup. To build one, run `python run.py stores` (needs the `curl` program, no credentials).
+
+```bash
+python -m sotd.store_feeds match --month 2026-12              # the month's new soaps
+python -m sotd.store_feeds match --month 2026-12 --proposals  # the month's proposals
+python -m sotd.store_feeds search "eufros argos"
+python -m sotd.store_feeds add-hosts --month 2026-12          # add stores found in proposals
+```
+
+- **Data**: `data/store_feeds/latest.db` (gitignored). Listings are permanent proof: a product a
+  store drops is kept, marked gone, with its first-seen and last-seen dates. Never delete rows.
+- **Stores**: `data/store_feed_hosts.txt` (tracked). It is not `.yaml` because `data/*.yaml` changes
+  make the nightly supervisor re-run every month.
+- **Updates**: longest-waiting store first, stops after 6 hours, next run continues. Lookups first
+  refresh an index over 24 hours old, from `SOTD_STORE_FEEDS_REMOTE` if set (see
+  `deploy/README.md`), else by updating locally for up to 5 minutes.
+- **Damaged files** are moved aside as `*.damaged`, not deleted: they may still hold proof.
+- **Never use a Python HTTP client for feeds**: Shopify answers them with 429; `curl` is served.
 
 #### Community context operations
 
