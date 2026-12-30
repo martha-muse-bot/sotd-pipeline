@@ -9,7 +9,27 @@ Welcome to your SOTD Lather Log for November 2026
 
 ## Observations
 
-* [Observations will be generated based on data analysis]
+* Stirling takes the Brands table for the seventh straight month, 215 shaves to Barrister and Mann’s 157, and with that it has eight of eleven monthly wins in 2026.
+
+* In related news, Stirling takes the Brand Diversity crown for the seventh time this year, with 55 scents to B&M’s 40. (It’s the eighth if you count January’s three-way tie for first with B&M and Catie’s Bubbles at 45 scents apiece.)
+
+* Catie’s Bubbles – Tonsorium continues to be ["the soap that wouldn't die"](https://www.reddit.com/r/Wetshaving/comments/1wuro4i/comment/pd6o9t1/) for u/Glass_Procedure7497 and for the third month in a row his tenacity pushes it to the top of the Soaps table.
+
+* Tub-killing did some heavy lifting on the rest of the podium. u/tsrblke’s 24 shaves put Barrister and Mann – Oceana in second, while Waves takes bronze, its first ever podium, with u/oswald_heist contributing 14 of its 23 shaves on the way to scraping their tub clean. Outside of the podium u/loudmusicboy’s 17 shaves lift Stirling Spice into a tie for sixth, its best finish ever, [but the tub lives on](https://www.reddit.com/r/Wetshaving/comments/1y1qo5y/comment/19syv2em53dz4/).
+
+* Declaration Grooming rises from the grave again (and it’s not even October), jumping six spots to #4. u/Just_Bit2698’s [“Declaration Grooming Remembrance Month”](https://www.reddit.com/r/Wetshaving/comments/1xkukka/sunday_sotd_thread_nov_01_2026/19rzr62yx1twk/) supplied 30 of its 54 shaves and 26 different scents, and DG finished just one soap shy of Catie’s Bubbles for the Brand Diversity bronze.
+
+* u/Glass_Procedure7497 keeps the Most Boring Shaver crown at 31-for-31. u/glink48 takes the silver by going 16-for-16 with Southern Witchcrafts – Druantia, which also gives Druantia its highest-ever finish on the Soaps table at #5.
+
+* Christmas came early: Stirling – Christmas Eve is already up to #9. In the interest of full disclosure, 9 of its 14 shaves were mine, which also bought me the bronze in the Most Boring Shaver table.
+
+* BBS November turned Soap Diversity by User into a two-horse race. u/gcgallant went a heroic 60-for-60, leaving u/snoo-ting’s 55 in silver and cleanly reversing November 2025, when snoo-ting won with 39 to gcgallant’s 34. gcgallant also clipped snoo-ting 29 to 26 for the Exclusive Soaps title.
+
+* Scipio Soaps opened up shop on Etsy on the 22nd. Its maker, u/arcaderehab, logged 13 of the brand’s 16 November shaves, with u/Gerry7070 chipping in the other 3.
+
+* While it didn’t garner enough shaves to make the Soaps table, Turkey & Gravy deserves a callout: the Discord meme that u/merikus [talked u/hugbckt into making](https://www.reddit.com/r/Wetshaving/comments/1wurp9f/thursday_lather_games_sotd_thread_oct_01_2026/pdc980h/) is now a real Whole Hog soap, just in time for Thanksgiving. u/coco_for_cocoapuffs [couldn’t wait for the big day](https://www.reddit.com/r/Wetshaving/comments/1y46ljm/tuesday_sotd_thread_nov_24_2026/19t4bxogwdwzn/) to dig in, then [went back for seconds](https://www.reddit.com/r/Wetshaving/comments/1y5um2k/thursday_sotd_thread_nov_26_2026/19t7tz2yi3140/) on Thursday.
+
+* The April Foolz Committee [unveiled its 2027 soap](https://www.reddit.com/r/Wetshaving/comments/1y65wwt/rwetshaving_2027_april_fools_soap/) on Thanksgiving, and u/Admirable-Nobody-946 had already [logged a shave with it](https://www.reddit.com/r/Wetshaving/comments/1y91juz/monday_sotd_thread_nov_30_2026/19tfm0waksa4h/) four months early. You have been warned ([as have I](https://www.reddit.com/r/Wetshaving/s/9FRvkCyE8R))…
 
 ## Notes & Caveats
 
@@ -164,11 +184,6 @@ Welcome to your SOTD Lather Log for November 2026
 | 21=    | Shannon's Soaps           |              6 | ↑34             | ↑9              | ↑11             |
 | 24=    | Henri et Victoria         |              5 | ↓3              | ↑6              | ↑8              |
 | 24=    | Proraso                   |              5 | ↑31             | ↑2              | ↑2              |
-
-## Top Mashup Users
-
-| Rank   | User   | Shaves   | Unique Users   | Δ vs Oct 2026   | Δ vs Nov 2025   | Δ vs Nov 2021   |
-|--------|--------|----------|----------------|-----------------|-----------------|-----------------|
 
 ## Soap Diversity by User
 

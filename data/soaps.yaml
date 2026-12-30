@@ -172,7 +172,7 @@ Acqua Di Parma:
   scents:
     Barbiere:
       patterns:
-      - (acqua di parma|adp).*(?:barbiere)?
+      - ^(?!.*(stirling|catie)).*(acqua di parma|adp).*(?:barbiere)?
       wsdb_slug: acqua-di-parma-barbiere-soap
 Adopted Acres:
   patterns:
@@ -5704,7 +5704,7 @@ Martin de Candre:
     Vetyver:
       patterns:
       - martin.*candr[ei].*v[eé]r?t[iy]ver
-      - mdc.*v[eé]rt[iy]ver
+      - mdc.*v[eé]r?t[iy]ver
       wsdb_slug: martin-de-candre-vetyver-soap
 Martin's Razors:
   patterns:
