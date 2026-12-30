@@ -15,7 +15,8 @@ page title and photo, so that accepting or rejecting takes a glance.
   Such soaps get another search.
 - A dead link or a page that does not name the scent means "search again", never "reject".
 - A page that refuses automated visits is "couldn't check"; the link is there to open by hand.
-- Photos load from the store's page while reviewing. Only the link is saved, in the proposal file.
+- Photos load from the store's page while reviewing. Only the link is saved: in the
+  proposal file and, once accepted, as a comment next to the scent in `soaps.yaml`.
 - Soaps already in the catalog are hidden. Accept adds the scent, and the brand if it is new, and leaves every
   other line of the catalog as it is, comments included.
 

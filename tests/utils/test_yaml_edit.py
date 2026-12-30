@@ -1,11 +1,11 @@
-"""Tests for adding entries to a hand-edited YAML file without rewriting it."""
+"""Tests for editing a hand-written YAML file without rewriting it."""
 
 import copy
 
 import pytest
 import yaml
 
-from webui.api.yaml_additions import insert_additions
+from sotd.utils.yaml_edit import add_comment, edit_yaml
 
 TEXT = """\
 Apple:
@@ -29,7 +29,7 @@ def added_lines(change):
     """Apply a change; check that every original line stays, and return the new ones."""
     new = copy.deepcopy(yaml.safe_load(TEXT))
     change(new)
-    result = insert_additions(TEXT, new)
+    result = edit_yaml(TEXT, new)
     assert yaml.safe_load(result) == new
     rest = result.splitlines()
     added = []
@@ -84,14 +84,14 @@ def test_new_block_under_an_existing_entry_and_at_the_end():
 
 def test_file_without_a_final_newline():
     new = yaml.safe_load(TEXT) | {"Date": {"patterns": ["date"]}}
-    assert yaml.safe_load(insert_additions(TEXT.rstrip("\n"), new)) == new
+    assert yaml.safe_load(edit_yaml(TEXT.rstrip("\n"), new)) == new
 
 
 @pytest.mark.parametrize(
     "change",
     [
         lambda new: new.pop("Cherry"),
-        lambda new: new["Apple"]["patterns"].__setitem__(0, "changed"),
+        lambda new: new["Apple"]["patterns"].insert(0, "first"),
         lambda new: new["Cherry"]["patterns"].append("inline list"),
     ],
 )
@@ -99,4 +99,48 @@ def test_refuses_what_it_cannot_add_cleanly(change):
     new = yaml.safe_load(TEXT)
     change(new)
     with pytest.raises(ValueError, match="by hand"):
-        insert_additions(TEXT, new)
+        edit_yaml(TEXT, new)
+
+
+def test_several_additions_at_the_same_place_keep_their_order():
+    _, added = added_lines(lambda new: new["Apple"]["scents"]["Delta"].update(slug="a", other="b"))
+    assert added == ["      slug: a", "      other: b"]
+
+
+def test_changed_value_is_replaced_in_place():
+    text = "A:\n  slug: old # why\n  other: 'x'\n"
+    assert edit_yaml(text, {"A": {"slug": "new: 1", "other": "x"}}) == (
+        "A:\n  slug: 'new: 1' # why\n  other: 'x'\n"
+    )
+
+
+def test_unchanged_file_stays_as_it_is():
+    assert edit_yaml(TEXT, yaml.safe_load(TEXT)) == TEXT
+
+
+def test_comment_is_added_to_a_key():
+    result = add_comment(TEXT, ["Apple", "scents", "Delta"], "https://d.example/x")
+    assert "    Delta: # https://d.example/x\n" in result
+    assert result.replace(" # https://d.example/x", "") == TEXT
+
+
+@pytest.mark.parametrize("comment", ["", "two\nlines"])
+def test_unusable_comment_is_left_out(comment):
+    assert add_comment(TEXT, ["Apple", "scents", "Delta"], comment) == TEXT
+
+
+def test_existing_comment_is_kept():
+    assert add_comment(TEXT, ["Apple", "scents", "Beta"], "https://new.example") == TEXT
+
+
+def test_entry_ending_a_block_goes_before_a_new_block_at_the_same_place():
+    def change(new):
+        new["Apple"]["scents"]["Echo"] = {"patterns": ["e"]}
+        cherry = new.pop("Cherry")
+        new.update(Banana={"patterns": ["b"]}, Cherry=cherry)
+
+    text = TEXT.replace("\n\n", "\n")
+    new = yaml.safe_load(text)
+    change(new)
+    result = edit_yaml(text, new)
+    assert result.index("Echo:") < result.index("Banana:") < result.index("Cherry:")

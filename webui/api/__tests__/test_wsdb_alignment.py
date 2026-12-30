@@ -1252,6 +1252,24 @@ def test_add_scent_wsdb_slug_success(mock_data_files):
         assert seville["wsdb_slug"] == "barrister-and-mann-seville"
 
 
+def test_add_scent_wsdb_slug_keeps_comments(mock_data_files):
+    """Hand-written notes in soaps.yaml survive a slug assignment."""
+    soaps_file = mock_data_files / "soaps.yaml"
+    text = "Barrister and Mann:\n  scents:\n    Seville: # https://proof.example\n      patterns:\n      - seville\n"
+    soaps_file.write_text(text)
+    with patch("api.wsdb_alignment.PROJECT_ROOT", mock_data_files.parent):
+        response = client.post(
+            "/api/wsdb-alignment/add-scent-alias",
+            json={
+                "pipeline_brand": "Barrister and Mann",
+                "pipeline_scent": "Seville",
+                "wsdb_slug": "bm-seville",
+            },
+        )
+    assert response.status_code == 200
+    assert soaps_file.read_text() == text + "      wsdb_slug: bm-seville\n"
+
+
 def test_add_scent_wsdb_slug_duplicate(mock_data_files):
     """Re-assigning the same WSDB slug is a no-op that reports already exists."""
     soaps_file = mock_data_files / "soaps.yaml"

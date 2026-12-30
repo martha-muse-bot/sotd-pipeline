@@ -89,6 +89,9 @@ lists those that need another search. The WebUI shows the same checks with page 
 (Match Analyzer → Agent Review); photos load from the store and are never saved. A shaving soap
 listed in the store feed index counts as confirmed even if its link is dead.
 
+Comments in `data/*.yaml` hold proof links. Code that changes a catalog must use
+`sotd.utils.yaml_edit.save_yaml`, never `yaml.dump` over the file.
+
 #### Community context operations
 
 The `community` sidecar is run when needed (sooner after month end = fewer

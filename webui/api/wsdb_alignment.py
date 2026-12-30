@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from rapidfuzz import fuzz
 
 from sotd.utils.wsdb_lookup import WSDBLookup
+from sotd.utils.yaml_edit import save_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -1693,11 +1694,7 @@ async def add_scent_alias(request: AddScentAliasRequest) -> dict[str, Any]:
         scent_data["wsdb_slug"] = request.wsdb_slug
 
         # Save atomically
-        temp_file = soaps_file.with_suffix(".tmp")
-        with temp_file.open("w", encoding="utf-8") as f:
-            yaml.dump(soaps_data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
-
-        temp_file.replace(soaps_file)
+        save_yaml(soaps_file, soaps_data)
 
         logger.info(
             f"✅ WSDB slug '{request.wsdb_slug}' added to '{request.pipeline_scent}' in '{request.pipeline_brand}' successfully"

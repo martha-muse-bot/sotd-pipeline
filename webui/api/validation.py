@@ -7,8 +7,10 @@ match validation agent, and handles accept/reject actions from the WebUI.
 import json
 import logging
 import re
+import threading
 from dataclasses import asdict
 from datetime import datetime, timezone
+from functools import wraps
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -36,6 +38,19 @@ _catalog_updater: Optional[CatalogUpdater] = None
 
 # Links already opened, by brand, model and address
 _link_checks: Dict[tuple[str, str, str], LinkCheck] = {}
+
+# Only one request at a time may change the proposal files and catalogs
+_write_lock = threading.Lock()
+
+
+def _one_at_a_time(endpoint):
+    @wraps(endpoint)
+    def locked(*args, **kwargs):
+        with _write_lock:
+            return endpoint(*args, **kwargs)
+
+    return locked
+
 
 VALID_FIELDS = {"razor", "blade", "brush", "soap"}
 MONTH_RE = re.compile(r"^\d{4}-\d{2}$")
@@ -150,6 +165,29 @@ def _mark_soaps_in_catalog(proposals: List[Dict[str, Any]]) -> None:
         p["_in_catalog"] = in_catalog(catalog, p.get("brand") or "", p.get("model") or "")
 
 
+def _check(proposals: List[Dict[str, Any]], refresh: bool = False) -> List[LinkCheck]:
+    """Check the proposals' links, opening those already opened only on ``refresh``."""
+    keys = [
+        (p.get("brand") or "", p.get("model") or "", p.get("source_url") or "") for p in proposals
+    ]
+    due = [i for i, key in enumerate(keys) if refresh or key not in _link_checks]
+    unchecked = [proposals[i] for i in due]
+    for i, check in zip(due, add_listings(_get_data_dir(), unchecked, check_links(unchecked))):
+        _link_checks[keys[i]] = check
+    return [_link_checks[key] for key in keys]
+
+
+def _note_proof(updater: CatalogUpdater, proposal: Dict[str, Any]) -> None:
+    """Keep an accepted soap's link in the catalog; the soap stays accepted if this fails."""
+    if proposal["type"] != "new_scent":
+        return
+    try:
+        url = _check([proposal])[0].proof((proposal.get("source_url") or "").strip())
+        updater.note_soap_link(proposal["brand"], proposal["model"], url)
+    except Exception:
+        logger.exception("Could not note the link of %s", proposal["model"])
+
+
 @router.get("/verified/{month}")
 async def get_verified(month: str):
     """Load verified matches for a given month."""
@@ -193,15 +231,8 @@ def get_link_checks(month: str, field: str, refresh: bool = False):
         and not p.get("_in_catalog")
         and (p.get("source_url") or p.get("type") != "new_pattern")
     }
-    keys = {
-        index: (p.get("brand") or "", p.get("model") or "", p.get("source_url") or "")
-        for index, p in pending.items()
-    }
-    due = [i for i in pending if refresh or keys[i] not in _link_checks]
-    soaps = [pending[i] for i in due]
-    for index, check in zip(due, add_listings(data_dir, soaps, check_links(soaps))):
-        _link_checks[keys[index]] = check
-    return {"checks": {index: asdict(_link_checks[key]) for index, key in keys.items()}}
+    checks = _check(list(pending.values()), refresh)
+    return {"checks": {index: asdict(check) for index, check in zip(pending, checks)}}
 
 
 @router.get("/months")
@@ -215,7 +246,8 @@ async def get_months():
 # POST endpoints
 # ---------------------------------------------------------------------------
 @router.post("/accept-proposal", response_model=ActionResponse)
-async def accept_proposal(request: AcceptProposalRequest):
+@_one_at_a_time
+def accept_proposal(request: AcceptProposalRequest):
     """Accept a proposal — apply it to the catalog via CatalogUpdater."""
     data_dir = _get_data_dir()
     updater = _get_catalog_updater()
@@ -255,6 +287,7 @@ async def accept_proposal(request: AcceptProposalRequest):
             message = "Proposal accepted; the soap was already in the catalog"
         else:
             updater.apply_proposal(apply_proposal)
+            _note_proof(updater, apply_proposal)
     except Exception as e:
         logger.error(f"Failed to apply proposal: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Failed to apply proposal: {e}")
@@ -269,6 +302,7 @@ async def accept_proposal(request: AcceptProposalRequest):
 
 
 @router.post("/update-link", response_model=ActionResponse)
+@_one_at_a_time
 def update_link(request: UpdateLinkRequest):
     """Replace the link that a pending proposal cites."""
     url = request.source_url.strip()
@@ -289,7 +323,8 @@ def update_link(request: UpdateLinkRequest):
 
 
 @router.post("/reject-proposal", response_model=ActionResponse)
-async def reject_proposal(request: RejectProposalRequest):
+@_one_at_a_time
+def reject_proposal(request: RejectProposalRequest):
     """Reject a proposal — record to rejections file and mark in proposed file."""
     data_dir = _get_data_dir()
 

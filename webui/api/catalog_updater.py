@@ -15,8 +15,7 @@ from typing import Optional
 import yaml
 
 from sotd.match.tools.proposal_links import in_catalog
-
-from .yaml_additions import insert_additions
+from sotd.utils.yaml_edit import add_comment, save_yaml, write_atomically
 
 
 class CatalogUpdater:
@@ -42,17 +41,14 @@ class CatalogUpdater:
             return yaml.safe_load(f) or {}
 
     def _save_catalog(self, field: str, data: dict) -> None:
-        """Atomic write: add the new entries to a .tmp copy, then replace the original."""
-        path = self.data_dir / self.CATALOG_FILES[field]
-        tmp_path = path.with_suffix(".tmp")
-        try:
-            text = insert_additions(path.read_text(encoding="utf-8"), data)
-            tmp_path.write_text(text, encoding="utf-8")
-            tmp_path.replace(path)
-        except Exception:
-            if tmp_path.exists():
-                tmp_path.unlink()
-            raise
+        """Write the changes only, atomically; the file's comments stay."""
+        save_yaml(self.data_dir / self.CATALOG_FILES[field], data)
+
+    def note_soap_link(self, brand: str, scent: str, url: str) -> None:
+        """Keep the link that proves a scent as a comment next to its name."""
+        path = self.data_dir / self.CATALOG_FILES["soap"]
+        text = path.read_text(encoding="utf-8")
+        write_atomically(path, add_comment(text, [brand, "scents", scent], url))
 
     # ------------------------------------------------------------------
     # Soap operations

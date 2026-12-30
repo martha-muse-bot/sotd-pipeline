@@ -140,10 +140,9 @@ def main() -> int:
         print("No assignments made.")
         return 0
 
-    temp_file = soaps_file.with_suffix(".tmp")
-    with temp_file.open("w", encoding="utf-8") as f:
-        yaml.dump(soaps_data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
-    temp_file.replace(soaps_file)
+    from sotd.utils.yaml_edit import save_yaml
+
+    save_yaml(soaps_file, soaps_data)
     print(f"\nAssigned {assigned} slug(s) to {soaps_file}.")
     return 0
 

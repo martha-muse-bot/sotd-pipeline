@@ -216,3 +216,9 @@ def test_cli_searches_again_for_a_soap_only_wsdb_knows(data_dir, monkeypatch, ca
     proposal_links.main(["--month", "2026-12", "--data-dir", str(data_dir), "--json"])
     needs = json.loads(capsys.readouterr().out)["needs_search"]
     assert [(p["model"], p["status"]) for p in needs] == [("Yue", "wsdb")]
+
+
+def test_a_store_listing_replaces_a_dead_link_as_proof(store_index):
+    soaps = [proposal("Dead")]
+    (check,) = add_listings(store_index, soaps, check_links(soaps, get=serve("", 404)))
+    assert check.proof(URL) == "https://shop.example/products/dead"

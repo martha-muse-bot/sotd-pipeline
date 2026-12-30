@@ -494,3 +494,26 @@ class TestProposalLinks:
         assert (tmp_data_dir / "soaps.yaml").read_text() == before
         saved = json.loads((tmp_data_dir / "proposed" / "2026-02.json").read_text())
         assert saved["proposals"][0]["_status"] == "accepted"
+
+    def accept(self, client):
+        body = {"month": "2026-02", "proposal_index": 0}
+        assert client.post("/api/validation/accept-proposal", json=body).status_code == 200
+
+    def test_accepting_keeps_the_link_next_to_the_scent(self, client, tmp_data_dir, opened):
+        self.set_proposal(tmp_data_dir, source_url="https://x.example/cerulean")
+        self.accept(client)
+        assert (
+            "    Cerulean: # https://x.example/cerulean\n"
+            in (tmp_data_dir / "soaps.yaml").read_text()
+        )
+
+    @pytest.mark.parametrize(
+        "url", ["https://x.example/dead", "https://wetshavingdatabase.com/software/cerulean/"]
+    )
+    def test_accepting_does_not_keep_a_link_that_proves_nothing(
+        self, client, tmp_data_dir, opened, url
+    ):
+        self.set_proposal(tmp_data_dir, source_url=url)
+        self.accept(client)
+        text = (tmp_data_dir / "soaps.yaml").read_text()
+        assert "    Cerulean:\n" in text and url not in text

@@ -57,6 +57,13 @@ class LinkCheck:
     def confirmed(self) -> bool:
         return self.status == "found" or bool(self.listed_url)
 
+    def proof(self, source_url: str) -> str:
+        """The link worth keeping once the soap is accepted, or an empty string."""
+        if self.status != "found" and self.listed_url:
+            return self.listed_url
+        # Accepting a page that could not be checked means that someone opened it
+        return source_url if self.status in ("found", "mentioned", "unknown") else ""
+
 
 def check_link(scent: str, url: str, *, get: Callable[[str], Response] | None = None) -> LinkCheck:
     """Open a link and look for the scent, first in the page title and then in its text."""
