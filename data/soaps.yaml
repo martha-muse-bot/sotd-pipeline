@@ -400,7 +400,7 @@ Areffa Soap:
     Kentucky Bourbon:
       patterns:
       - areffa.*kentucky bourbon
-    Phantom of Kiev:
+    Phantom of Kiev: # https://areffasoap.com/en/phantom-of-kyiv/
       patterns:
       - aref+a.*phantom.*kyiv
     Raudr Reyk (Red Smoke):
@@ -646,7 +646,7 @@ Ariana & Evans:
       - plum.*bliss
     Posion Hemlock:
       patterns:
-      - poison hemlock
+      - poison hemlock # https://www.therazorcompany.com/products/ariana-evans-poison-hemlock-shaving-soap-4oz
     Pomegranate & Wood:
       patterns:
       - (arian|a&e|pedro).*pomegranate
@@ -707,7 +707,7 @@ Ariana & Evans:
       patterns:
       - (ariana|a&e|club).*grave
       wsdb_slug: ariana-and-evans-the-graveyard-soap
-    The Kingdom:
+    The Kingdom: # https://thirstybadger.ca/shaving-fragrance-homage/
       patterns:
       - (arian|a&e).*kingdom
       wsdb_slug: ariana-and-evans-the-kingdom-soap
@@ -765,7 +765,7 @@ Ariana & Evans:
     Watermelon Cachaca:
       format: Cream
       patterns:
-      - watermelon.*cach?ach?a
+      - watermelon.*cach?ach?a # https://aegrooming.com/products/watermelon-cachaca-shaving-cream
     Which One's Pink?:
       patterns:
       - which one'?s pink
@@ -1751,11 +1751,11 @@ Bufflehead Soap Co.:
     Petite Fleur:
       patterns:
       - bufflehead.*petit.*fleur
-    Updog:
+    Updog: # https://imgur.com/Ps6s0ka
       patterns:
       - bufflehead.*updog
       wsdb_slug: bufflehead-soap-co-updog-soap
-    Velvet Ditch:
+    Velvet Ditch: # https://imgur.com/ZKC9c0V
       patterns:
       - bufflehead.*velvet.*ditch
       wsdb_slug: bufflehead-soap-co-velvet-ditch-soap
@@ -9045,7 +9045,7 @@ Talent Soap Factory:
       patterns:
       - (talent|tsf).*sage
       wsdb_slug: talent-soap-factory-sage-soap
-    Saponimind:
+    Saponimind: # https://media.wetshav.ing/posts/Vc/ne/VcneI9eUZtlXrnO.jpg
       patterns:
       - saponimind
     Save the Earth:
