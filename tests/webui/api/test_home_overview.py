@@ -359,9 +359,13 @@ def test_falls_back_to_compute_when_no_precomputed_file(fresh_client, tmp_path):
 # --- precompute writer --------------------------------------------------------
 
 
-def test_write_precomputed_round_trips(bundle: Path, tmp_path):
+def test_write_precomputed_round_trips(bundle: Path, tmp_path, monkeypatch):
+    from webui.api import home_overview_builder
     from webui.api.home_overview_builder import build_overview, write_precomputed
 
+    # Both builds are stamped to the second, and the clock may tick over between them
+    stamp = "2026-11-01T00:00:00+00:00"
+    monkeypatch.setattr(home_overview_builder, "_utc_now_iso", lambda: stamp)
     write_precomputed(tmp_path)
     written = json.loads((tmp_path / "aggregated" / "home_overview.json").read_text())
     assert written == build_overview(tmp_path)
