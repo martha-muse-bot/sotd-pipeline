@@ -11,8 +11,8 @@ page title and photo, so that accepting or rejecting takes a glance.
 - Each link is opened once, at most two at a time per site, only for proposals still open.
 - **Confirmed:** the page title names the scent, or a store lists the shaving soap in the local store
   index. A listing is proof enough even if the link is dead.
-- A page on the Wet Shaving Database does not confirm by itself, because its entries are
-  user-submitted.
+- A page on the Wet Shaving Database is never confirmation, because its entries are user-submitted.
+  Such soaps get another search.
 - A dead link or a page that does not name the scent means "search again", never "reject".
 - A page that refuses automated visits is "couldn't check"; the link is there to open by hand.
 - Photos load from the store's page while reviewing. Only the link is saved, in the proposal file.

@@ -30,7 +30,7 @@ from sotd.store_feeds.run import latest_path
 LINK_SECONDS = 20
 PER_SITE = 2  # links opened at once on one site
 WORKERS = 12
-WSDB = "wetshavingdatabase.com"  # user-submitted, so its word alone is not proof
+WSDB = "wetshavingdatabase.com"  # user-submitted, so it proves nothing
 
 Status = Literal["found", "wsdb", "mentioned", "not_mentioned", "gone", "unknown", "no_link"]
 
@@ -160,10 +160,11 @@ def _judge(scent: str, url: str, answer: Response | str) -> LinkCheck:
         image = ""
     status: Status = "not_mentioned"
     if any(_names(scent, title) for title in (page_title, social_title)):
-        is_wsdb = urlsplit(url).netloc.removeprefix("www.") == WSDB
-        status = "wsdb" if is_wsdb else "found"
+        status = "found"
     elif _names(scent, _TAG.sub(" ", _HIDDEN.sub(" ", answer.text))):
         status = "mentioned"
+    if status != "not_mentioned" and urlsplit(url).netloc.removeprefix("www.") == WSDB:
+        status = "wsdb"
     return LinkCheck(status, social_title or page_title, image)
 
 
@@ -219,7 +220,7 @@ def main(argv: list[str] | None = None) -> int:
         }
         | asdict(check)
         for (index, p), check in zip(pending, checks)
-        if not check.confirmed and check.status in ("not_mentioned", "gone", "no_link")
+        if not check.confirmed and check.status in ("wsdb", "not_mentioned", "gone", "no_link")
     ]
     if args.json:
         report = {"checked": len(pending), "needs_search": needs_search}

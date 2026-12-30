@@ -201,3 +201,18 @@ def test_wsdb_page_alone_does_not_confirm():
     url = "https://www.wetshavingdatabase.com/software/b-yue-soap/"
     check = check_link("Yue", url, get=serve(page("WSDB | B - Yue")))
     assert (check.status, check.confirmed) == ("wsdb", False)
+
+
+def test_wsdb_page_that_names_the_soap_only_in_its_text_is_still_wsdb():
+    url = "https://wetshavingdatabase.com/brand/b/"
+    assert check_link("Yue", url, get=serve(page("WSDB | B", body="Yue"))).status == "wsdb"
+
+
+def test_cli_searches_again_for_a_soap_only_wsdb_knows(data_dir, monkeypatch, capsys):
+    path = data_dir / "proposed" / "2026-12.json"
+    wsdb = proposal("Yue", source_url="https://wetshavingdatabase.com/software/b-yue-soap/")
+    path.write_text(json.dumps({"proposals": [wsdb]}))
+    monkeypatch.setattr(proposal_links, "_open", serve(page("WSDB | B - Yue")))
+    proposal_links.main(["--month", "2026-12", "--data-dir", str(data_dir), "--json"])
+    needs = json.loads(capsys.readouterr().out)["needs_search"]
+    assert [(p["model"], p["status"]) for p in needs] == [("Yue", "wsdb")]

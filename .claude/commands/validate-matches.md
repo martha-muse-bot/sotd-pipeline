@@ -429,7 +429,7 @@ MATCHING CONTEXT:
 CRITICAL — SOAP SCENT VERIFICATION:
 For **every** proposal of type "new_scent", you MUST verify the scent exists.
 
-First look for the brand and scent in STORE LISTINGS, if that section is present. An item confirms the scent (tier 1) when `is_shave_soap` is true and its `title` really is this brand and scent. No web search is needed then:
+First look for the brand and scent in STORE LISTINGS, if that section is present. An item confirms the scent when `is_shave_soap` is true and its `title` really is this brand and scent. No web search is needed then:
 - Put its `url` in `source_url`, and its `title` and `image_url` in `research`.
 - Our index saw the listing itself, so it stays valid proof after the store drops it. If `gone` is true or `link` is "gone", start `research` with "No longer listed; seen {first_seen} to {last_seen}:".
 - If `is_exact_scent` is false, the title has more words next to the scent ("Vanilla Sandalwood" for "Sandalwood"). Accept it only if you are sure it is the same scent; otherwise treat it only as a lead and search.
@@ -441,9 +441,9 @@ For everything else, use the WebSearch tool. Search for: "{brand} {scent} shavin
 - If you cannot confirm → set verdict to "needs_review" and do NOT propose a new_scent
 
 WHAT COUNTS AS CONFIRMATION:
-- Tier 1: the artisan's own website or announcement (an archived copy is fine), or a retailer's product listing. Always look for one of these first.
-- Tier 2: WSDB, the Wet Shaving Database (wetshavingdatabase.com). It is mostly user-submitted, so anyone can add an entry that was made up. Use it only when no tier 1 source can be found.
-- A scent confirmed only by WSDB is still proposed: put the WSDB link in `source_url`, start `research` with "WSDB only:", and set confidence no higher than 0.6.
+- The artisan's own website or announcement (an archived copy is fine), or a retailer's product listing.
+- WSDB, the Wet Shaving Database (wetshavingdatabase.com), is NOT confirmation. Its entries are user-submitted and often wrong. Use it only as a lead for finding a real source, such as the brand's spelling.
+- Exception to not proposing unconfirmed scents: if WSDB is the only source, propose the scent anyway so that the author sees it. Put the WSDB link in `source_url`, start `research` with "Not verified (WSDB only):", and set confidence no higher than 0.3.
 
 SEARCH ONCE PER SCENT:
 - Group your entries by brand + scent (ignoring case) and research each group once; reuse that result for every entry in the group.

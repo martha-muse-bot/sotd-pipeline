@@ -90,7 +90,7 @@ python -m sotd.match.tools.proposal_links --month {MONTH} --json
 ```
 
 It opens every new scent's link once and lists in `needs_search` those whose page is gone, does not
-name the scent, or is missing. Give it a timeout of 3 minutes. Soaps that a store lists in the
+name the scent, is on WSDB (user-submitted, so never proof), or is missing. Give it a timeout of 3 minutes. Soaps that a store lists in the
 local store index are left out, because the listing is proof enough even when the link is dead.
 
 Search the web once more for each listed soap. Only use an address that a search result showed.
@@ -98,7 +98,8 @@ In `data/proposed/{MONTH}.json`, at the item's `index`:
 
 - **Found a page:** replace `source_url` and `research`.
 - **Found nothing:** keep the proposal and start its `research` with "Link not confirmed:". A dead
-  link does not prove that a soap is made up.
+  link does not prove that a soap is made up. If only WSDB has it, start with
+  "Not verified (WSDB only):" instead.
 
 Run the check once more and report how many are left. If the check itself fails, report it and
 continue.
