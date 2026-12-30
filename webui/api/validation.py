@@ -26,6 +26,7 @@ from sotd.match.tools.proposal_links import (
 )
 
 from .catalog_updater import CatalogUpdater
+from .entry_preview import clean_patterns, preview_entry
 from .queue_manager import QueueManager
 
 logger = logging.getLogger(__name__)
@@ -85,6 +86,10 @@ class AcceptProposalRequest(BaseModel):
     edited_proposal: Optional[Dict[str, Any]] = Field(
         default=None, description="Optionally edited proposal to apply instead of the original"
     )
+
+
+class PreviewEntryRequest(AcceptProposalRequest):
+    """The same request as accepting, so that both apply the same entry."""
 
 
 class RejectProposalRequest(BaseModel):
@@ -177,15 +182,58 @@ def _check(proposals: List[Dict[str, Any]], refresh: bool = False) -> List[LinkC
     return [_link_checks[key] for key in keys]
 
 
-def _note_proof(updater: CatalogUpdater, proposal: Dict[str, Any]) -> None:
-    """Keep an accepted soap's link in the catalog; the soap stays accepted if this fails."""
-    if proposal["type"] != "new_scent":
-        return
+def _proof_link(*versions: Dict[str, Any]) -> str:
+    """The link that confirms a new soap under its proposed or edited name, if any."""
+    for proposal in versions:
+        try:
+            url = _check([proposal])[0].proof((proposal.get("source_url") or "").strip())
+        except Exception:
+            logger.exception("Could not check the link of %s", proposal.get("model"))
+            continue
+        if url:
+            return url
+    return ""
+
+
+def _soap_to_apply(proposal: Dict[str, Any], edited: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """A soap proposal with the reviewer's edits, checked and ready for the catalog."""
+    soap = proposal | (edited or {})
+    if edited and "patterns" not in edited and "suggested_pattern" in edited:
+        soap.pop("patterns", None)
+    for key, label in (("brand", "brand"), ("model", "scent")):
+        soap[key] = " ".join(str(soap.get(key) or "").split())
+        if not soap[key]:
+            raise HTTPException(status_code=400, detail=f"Enter a {label} name")
+    patterns = soap.get("patterns") or (soap.get("suggested_entry") or {}).get("patterns")
     try:
-        url = _check([proposal])[0].proof((proposal.get("source_url") or "").strip())
-        updater.note_soap_link(proposal["brand"], proposal["model"], url)
-    except Exception:
-        logger.exception("Could not note the link of %s", proposal["model"])
+        soap["patterns"] = clean_patterns(patterns or [soap.get("suggested_pattern")])
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    soap["suggested_pattern"] = soap["patterns"][0]
+    if soap["type"] != "new_pattern":
+        soap["type"] = "new_scent"
+    elif names := _get_catalog_updater().soap_names(soap["brand"], soap["model"]):
+        soap["brand"], soap["model"] = names
+    else:
+        soap["type"] = "new_scent"
+    return soap
+
+
+def _pending_proposal(month: str, index: int) -> tuple[Path, Dict[str, Any], Dict[str, Any]]:
+    """A month's proposal file, its content and one proposal that is still to be reviewed."""
+    path = _get_data_dir() / "proposed" / f"{month}.json"
+    if not MONTH_RE.match(month) or not path.exists():
+        raise HTTPException(status_code=404, detail=f"Proposed file not found for {month}")
+    data = _load_json(path)
+    proposals = data.get("proposals") or []
+    if index >= len(proposals):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid proposal_index {index} — file has {len(proposals)} proposals",
+        )
+    if status := proposals[index].get("_status"):
+        raise HTTPException(status_code=409, detail=f"Proposal {index} is already {status}")
+    return path, data, proposals[index]
 
 
 @router.get("/verified/{month}")
@@ -249,56 +297,49 @@ async def get_months():
 @_one_at_a_time
 def accept_proposal(request: AcceptProposalRequest):
     """Accept a proposal — apply it to the catalog via CatalogUpdater."""
-    data_dir = _get_data_dir()
     updater = _get_catalog_updater()
+    path, data, proposal = _pending_proposal(request.month, request.proposal_index)
 
-    # Load proposed file
-    proposed_path = data_dir / "proposed" / f"{request.month}.json"
-    if not proposed_path.exists():
-        raise HTTPException(status_code=404, detail=f"Proposed file not found for {request.month}")
-
-    proposed_data = _load_json(proposed_path)
-    proposals = proposed_data.get("proposals", [])
-
-    if request.proposal_index >= len(proposals):
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid proposal_index {request.proposal_index} — file has {len(proposals)} proposals",
-        )
-
-    proposal = proposals[request.proposal_index]
-
-    # Check if already actioned
-    if proposal.get("_status") in ("accepted", "rejected"):
-        raise HTTPException(
-            status_code=409,
-            detail=f"Proposal {request.proposal_index} is already {proposal['_status']}",
-        )
-
-    # Determine which proposal to apply
-    apply_proposal = request.edited_proposal if request.edited_proposal is not None else proposal
-
-    # Apply to catalog, unless the soap was already added by hand
     message = "Proposal accepted and applied to catalog"
     try:
-        if apply_proposal["type"] == "new_scent" and updater.has_soap_scent(
-            apply_proposal["brand"], apply_proposal["model"]
-        ):
-            message = "Proposal accepted; the soap was already in the catalog"
+        if proposal.get("field") == "soap":
+            soap = _soap_to_apply(proposal, request.edited_proposal)
+            name = f"{soap['brand']} - {soap['model']}"
+            is_new = soap["type"] == "new_scent"
+            if is_new and updater.has_soap_scent(soap["brand"], soap["model"]):
+                message = f"{name} was already in the catalog; nothing was added"
+            else:
+                updater.apply_soap(soap, _proof_link(proposal, soap) if is_new else "")
+                message = f"Added {name} to the catalog"
+                if not is_new:
+                    message = f"Added a pattern to {name}"
+            for key in ("brand", "model", "suggested_pattern", "patterns", "format"):
+                if key in soap:
+                    proposal[key] = soap[key]
         else:
-            updater.apply_proposal(apply_proposal)
-            _note_proof(updater, apply_proposal)
+            updater.apply_proposal(request.edited_proposal or proposal)
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Failed to apply proposal: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Failed to apply proposal: {e}")
 
-    # Mark as accepted in the proposed file
-    proposals[request.proposal_index]["_status"] = "accepted"
-    proposals[request.proposal_index]["_accepted_at"] = datetime.now(timezone.utc).isoformat()
-    proposed_data["proposals"] = proposals
-    _save_json(proposed_path, proposed_data)
+    proposal["_status"] = "accepted"
+    proposal["_accepted_at"] = datetime.now(timezone.utc).isoformat()
+    _save_json(path, data)
 
     return ActionResponse(success=True, message=message)
+
+
+@router.post("/preview-entry")
+def get_entry_preview(request: PreviewEntryRequest):
+    """Show what accepting a soap would add and which posts it would match; saves nothing."""
+    _, _, proposal = _pending_proposal(request.month, request.proposal_index)
+    if proposal.get("field") != "soap":
+        raise HTTPException(status_code=400, detail="Only soaps can be previewed")
+    soap = _soap_to_apply(proposal, request.edited_proposal)
+    link = _proof_link(proposal, soap) if soap["type"] == "new_scent" else ""
+    return preview_entry(_get_data_dir(), request.month, soap, link)
 
 
 @router.post("/update-link", response_model=ActionResponse)

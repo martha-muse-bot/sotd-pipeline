@@ -26,3 +26,11 @@ page title and photo, so that accepting or rejecting takes a glance.
 - **Extend the Agent Review panel (chosen):** it already lists, accepts and rejects proposals.
 - **A generated HTML file:** no server needed, but it could not save decisions.
 - **Shopify's Global Catalog:** fast, but its terms allow only shopper experiences.
+
+## Editing a soap before accepting it
+
+Each open soap card has its brand, scent, format and patterns as inputs. **Test** applies the edited
+entry to a temporary copy of the catalog and runs the real matcher (`/preview-entry`). It shows the
+exact lines that Accept will add, whether the post it came from matches, which of the month's posts
+change, and confirmed entries of other soaps that the patterns also fit. Invalid patterns, and
+patterns that fit any text, are refused. A reviewed card stays in place until the page is reopened.

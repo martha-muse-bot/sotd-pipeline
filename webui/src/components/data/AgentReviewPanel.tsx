@@ -42,7 +42,10 @@ import {
   bulkApproveVerified,
   acceptProposal,
   rejectProposal,
+  EditedSoap,
 } from '@/services/api';
+import { errorDetail } from '@/utils/errorDetail';
+import { SoapEntryEditor, draftOf, editedSoap } from './SoapEntryEditor';
 
 // --- Props ---
 
@@ -546,6 +549,8 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
   const [rejectReason, setRejectReason] = useState('');
   const [actionLoading, setActionLoading] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  // Cards reviewed on this visit stay in place, so that no other card moves under the pointer
+  const [reviewed, setReviewed] = useState<Record<number, string>>({});
 
   const fieldProposals = useMemo(
     () => proposals.filter(p => p.field === field),
@@ -576,15 +581,18 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
 
   useEffect(() => {
     setChecks({});
+    setReviewed({});
     checkLinks();
   }, [checkLinks]);
 
   // Open proposals unless showAll, confirmed ones first
   const filteredProposals = useMemo(() => {
-    const shown = showAll ? fieldProposals : fieldProposals.filter(isOpen);
+    const shown = showAll
+      ? fieldProposals
+      : fieldProposals.filter(p => isOpen(p) || proposals.indexOf(p) in reviewed);
     const rank = (p: ProposalItem) => (isConfirmed(checks[proposals.indexOf(p)]) ? 0 : 1);
     return [...shown].sort((a, b) => rank(a) - rank(b));
-  }, [fieldProposals, showAll, checks, proposals]);
+  }, [fieldProposals, showAll, checks, proposals, reviewed]);
 
   const open = useMemo(() => fieldProposals.filter(isOpen), [fieldProposals]);
   const pendingCount = open.length;
@@ -606,14 +614,15 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
   );
 
   const handleAccept = useCallback(
-    async (proposalIndex: number) => {
+    async (proposalIndex: number, edited?: EditedSoap) => {
       setActionLoading(proposalIndex);
       setActionError(null);
       try {
-        await acceptProposal(month, proposalIndex);
+        const result = await acceptProposal(month, proposalIndex, edited);
+        setReviewed(messages => ({ ...messages, [proposalIndex]: result.message }));
         onDataRefresh();
       } catch (err) {
-        setActionError(err instanceof Error ? err.message : 'Failed to accept');
+        setActionError(errorDetail(err, 'Failed to accept'));
       } finally {
         setActionLoading(null);
       }
@@ -627,6 +636,7 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
       setActionError(null);
       try {
         await rejectProposal(month, proposalIndex, rejectReason || undefined);
+        setReviewed(messages => ({ ...messages, [proposalIndex]: 'Rejected' }));
         setRejectingIndex(null);
         setRejectReason('');
         onDataRefresh();
@@ -686,8 +696,10 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
             const realIndex = proposals.indexOf(proposal);
             return (
               <ProposalCard
-                key={realIndex}
+                key={`${month}|${realIndex}|${proposal.comment_id}|${proposal.brand}|${proposal.model}|${proposal.suggested_pattern}`}
+                month={month}
                 proposal={proposal}
+                reviewed={reviewed[realIndex]}
                 check={checks[realIndex]}
                 onReplaceLink={handleReplaceLink}
                 index={realIndex}
@@ -710,11 +722,13 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
 // --- Proposal Card ---
 
 interface ProposalCardProps {
+  month: string;
   proposal: ProposalItem;
+  reviewed?: string;
   check?: LinkCheck;
   onReplaceLink: (index: number, url: string) => Promise<void>;
   index: number;
-  onAccept: (index: number) => void;
+  onAccept: (index: number, edited?: EditedSoap) => void;
   onReject: (index: number) => void;
   rejectingIndex: number | null;
   setRejectingIndex: (index: number | null) => void;
@@ -724,7 +738,9 @@ interface ProposalCardProps {
 }
 
 function ProposalCard({
+  month,
   proposal,
+  reviewed,
   check,
   onReplaceLink,
   index,
@@ -739,6 +755,8 @@ function ProposalCard({
   const isActedOn = !!proposal._status;
   const name = `${proposal.brand} ${proposal.model}`;
   const isLoading = actionLoading === index;
+  const [draft, setDraft] = useState(() => draftOf(proposal));
+  const isEditable = proposal.field === 'soap' && isOpen(proposal);
 
   return (
     <article
@@ -759,14 +777,26 @@ function ProposalCard({
         </div>
 
         <div className='grid grid-cols-1 md:grid-cols-2 gap-3 text-sm'>
-          <div>
-            <span className='text-gray-500'>Brand:</span>{' '}
-            <span className='font-medium'>{proposal.brand}</span>
-          </div>
-          <div>
-            <span className='text-gray-500'>Model/Scent:</span>{' '}
-            <span className='font-medium'>{proposal.model}</span>
-          </div>
+          {isEditable ? (
+            <SoapEntryEditor
+              month={month}
+              index={index}
+              isNewScent={proposal.type !== 'new_pattern'}
+              draft={draft}
+              onChange={setDraft}
+            />
+          ) : (
+            <>
+              <div>
+                <span className='text-gray-500'>Brand:</span>{' '}
+                <span className='font-medium'>{proposal.brand}</span>
+              </div>
+              <div>
+                <span className='text-gray-500'>Model/Scent:</span>{' '}
+                <span className='font-medium'>{proposal.model}</span>
+              </div>
+            </>
+          )}
           {check?.listed_url && (
             <div className='md:col-span-2'>
               <span className='text-gray-500'>Store listing:</span>{' '}
@@ -791,7 +821,7 @@ function ProposalCard({
               <span className='font-medium'>{check.title}</span>
             </div>
           )}
-          {proposal.suggested_pattern && (
+          {!isEditable && proposal.suggested_pattern && (
             <div className='md:col-span-2'>
               <span className='text-gray-500'>Suggested pattern:</span>{' '}
               <code className='bg-gray-100 px-2 py-0.5 rounded text-xs font-mono'>
@@ -826,13 +856,19 @@ function ProposalCard({
           )}
         </div>
 
+        {reviewed && (
+          <p role='status' className='mt-3 text-sm font-medium text-green-800'>
+            {reviewed}
+          </p>
+        )}
+
         {/* Actions */}
         {!isActedOn && (
           <div className='mt-3 flex flex-wrap gap-2 items-center'>
             <Button
               size='sm'
               className='bg-green-600 hover:bg-green-700 text-white'
-              onClick={() => onAccept(index)}
+              onClick={() => onAccept(index, isEditable ? editedSoap(draft) : undefined)}
               disabled={isLoading}
             >
               {isLoading ? 'Accepting...' : 'Accept'}

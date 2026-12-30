@@ -517,3 +517,118 @@ class TestProposalLinks:
         self.accept(client)
         text = (tmp_data_dir / "soaps.yaml").read_text()
         assert "    Cerulean:\n" in text and url not in text
+
+
+class TestEditedEntry:
+    @pytest.fixture(autouse=True)
+    def month(self, client, tmp_data_dir, monkeypatch):
+        import webui.api.validation as validation_mod
+        from sotd.match.tools import proposal_links
+        from sotd.store_feeds.client import Response
+
+        validation_mod._link_checks.clear()
+        page = Response(200, "<title>Cerulean Soap</title>")
+        monkeypatch.setattr(proposal_links, "_open", lambda url: page)
+        TestProposalLinks.set_proposal(
+            tmp_data_dir, comment_id="own", source_url="https://x.example/cerulean"
+        )
+        (tmp_data_dir / "correct_matches").mkdir(exist_ok=True)
+        (tmp_data_dir / "correct_matches" / "soap.yaml").write_text(
+            "House of Mammoth:\n  Tobacconist:\n  - mammoth tobacconist\n"
+        )
+        (tmp_data_dir / "matched").mkdir()
+        texts = {"own": "Mammoth - Cerulean", "b": "mammoth tobacconist", "c": "Other - Thing"}
+        data = [
+            {"id": id_, "soap": {"original": text, "normalized": text}}
+            for id_, text in texts.items()
+        ]
+        (tmp_data_dir / "matched" / "2026-02.json").write_text(json.dumps({"data": data}))
+        self.client, self.dir = client, tmp_data_dir
+
+    def post(self, action, **edits):
+        proposal = {
+            "type": "new_scent",
+            "field": "soap",
+            "brand": "House of Mammoth",
+            "model": "Cerulean",
+            "patterns": ["mammoth.*cerulean"],
+        }
+        body = {"month": "2026-02", "proposal_index": 0, "edited_proposal": proposal | edits}
+        return self.client.post(f"/api/validation/{action}", json=body)
+
+    def catalog(self):
+        return (self.dir / "soaps.yaml").read_text()
+
+    def test_preview_shows_the_entry_and_changes_nothing(self):
+        before = self.catalog()
+        result = self.post("preview-entry", model="Cerulean (Sky)", format="Cream").json()
+        assert result["entry"].splitlines() == [
+            "    Cerulean (Sky): # https://x.example/cerulean",
+            "      format: Cream",
+            "      patterns:",
+            "      - mammoth.*cerulean",
+        ]
+        assert result["own_post"] == {"text": "Mammoth - Cerulean", "matches": True}
+        assert [(r["text"], r["after"], r["result"]) for r in result["posts"]] == [
+            ("Mammoth - Cerulean", "House of Mammoth - Cerulean (Sky)", "matches")
+        ]
+        assert result["confirmed_others"] == []
+        assert self.catalog() == before
+
+    def test_preview_shows_what_a_broad_pattern_also_fits(self):
+        result = self.post("preview-entry", patterns=["mammoth"]).json()
+        kept = [r for r in result["posts"] if r["result"] == "kept"]
+        assert [(r["text"], r["after"]) for r in kept] == [
+            ("mammoth tobacconist", "House of Mammoth - Tobacconist")
+        ]
+        assert result["confirmed_others"] == [
+            {"text": "mammoth tobacconist", "soap": "House of Mammoth - Tobacconist"}
+        ]
+
+    def test_preview_shows_when_its_own_post_does_not_match(self):
+        result = self.post("preview-entry", patterns=["mammoth.*azure"]).json()
+        assert result["own_post"]["matches"] is False
+
+    def test_preview_marks_a_new_brand_and_an_existing_soap(self):
+        assert self.post("preview-entry", brand="Mammut").json()["new_brand"] is True
+        result = self.post("preview-entry", model="tobacconist").json()
+        assert result["in_catalog"] is True and result["entry"] == ""
+
+    @pytest.mark.parametrize("action", ["preview-entry", "accept-proposal"])
+    @pytest.mark.parametrize(
+        "edits",
+        [{"patterns": ["mammoth(("]}, {"patterns": ["x*"]}, {"patterns": [" "]}, {"model": " "}],
+    )
+    def test_bad_entries_are_refused(self, action, edits):
+        before = self.catalog()
+        resp = self.post(action, **edits)
+        assert resp.status_code == 400 and resp.json()["detail"]
+        assert self.catalog() == before
+
+    def test_accept_writes_what_the_preview_showed(self):
+        edits = {"model": "Cerulean (Sky)", "patterns": ["mammoth.*cerulean", "mammoth.*sky"]}
+        entry = self.post("preview-entry", **edits).json()["entry"]
+        assert self.post("accept-proposal", **edits).status_code == 200
+        assert entry in self.catalog() and "- mammoth.*sky" in entry
+        saved = json.loads((self.dir / "proposed" / "2026-02.json").read_text())["proposals"][0]
+        assert (saved["model"], saved["patterns"]) == (edits["model"], edits["patterns"])
+
+    def test_new_pattern_goes_to_the_scent_whatever_its_case(self):
+        edits = {"type": "new_pattern", "model": "tobacconist", "patterns": ["mammoth.*tobac"]}
+        entry = self.post("preview-entry", **edits).json()["entry"]
+        assert entry.strip() == "- mammoth.*tobac"
+
+    def test_new_pattern_with_another_name_adds_a_soap(self):
+        edits = {"type": "new_pattern", "brand": "Mammut", "model": "Azure"}
+        result = self.post("preview-entry", **edits).json()
+        assert result["new_brand"] is True and "Mammut:" in result["entry"]
+
+    def test_preview_sees_a_catalog_changed_since_the_last_one(self):
+        self.post("preview-entry")
+        catalog = self.dir / "soaps.yaml"
+        entry = "    Azure:\n      patterns:\n      - mammoth.*cerul\n"
+        catalog.write_text(
+            self.catalog().replace("    Tobacconist:\n", entry + "    Tobacconist:\n")
+        )
+        (post,) = self.post("preview-entry").json()["posts"]
+        assert post["before"] == "House of Mammoth - Azure"

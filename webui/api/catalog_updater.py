@@ -15,7 +15,11 @@ from typing import Optional
 import yaml
 
 from sotd.match.tools.proposal_links import in_catalog
+from sotd.store_feeds.matching import normalize
 from sotd.utils.yaml_edit import add_comment, save_yaml, write_atomically
+
+# The C parser is many times faster, but not every PyYAML build has it
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 
 class CatalogUpdater:
@@ -38,7 +42,7 @@ class CatalogUpdater:
     def _load_catalog(self, field: str) -> dict:
         path = self.data_dir / self.CATALOG_FILES[field]
         with open(path, "r", encoding="utf-8") as f:
-            return yaml.safe_load(f) or {}
+            return yaml.load(f, Loader=_LOADER) or {}
 
     def _save_catalog(self, field: str, data: dict) -> None:
         """Write the changes only, atomically; the file's comments stay."""
@@ -54,7 +58,7 @@ class CatalogUpdater:
     # Soap operations
     # ------------------------------------------------------------------
 
-    def add_soap_scent(self, brand: str, scent: str, patterns: list[str]) -> None:
+    def add_soap_scent(self, brand: str, scent: str, patterns: list[str], format: str = "") -> None:
         """Add a new scent to an existing soap brand.
 
         Raises:
@@ -68,20 +72,46 @@ class CatalogUpdater:
             raise ValueError(f"Scent '{scent}' already exists for brand '{brand}'")
         if "scents" not in catalog[brand]:
             catalog[brand]["scents"] = {}
-        catalog[brand]["scents"][scent] = {"patterns": patterns}
+        catalog[brand]["scents"][scent] = self._soap_entry(patterns, format)
         catalog[brand]["scents"] = dict(sorted(catalog[brand]["scents"].items()))
         self._save_catalog("soap", catalog)
 
-    def add_soap_brand(self, brand: str, scent: str, patterns: list[str]) -> None:
+    def add_soap_brand(self, brand: str, scent: str, patterns: list[str], format: str = "") -> None:
         """Add a brand, matched by its name, with its first scent, in alphabetical order."""
         catalog = self._load_catalog("soap")
         pattern = re.sub(r"([.^$*+?{}\[\]\\|()])", r"\\\1", brand.lower())
-        entry = {"patterns": [pattern], "scents": {scent: {"patterns": patterns}}}
+        entry = {"patterns": [pattern], "scents": {scent: self._soap_entry(patterns, format)}}
         names = list(catalog)
         later = (i for i, name in enumerate(names) if str(name).casefold() > brand.casefold())
         position = next(later, len(names))
         items = list(catalog.items())
         self._save_catalog("soap", dict(items[:position] + [(brand, entry)] + items[position:]))
+
+    @staticmethod
+    def _soap_entry(patterns: list[str], format: str) -> dict:
+        return ({"format": format} if format else {}) | {"patterns": patterns}
+
+    def soap_names(self, brand: str, scent: str) -> tuple[str, str] | None:
+        """How the catalog writes a scent, or None if it does not have it."""
+        for name, entry in self._load_catalog("soap").items():
+            for known in (entry or {}).get("scents") or {}:
+                if normalize(str(name)) == normalize(brand) and normalize(str(known)) == normalize(
+                    scent
+                ):
+                    return name, known
+        return None
+
+    def apply_soap(self, proposal: dict, link: str = "") -> None:
+        """Apply a soap proposal whose ``patterns`` were checked, noting a new scent's link."""
+        brand, scent, patterns = proposal["brand"], proposal["model"], proposal["patterns"]
+        if proposal["type"] == "new_pattern":
+            for pattern in patterns:
+                self.add_soap_pattern(brand, scent, pattern)
+            return
+        is_known = brand in self._load_catalog("soap")
+        add = self.add_soap_scent if is_known else self.add_soap_brand
+        add(brand, scent, patterns, proposal.get("format") or "")
+        self.note_soap_link(brand, scent, link)
 
     def has_soap_scent(self, brand: str, scent: str) -> bool:
         return in_catalog(self._load_catalog("soap"), brand, scent)

@@ -1289,6 +1289,8 @@ export interface ProposalItem {
   brand: string;
   model: string;
   suggested_pattern: string;
+  patterns?: string[];
+  format?: string;
   suggested_entry?: Record<string, unknown>;
   evidence: string[];
   source_url?: string;
@@ -1318,6 +1320,32 @@ export interface LinkCheck {
   listed_title: string;
   listed_url: string;
   listed_last_seen: string;
+}
+
+export interface EditedSoap {
+  brand: string;
+  model: string;
+  patterns: string[];
+  format: string;
+}
+
+export interface PreviewPost {
+  text: string;
+  count: number;
+  before: string;
+  after: string;
+  /** matches: becomes this soap; kept: fits, but another soap wins; changed: a side effect */
+  result: 'matches' | 'kept' | 'changed';
+}
+
+export interface EntryPreview {
+  entry: string;
+  new_brand: boolean;
+  in_catalog: boolean;
+  own_post: { text: string; matches: boolean } | null;
+  posts: PreviewPost[];
+  confirmed_others: { text: string; soap: string }[];
+  confirmed_others_total: number;
 }
 
 export interface ValidatedMonths {
@@ -1381,10 +1409,24 @@ export const updateLink = async (
   return response.data;
 };
 
+/** Show what accepting an edited soap would add and which posts it would match. */
+export const previewEntry = async (
+  month: string,
+  proposalIndex: number,
+  edited: EditedSoap
+): Promise<EntryPreview> => {
+  const response = await api.post('/validation/preview-entry', {
+    month,
+    proposal_index: proposalIndex,
+    edited_proposal: edited,
+  });
+  return response.data;
+};
+
 export const acceptProposal = async (
   month: string,
   proposalIndex: number,
-  editedProposal?: Record<string, unknown>
+  editedProposal?: EditedSoap
 ): Promise<{ success: boolean; message: string }> => {
   try {
     const response = await api.post('/validation/accept-proposal', {

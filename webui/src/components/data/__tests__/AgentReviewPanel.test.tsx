@@ -1,11 +1,21 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AgentReviewPanel from '../AgentReviewPanel';
-import { getLinkChecks, LinkCheck, ProposalItem, ProposedData, updateLink } from '@/services/api';
+import {
+  acceptProposal,
+  EntryPreview,
+  getLinkChecks,
+  LinkCheck,
+  previewEntry,
+  ProposalItem,
+  ProposedData,
+  updateLink,
+} from '@/services/api';
 
 jest.mock('@/services/api', () => ({
   getLinkChecks: jest.fn(),
   updateLink: jest.fn(),
+  previewEntry: jest.fn(),
   acceptProposal: jest.fn(),
   rejectProposal: jest.fn(),
   bulkApproveVerified: jest.fn(),
@@ -13,6 +23,8 @@ jest.mock('@/services/api', () => ({
 
 const mockChecks = getLinkChecks as jest.Mock;
 const mockUpdateLink = updateLink as jest.Mock;
+const mockPreview = previewEntry as jest.Mock;
+const mockAccept = acceptProposal as jest.Mock;
 
 const proposal = (model: string, extra: Partial<ProposalItem> = {}): ProposalItem => ({
   type: 'new_scent',
@@ -144,5 +156,101 @@ describe('AgentReviewPanel proposals', () => {
     expect(mockChecks).toHaveBeenCalledTimes(1);
     rerender(panel(data([proposal('Yue')]), { loading: true, month: '2026-11' }));
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
+  });
+});
+
+describe('editing a soap', () => {
+  const preview = (extra: Partial<EntryPreview> = {}): EntryPreview => ({
+    entry: '    Yue (Moon):\n      patterns:\n      - stirling.*yue',
+    new_brand: false,
+    in_catalog: false,
+    own_post: { text: 'Stirling - Yue', matches: true },
+    posts: [],
+    confirmed_others: [],
+    confirmed_others_total: 0,
+    ...extra,
+  });
+  const retype = async (label: string, text: string) => {
+    const input = card('Yue').getByLabelText(label);
+    await userEvent.clear(input);
+    await userEvent.type(input, text);
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockChecks.mockResolvedValue({});
+    mockPreview.mockResolvedValue(preview());
+    mockAccept.mockResolvedValue({ success: true, message: 'Added Stirling - Yue (Moon)' });
+  });
+
+  test('accepts the edited name and patterns, and says what was added', async () => {
+    render(panel(data([proposal('Yue')])));
+    await retype('Scent', 'Yue (Moon)');
+    await retype('Patterns (one per line)', 'stirling.*yue{enter}{enter}stirling.*moon');
+    await userEvent.selectOptions(card('Yue').getByLabelText('Format'), 'Cream');
+    await userEvent.click(card('Yue').getByRole('button', { name: 'Accept' }));
+    expect(mockAccept).toHaveBeenCalledWith('2026-12', 0, {
+      brand: 'Stirling',
+      model: 'Yue (Moon)',
+      patterns: ['stirling.*yue', 'stirling.*moon'],
+      format: 'Cream',
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent('Added Stirling - Yue (Moon)');
+  });
+
+  test('keeps an accepted soap in place, so that the next one does not move up', async () => {
+    const soaps = [proposal('Yue'), proposal('Eggnog')];
+    const { rerender } = render(panel(data(soaps)));
+    await userEvent.click(card('Yue').getByRole('button', { name: 'Accept' }));
+    rerender(panel(data([{ ...soaps[0], _status: 'accepted' }, soaps[1]])));
+    const names = screen.getAllByRole('article').map(a => a.getAttribute('aria-label'));
+    expect(names).toEqual(['Stirling Yue', 'Stirling Eggnog']);
+    expect(card('Yue').getByRole('status')).toHaveTextContent('Added Stirling - Yue (Moon)');
+    expect(card('Yue').queryByRole('button', { name: 'Accept' })).not.toBeInTheDocument();
+  });
+
+  test('tests an edit and shows the entry and the posts', async () => {
+    mockPreview.mockResolvedValue(
+      preview({
+        own_post: { text: 'Stirling - Yue', matches: false },
+        posts: [
+          { text: 'yue soap', count: 2, before: '', after: 'Stirling - Yue', result: 'matches' },
+        ],
+        confirmed_others: [{ text: 'moon yue', soap: 'Zingari - Moon' }],
+        confirmed_others_total: 1,
+      })
+    );
+    render(panel(data([proposal('Yue')])));
+    await retype('Patterns (one per line)', 'yue');
+    await userEvent.click(card('Yue').getByRole('button', { name: 'Test' }));
+    expect(await screen.findByText(/Yue \(Moon\):/)).toBeInTheDocument();
+    expect(mockPreview.mock.calls[0][2].patterns).toEqual(['yue']);
+    expect(card('Yue').getByText(/Does not match the post it came from/)).toBeInTheDocument();
+    expect(card('Yue').getByText(/×2: unmatched → Stirling - Yue/)).toBeInTheDocument();
+    expect(card('Yue').getByText(/also fits 1 confirmed entry/)).toBeInTheDocument();
+  });
+
+  test('hides a test result once the entry changes', async () => {
+    render(panel(data([proposal('Yue')])));
+    await userEvent.click(card('Yue').getByRole('button', { name: 'Test' }));
+    await screen.findByText(/Matches the post it came from/);
+    await retype('Scent', 'Yu');
+    expect(screen.queryByText(/Matches the post it came from/)).not.toBeInTheDocument();
+    expect(card('Yue').getByText('Changed since the last test.')).toBeInTheDocument();
+  });
+
+  test("shows the server's reason when a pattern is wrong", async () => {
+    mockPreview.mockRejectedValue({ response: { data: { detail: "'x((' is not valid" } } });
+    render(panel(data([proposal('Yue')])));
+    await userEvent.click(card('Yue').getByRole('button', { name: 'Test' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("'x((' is not valid");
+  });
+
+  test('forgets edits when another month is shown', async () => {
+    const { rerender } = render(panel(data([proposal('Yue')])));
+    await retype('Scent', 'Wrong');
+    rerender(panel(data([proposal('Yue')], '2026-11'), { month: '2026-11' }));
+    expect(card('Yue').getByLabelText('Scent')).toHaveValue('Yue');
+    await screen.findByText(/to look at/);
   });
 });
