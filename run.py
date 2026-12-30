@@ -895,7 +895,7 @@ Pipeline Phases:
   aggregate  - Generate statistical summaries
   report     - Generate hardware and software reports
   community  - Fetch all posts + full comment trees (community context sidecar)
-  stores     - Update the local index of store product feeds (sidecar)
+  stores     - Update the store product index (stopped: against Shopify's API terms, see CLAUDE.md)
 
 Examples:
   # Run individual phases (defaults to previous month)
@@ -914,7 +914,6 @@ Examples:
   python run.py aggregate --month 2025-01
   python run.py report --month 2025-01 --type hardware
   python run.py community --month 2025-05 --force  # Fetch community context
-  python run.py stores  # Update the store product index if over 24 hours old
   
   # Run complete pipeline (all phases, defaults to previous month)
   python run.py

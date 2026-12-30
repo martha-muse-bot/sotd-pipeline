@@ -81,14 +81,6 @@ The store feed index used along the way is optional. A fresh clone without one w
 is verified by web search instead. The only data this command needs is `data/matched/{MONTH}.json`,
 which the pipeline creates (`python run.py --month {MONTH} --force fetch:match`).
 
-If the index was available, also add any newly found stores to it, once per month:
-
-```bash
-python -m sotd.store_feeds add-hosts --month {MONTH}
-```
-
-Give it a timeout of 5 minutes. If this fails, report it and continue.
-
 ## Step 2: Single convert pass
 
 After Step 1 finishes for every month, run **one** convert using the same `--month` or `--range` the user passed (do not issue per-month convert calls):
@@ -120,7 +112,6 @@ Remind the user:
 - Review `data/proposed/soaps.yaml` (range) or `data/proposed/soaps/{MONTH}.yaml` (single month).
 - Copy accepted brands/scents into `data/soaps.yaml` manually.
 - This command never edits `data/soaps.yaml`.
-- If `data/store_feed_hosts.txt` changed, commit it so later index updates include the new stores.
 
 ## Contrast
 

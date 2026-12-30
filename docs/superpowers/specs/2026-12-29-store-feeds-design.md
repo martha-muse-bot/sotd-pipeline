@@ -1,5 +1,10 @@
 # Store feeds index: design
 
+> **Stopped 2026-12-30.** Shopify's [API terms](https://www.shopify.com/legal/api-terms) prohibit
+> systematic data collection and building a product index, and its staff say that covers these
+> feeds. The nightly update, the snapshot copy and the refresh before lookups are removed; an
+> existing index can still be searched. The rest of this document describes the original design.
+
 ## Why
 
 Every month brings dozens of new soaps. Before one enters `soaps.yaml`, the operator confirms it

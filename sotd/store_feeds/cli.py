@@ -21,9 +21,9 @@ from urllib.parse import urlsplit
 
 from sotd.store_feeds.client import download
 from sotd.store_feeds.db import FeedIndex, Listing
-from sotd.store_feeds.freshness import ensure_fresh
 from sotd.store_feeds.hosts import HOSTS_FILE, add_hosts, load_hosts
 from sotd.store_feeds.matching import Match, Matcher, link_status, normalize
+from sotd.store_feeds.run import latest_path
 from sotd.utils.data_dir import get_data_dir
 
 SEARCH_LIMIT = 40
@@ -44,7 +44,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"File not found: {e.filename}", file=sys.stderr)
         return 1
     try:
-        with FeedIndex(ensure_fresh(data_dir)) as index:
+        path = latest_path(data_dir)
+        if not path.is_file():
+            raise FileNotFoundError("there is none here")
+        with FeedIndex(path) as index:
             listings = list(index.listings())
     except (OSError, sqlite3.Error) as e:
         print(f"Store index not available: {e}", file=sys.stderr)

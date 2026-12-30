@@ -92,9 +92,6 @@ Run this once, before dispatching the soap agents:
 python -m sotd.store_feeds match --month {MONTH} --json --optional
 ```
 
-Give the command a timeout of 10 minutes. It usually answers in seconds, but an index over 24 hours
-old is updated first, which can take about 6 minutes and prints progress on stderr.
-
 It looks the month's new soaps up in a local index of store product feeds. The index is
 **optional**: if the command fails or prints `"available": false`, show the last line of its stderr
 and carry on; the agents then verify every scent by web search. Otherwise keep each soap agent's

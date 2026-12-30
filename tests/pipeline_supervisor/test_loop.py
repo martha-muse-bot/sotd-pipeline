@@ -5,8 +5,6 @@ import pytest
 
 from sotd.pipeline_supervisor.loop import run_nightly, sync_match_inputs
 from sotd.pipeline_supervisor.metrics import (
-    consecutive_failures,
-    last_run_status,
     phase_duration_seconds,
     run_duration_seconds,
 )
@@ -91,7 +89,7 @@ def test_single_monthly_command_per_month(tmp_path, monkeypatch):
         months=("2026-10", "2026-09"),
         all_months=("2026-10", "2026-05"),
     )
-    pipeline_calls = [c for c in calls if c[:2] == ["python", "run.py"] and "stores" not in c]
+    pipeline_calls = [c for c in calls if c[:2] == ["python", "run.py"]]
     assert pipeline_calls == [
         ["python", "run.py", "--month", "2026-10", "--force", "fetch:aggregate"],
         ["python", "run.py", "--month", "2026-09", "--force", "fetch:aggregate"],
@@ -827,92 +825,3 @@ def test_failed_catchup_counts_as_a_failed_run(tmp_path, monkeypatch, fail_on):
     assert result.phases["catchup"] is False
     assert consecutive_failures._value.get() == 1
     assert runs_total.labels(outcome="failed")._value.get() == failed_before + 1
-
-
-STORES = ["python", "run.py", "stores", "--force"]
-
-
-def _stores_night(tmp_path, monkeypatch, runner):
-    repo, data, bundle = setup_dirs(tmp_path)
-    (data / ".catalog_hash").write_text("h1")
-    monkeypatch.setattr("sotd.pipeline_supervisor.loop.catalog_hash", lambda d: "h1")
-    return run_nightly(
-        repo_dir=repo,
-        data_dir=data,
-        bundle_dir=bundle,
-        runner=runner,
-        months=("2026-10",),
-        all_months=("2026-05", "2026-10"),
-    )
-
-
-def _runner(calls, failing=()):
-    def runner(cmd, **kw):
-        calls.append(cmd)
-        code = 1 if any(word in cmd for word in failing) else 0
-        return subprocess.CompletedProcess(cmd, code, stdout="", stderr="")
-
-    return runner
-
-
-def _stores_status():
-    return last_run_status.labels(phase="stores")._value.get()
-
-
-def test_stores_runs_last_with_force(tmp_path, monkeypatch):
-    calls = []
-    _stores_night(tmp_path, monkeypatch, _runner(calls))
-    assert calls[-1] == STORES
-    assert calls.count(STORES) == 1
-    assert _stores_status() == 1
-
-
-def test_stores_failure_does_not_change_run_outcome(tmp_path, monkeypatch):
-    result = _stores_night(tmp_path, monkeypatch, _runner([], failing=("stores",)))
-    assert _stores_status() == 0
-    assert "stores" not in result.phases
-    assert consecutive_failures._value.get() == 0
-
-
-def test_stores_runs_even_when_pipeline_failed(tmp_path, monkeypatch):
-    calls = []
-    result = _stores_night(tmp_path, monkeypatch, _runner(calls, failing=("pull",)))
-    assert result.phases == {"pull": False}
-    assert calls[-1] == STORES
-
-
-def test_metrics_persisted_before_stores_starts(tmp_path, monkeypatch):
-    events = []
-    monkeypatch.setattr(
-        "sotd.pipeline_supervisor.loop.persist_metrics_state", lambda: events.append("persist")
-    )
-
-    def runner(cmd, **kw):
-        if cmd == STORES:
-            events.append("stores")
-        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
-
-    _stores_night(tmp_path, monkeypatch, runner)
-    assert events == ["persist", "stores"]
-
-
-def test_stores_has_a_timeout_above_its_own_limit(tmp_path, monkeypatch):
-    timeouts = []
-
-    def runner(cmd, **kw):
-        if cmd == STORES:
-            timeouts.append(kw.get("timeout"))
-        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
-
-    _stores_night(tmp_path, monkeypatch, runner)
-    assert timeouts == [7 * 3600]
-
-
-def test_stores_timeout_is_a_failed_step_not_a_crash(tmp_path, monkeypatch):
-    def runner(cmd, **kw):
-        if cmd == STORES:
-            raise subprocess.TimeoutExpired(cmd, 1)
-        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
-
-    _stores_night(tmp_path, monkeypatch, runner)
-    assert _stores_status() == 0

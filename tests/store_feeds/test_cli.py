@@ -98,7 +98,7 @@ def test_optional_without_index(data_dir, capsys):
     assert cli.main([*args, "--optional"]) == 0
     out = capsys.readouterr()
     assert json.loads(out.out) == {"available": False, "matches": []}
-    assert len(out.err.splitlines()) == 1 and "python run.py stores" in out.err
+    assert len(out.err.splitlines()) == 1 and "Store index not available" in out.err
     assert cli.main(args) == 1
 
 
