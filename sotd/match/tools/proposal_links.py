@@ -24,7 +24,7 @@ import yaml
 from sotd.match.tools.proposed_soaps_to_yaml import SKIP_STATUSES, load_proposals
 from sotd.store_feeds.client import FetchError, Response, fetch
 from sotd.store_feeds.db import FeedIndex
-from sotd.store_feeds.matching import Matcher, normalize
+from sotd.store_feeds.matching import Matcher, is_shave_soap_title, normalize
 from sotd.store_feeds.run import latest_path
 
 LINK_SECONDS = 20
@@ -38,6 +38,7 @@ _TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
 _META = re.compile(r"<meta\b[^>]*>", re.I)
 _ATTRIBUTE = re.compile(r"""([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 _HIDDEN = re.compile(r"<(script|style|noscript|template)\b.*?</\1\s*>|<!--.*?-->", re.I | re.S)
+_OPTION = re.compile(r'"public_title":"([^"]+)"')  # a Shopify product's own options
 _TAG = re.compile(r"<[^>]+>")
 
 _open = partial(fetch, max_seconds=LINK_SECONDS, user_agent="sotd-link-check")
@@ -93,9 +94,26 @@ def check_links(
     with ThreadPoolExecutor(WORKERS) as pool:
         list(pool.map(work, queues))
     return [
-        _judge(p.get("model") or "", url, answers[url]) if url else LinkCheck("no_link")
+        (
+            _with_seen_listing(p, url, _judge(p.get("model") or "", url, answers[url]))
+            if url
+            else LinkCheck("no_link")
+        )
         for p, url in zip(proposals, urls)
     ]
+
+
+def _with_seen_listing(proposal: dict[str, Any], url: str, check: LinkCheck) -> LinkCheck:
+    """Accept a dropped listing whose title (``seen_title``) a web search still showed."""
+    title = proposal.get("seen_title") or ""
+    if (
+        check.status == "gone"
+        and not _is_wsdb(url)
+        and is_shave_soap_title(title)
+        and _names(proposal.get("model") or "", title)
+    ):
+        return replace(check, listed_title=title, listed_url=url)
+    return check
 
 
 def add_listings(
@@ -168,11 +186,17 @@ def _judge(scent: str, url: str, answer: Response | str) -> LinkCheck:
     status: Status = "not_mentioned"
     if any(_names(scent, title) for title in (page_title, social_title)):
         status = "found"
-    elif _names(scent, _TAG.sub(" ", _HIDDEN.sub(" ", answer.text))):
+    elif _names(scent, _TAG.sub(" ", _HIDDEN.sub(" ", answer.text))) or any(
+        _names(scent, option.replace(r"\u0026", "&")) for option in _OPTION.findall(answer.text)
+    ):
         status = "mentioned"
-    if status != "not_mentioned" and urlsplit(url).netloc.removeprefix("www.") == WSDB:
+    if status != "not_mentioned" and _is_wsdb(url):
         status = "wsdb"
     return LinkCheck(status, social_title or page_title, image)
+
+
+def _is_wsdb(url: str) -> bool:
+    return urlsplit(url).netloc.removeprefix("www.") == WSDB
 
 
 def _head(text: str) -> tuple[str, dict[str, str]]:
@@ -192,8 +216,13 @@ def _unescape(text: str) -> str:
 
 
 def _names(scent: str, text: str) -> bool:
-    words = normalize(re.sub(r"\(.*?\)", "", scent)) or normalize(scent)
-    return bool(words) and f" {words} " in f" {normalize(_unescape(text))} "
+    words = _words(re.sub(r"\(.*?\)", "", scent)) or _words(scent)
+    return bool(words) and f" {words} " in f" {_words(_unescape(text))} "
+
+
+def _words(text: str) -> str:
+    """Normalized words without "and", which some write as a sign or leave out."""
+    return " ".join(word for word in normalize(text).split() if word != "and")
 
 
 def main(argv: list[str] | None = None) -> int:

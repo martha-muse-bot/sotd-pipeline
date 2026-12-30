@@ -97,6 +97,8 @@ Search the web once more for each listed soap. Only use an address that a search
 In `data/proposed/{MONTH}.json`, at the item's `index`:
 
 - **Found a page:** replace `source_url` and `research`.
+- **A search result shows a store's listing whose page is gone:** put that result's address in
+  `source_url` and its exact title in `seen_title`. The listing is proof enough.
 - **Found nothing:** keep the proposal and start its `research` with "Link not confirmed:". A dead
   link does not prove that a soap is made up. If only WSDB has it, start with
   "Not verified (WSDB only):" instead.

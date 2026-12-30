@@ -779,7 +779,9 @@ function ProposalCard({
                 {check.listed_title}
               </a>{' '}
               <span className='text-gray-500'>
-                (last seen {check.listed_last_seen.slice(0, 10)})
+                {check.listed_last_seen
+                  ? `(last seen ${check.listed_last_seen.slice(0, 10)})`
+                  : '(seen in a web search, no longer listed)'}
               </span>
             </div>
           )}

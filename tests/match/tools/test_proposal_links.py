@@ -222,3 +222,43 @@ def test_a_store_listing_replaces_a_dead_link_as_proof(store_index):
     soaps = [proposal("Dead")]
     (check,) = add_listings(store_index, soaps, check_links(soaps, get=serve("", 404)))
     assert check.proof(URL) == "https://shop.example/products/dead"
+
+
+SEEN = "B Yue F Base Shave Soap"
+
+
+def test_dropped_listing_that_a_search_showed_confirms_the_soap():
+    (check,) = check_links([proposal("Yue", seen_title=SEEN)], get=serve("", 404))
+    assert (check.status, check.confirmed, check.listed_title) == ("gone", True, SEEN)
+    assert check.proof(URL) == URL
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"seen_title": "B Mellon Shave Soap"},
+        {"seen_title": "B Yue Aftershave Splash"},
+        {"seen_title": SEEN, "source_url": "https://wetshavingdatabase.com/software/b-yue-soap/"},
+    ],
+)
+def test_seen_title_must_be_a_store_listing_of_the_soap(extra):
+    (check,) = check_links([proposal("Yue", **extra)], get=serve("", 404))
+    assert not check.confirmed
+
+
+def test_seen_title_does_not_vouch_for_a_page_that_opens_without_the_soap():
+    (check,) = check_links([proposal("Yue", seen_title=SEEN)], get=serve(page("Home")))
+    assert (check.status, check.confirmed) == ("not_mentioned", False)
+
+
+def test_product_option_is_mentioned():
+    for option in ("Bamboo + Teakwood", r"Bamboo \u0026 Teakwood"):
+        script = f'<script>{{"id":4,"public_title":"{option}"}}</script>'
+        check = check_link("Bamboo & Teakwood", URL, get=serve(page("Shave Soaps", body=script)))
+        assert check.status == "mentioned", option
+
+
+def test_and_in_a_scent_may_be_written_as_a_sign():
+    for title in ("Oak + Moss", "Oak & Moss", "Oak and Moss", "Oak, Moss"):
+        assert check_link("Oak & Moss", URL, get=serve(page(title))).status == "found", title
+    assert check_link("Sandalwood", URL, get=serve(page("Sand and wood"))).status != "found"

@@ -19,6 +19,10 @@ _NEUTRAL = _SUFFIXES | frozenset(
     "shave shaving cream puck stick croap tallow vegan artisan base aftershave after splash balm"
     " scent scented edition limited by in with for the set refill oz ml g".split()
 )
+# A vendor made up of these names a kind of product, not a maker
+_KINDS = frozenset(
+    "shave shaving bath body bar soap soaps cream aftershave splash balm balms and".split()
+)
 _SHAVE_SOAP = re.compile(r"\bshav\w* (soap|cream|puck|croap|stick)\b|\bcroap\b")
 _ACCESSORY = re.compile(r"\b(bowl|brush|dish|scuttle|stand|holder|mug)\b")
 _OTHER_FORMAT = re.compile(
@@ -96,9 +100,9 @@ def _brand_key(normalized: str) -> str:
 
 
 def _is_brand(key: str, entry: _Entry) -> bool:
-    if entry.vendor:
+    if not _KINDS.issuperset(entry.vendor.split()):
         return _starts_with(key, entry.vendor) or _starts_with(key, entry.title)
-    # Only without a vendor: a retailer's hostname says nothing about who made a product
+    # Only without a maker in the vendor field: a retailer's hostname says nothing about who made a product
     host = entry.listing.store.replace("-", "").removeprefix("www.").removeprefix("the")
     return _starts_with(key, entry.title) or (len(key) >= 4 and host.startswith(key))
 
@@ -137,6 +141,12 @@ def _is_shave_soap(entry: _Entry) -> bool:
     product = entry.listing.product
     labels = f"{normalize(product.product_type)} | {normalize(product.handle)}"
     return bool(_SHAVE_SOAP.search(labels)) and not _OTHER_FORMAT.search(entry.title)
+
+
+def is_shave_soap_title(title: str) -> bool:
+    """Whether a listing's title alone says that it is a shaving soap."""
+    title = normalize(title)
+    return bool(_SHAVE_SOAP.search(title)) and not _ACCESSORY.search(title)
 
 
 def link_status(url: str, *, get: Callable[[str], Any] = fetch) -> Literal["ok", "gone", "unknown"]:

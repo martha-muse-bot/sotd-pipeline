@@ -140,3 +140,11 @@ def test_exact_scent_beats_longer_scent_name(scent, exact, other):
         (exact, True),
         (other, False),
     ]
+
+
+def test_shop_that_uses_the_vendor_field_for_the_kind_of_product():
+    product = Product("xenios", "Xenios - Shave Soap and Aftershave Set", "Shave Soap", "", "", "")
+    listing = Listing("hearthandaltarshop.com", product, "", "", False)
+    (match,) = Matcher([listing]).find("Hearth and Altar", "Xenios")
+    assert match.is_shave_soap and match.is_exact_scent
+    assert Matcher([listing]).find("Shave Soap Co.", "Xenios") == []
