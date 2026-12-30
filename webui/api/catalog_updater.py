@@ -8,10 +8,15 @@ All writes are atomic: data is written to a .tmp file first, then moved into
 place, so a crash mid-write cannot corrupt the catalog.
 """
 
+import re
 from pathlib import Path
 from typing import Optional
 
 import yaml
+
+from sotd.match.tools.proposal_links import in_catalog
+
+from .yaml_additions import insert_additions
 
 
 class CatalogUpdater:
@@ -37,18 +42,12 @@ class CatalogUpdater:
             return yaml.safe_load(f) or {}
 
     def _save_catalog(self, field: str, data: dict) -> None:
-        """Atomic write: dump to .tmp then replace the original."""
+        """Atomic write: add the new entries to a .tmp copy, then replace the original."""
         path = self.data_dir / self.CATALOG_FILES[field]
         tmp_path = path.with_suffix(".tmp")
         try:
-            with open(tmp_path, "w", encoding="utf-8") as f:
-                yaml.dump(
-                    data,
-                    f,
-                    default_flow_style=False,
-                    allow_unicode=True,
-                    sort_keys=False,
-                )
+            text = insert_additions(path.read_text(encoding="utf-8"), data)
+            tmp_path.write_text(text, encoding="utf-8")
             tmp_path.replace(path)
         except Exception:
             if tmp_path.exists():
@@ -76,6 +75,20 @@ class CatalogUpdater:
         catalog[brand]["scents"][scent] = {"patterns": patterns}
         catalog[brand]["scents"] = dict(sorted(catalog[brand]["scents"].items()))
         self._save_catalog("soap", catalog)
+
+    def add_soap_brand(self, brand: str, scent: str, patterns: list[str]) -> None:
+        """Add a brand, matched by its name, with its first scent, in alphabetical order."""
+        catalog = self._load_catalog("soap")
+        pattern = re.sub(r"([.^$*+?{}\[\]\\|()])", r"\\\1", brand.lower())
+        entry = {"patterns": [pattern], "scents": {scent: {"patterns": patterns}}}
+        names = list(catalog)
+        later = (i for i, name in enumerate(names) if str(name).casefold() > brand.casefold())
+        position = next(later, len(names))
+        items = list(catalog.items())
+        self._save_catalog("soap", dict(items[:position] + [(brand, entry)] + items[position:]))
+
+    def has_soap_scent(self, brand: str, scent: str) -> bool:
+        return in_catalog(self._load_catalog("soap"), brand, scent)
 
     def add_soap_pattern(self, brand: str, scent: str, pattern: str) -> None:
         """Add a regex pattern to an existing soap scent.
@@ -212,11 +225,9 @@ class CatalogUpdater:
         if ptype == "new_scent":
             if field != "soap":
                 raise ValueError(f"new_scent is only valid for soap, got field: {field}")
-            self.add_soap_scent(
-                proposal["brand"],
-                proposal["model"],
-                [proposal["suggested_pattern"]],
-            )
+            is_known = proposal["brand"] in self._load_catalog("soap")
+            add = self.add_soap_scent if is_known else self.add_soap_brand
+            add(proposal["brand"], proposal["model"], [proposal["suggested_pattern"]])
         elif ptype == "new_pattern":
             self._apply_new_pattern(proposal, field)
         elif ptype == "new_product":

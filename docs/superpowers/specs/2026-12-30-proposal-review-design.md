@@ -1,0 +1,26 @@
+# Reviewing proposed soaps: design
+
+**Why:** confirming that dozens of new soaps a month are real means opening every proposed link by
+hand. In December 2026, 13 of 48 links were dead.
+
+**What:** the existing Agent Review panel checks the links itself and shows each soap next to its
+page title and photo, so that accepting or rejecting takes a glance.
+
+## Rules
+
+- Each link is opened once, at most two at a time per site, only for proposals still open.
+- **Confirmed:** the page title names the scent, or a store lists the shaving soap in the local store
+  index. A listing is proof enough even if the link is dead.
+- A page on the Wet Shaving Database does not confirm by itself, because its entries are
+  user-submitted.
+- A dead link or a page that does not name the scent means "search again", never "reject".
+- A page that refuses automated visits is "couldn't check"; the link is there to open by hand.
+- Photos load from the store's page while reviewing. Only the link is saved, in the proposal file.
+- Soaps already in the catalog are hidden. Accept adds the scent, and the brand if it is new, and leaves every
+  other line of the catalog as it is, comments included.
+
+## Approaches
+
+- **Extend the Agent Review panel (chosen):** it already lists, accepts and rejects proposals.
+- **A generated HTML file:** no server needed, but it could not save decisions.
+- **Shopify's Global Catalog:** fast, but its terms allow only shopper experiences.

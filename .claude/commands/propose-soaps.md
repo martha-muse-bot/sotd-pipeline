@@ -81,6 +81,28 @@ The store feed index used along the way is optional. A fresh clone without one w
 is verified by web search instead. The only data this command needs is `data/matched/{MONTH}.json`,
 which the pipeline creates (`python run.py --month {MONTH} --force fetch:match`).
 
+### Check the links
+
+For each month, once its proposals are written:
+
+```bash
+python -m sotd.match.tools.proposal_links --month {MONTH} --json
+```
+
+It opens every new scent's link once and lists in `needs_search` those whose page is gone, does not
+name the scent, or is missing. Give it a timeout of 3 minutes. Soaps that a store lists in the
+local store index are left out, because the listing is proof enough even when the link is dead.
+
+Search the web once more for each listed soap. Only use an address that a search result showed.
+In `data/proposed/{MONTH}.json`, at the item's `index`:
+
+- **Found a page:** replace `source_url` and `research`.
+- **Found nothing:** keep the proposal and start its `research` with "Link not confirmed:". A dead
+  link does not prove that a soap is made up.
+
+Run the check once more and report how many are left. If the check itself fails, report it and
+continue.
+
 ## Step 2: Single convert pass
 
 After Step 1 finishes for every month, run **one** convert using the same `--month` or `--range` the user passed (do not issue per-month convert calls):
@@ -110,7 +132,9 @@ Missing `data/proposed/{MONTH}.json` files are reported on stderr; present month
 Remind the user:
 
 - Review `data/proposed/soaps.yaml` (range) or `data/proposed/soaps/{MONTH}.yaml` (single month).
-- Copy accepted brands/scents into `data/soaps.yaml` manually.
+- Or review them with photos in the WebUI: **Match Analyzer**, field soap, the month, **Agent Review**.
+  Accept there adds the soap to `data/soaps.yaml`.
+- Copy accepted brands/scents into `data/soaps.yaml` manually when not using the WebUI.
 - This command never edits `data/soaps.yaml`.
 
 ## Contrast

@@ -82,6 +82,13 @@ python -m sotd.store_feeds search "eufros argos"
 - **Data**: `data/store_feeds/latest.db` (gitignored). Never delete rows: they may be the only proof
   of a product its store has dropped.
 
+#### Reviewing proposed soaps
+
+`python -m sotd.match.tools.proposal_links --month 2026-12` opens each proposed soap's link once and
+lists those that need another search. The WebUI shows the same checks with page titles and photos
+(Match Analyzer → Agent Review); photos load from the store and are never saved. A shaving soap
+listed in the store feed index counts as confirmed even if its link is dead.
+
 #### Community context operations
 
 The `community` sidecar is run when needed (sooner after month end = fewer

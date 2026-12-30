@@ -470,3 +470,28 @@ class TestCatalogFiles:
             "blade": "blades.yaml",
             "brush": "brushes.yaml",
         }
+
+
+class TestNewSoapBrand:
+    @staticmethod
+    def proposal(brand):
+        return {
+            "type": "new_scent",
+            "field": "soap",
+            "brand": brand,
+            "model": "Neon Moon",
+            "suggested_pattern": "hendrix.*neon moon",
+        }
+
+    def test_new_scent_of_an_unknown_brand_adds_the_brand(self, updater):
+        updater.apply_proposal(self.proposal("Hendrix Classics & Co."))
+        assert updater._load_catalog("soap")["Hendrix Classics & Co."] == {
+            "patterns": ["hendrix classics & co\\."],
+            "scents": {"Neon Moon": {"patterns": ["hendrix.*neon moon"]}},
+        }
+
+    def test_new_brand_goes_before_the_next_one_alphabetically(self, updater):
+        before = list(updater._load_catalog("soap"))
+        updater.apply_proposal(self.proposal("AAA First"))
+        updater.apply_proposal(self.proposal("Zzz Last"))
+        assert list(updater._load_catalog("soap")) == ["AAA First", *before, "Zzz Last"]

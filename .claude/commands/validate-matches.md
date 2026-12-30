@@ -437,6 +437,7 @@ First look for the brand and scent in STORE LISTINGS, if that section is present
 
 For everything else, use the WebSearch tool. Search for: "{brand} {scent} shaving soap" or check the artisan's website.
 - If you can confirm the scent exists → propose with source_url
+- `source_url` must be an address that a search result or STORE LISTINGS showed you. Never build one from a store's usual address pattern: many of those pages do not exist.
 - If you cannot confirm → set verdict to "needs_review" and do NOT propose a new_scent
 
 WHAT COUNTS AS CONFIRMATION:

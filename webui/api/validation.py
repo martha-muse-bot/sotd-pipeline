@@ -7,12 +7,21 @@ match validation agent, and handles accept/reject actions from the WebUI.
 import json
 import logging
 import re
+from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
+
+from sotd.match.tools.proposal_links import (
+    LinkCheck,
+    add_listings,
+    check_links,
+    https_url,
+    in_catalog,
+)
 
 from .catalog_updater import CatalogUpdater
 from .queue_manager import QueueManager
@@ -24,6 +33,9 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 _data_dir: Optional[Path] = None
 _catalog_updater: Optional[CatalogUpdater] = None
+
+# Links already opened, by brand, model and address
+_link_checks: Dict[tuple[str, str, str], LinkCheck] = {}
 
 VALID_FIELDS = {"razor", "blade", "brush", "soap"}
 MONTH_RE = re.compile(r"^\d{4}-\d{2}$")
@@ -64,6 +76,12 @@ class RejectProposalRequest(BaseModel):
     month: str = Field(..., description="Month in YYYY-MM format")
     proposal_index: int = Field(..., ge=0, description="Index of the proposal in the file")
     reason: Optional[str] = Field(default=None, description="Optional rejection reason")
+
+
+class UpdateLinkRequest(BaseModel):
+    month: str = Field(..., description="Month in YYYY-MM format")
+    proposal_index: int = Field(..., ge=0, description="Index of the proposal in the file")
+    source_url: str = Field(..., description="Web address that shows the product")
 
 
 class BulkApproveRequest(BaseModel):
@@ -122,6 +140,16 @@ def _collect_months(data_dir: Path) -> List[str]:
 # ---------------------------------------------------------------------------
 # GET endpoints
 # ---------------------------------------------------------------------------
+def _mark_soaps_in_catalog(proposals: List[Dict[str, Any]]) -> None:
+    """Set ``_in_catalog`` on pending new scents; it is never saved."""
+    pending = [p for p in proposals if p.get("type") == "new_scent" and not p.get("_status")]
+    if not pending:
+        return
+    catalog = _get_catalog_updater()._load_catalog("soap")
+    for p in pending:
+        p["_in_catalog"] = in_catalog(catalog, p.get("brand") or "", p.get("model") or "")
+
+
 @router.get("/verified/{month}")
 async def get_verified(month: str):
     """Load verified matches for a given month."""
@@ -139,7 +167,41 @@ async def get_proposed(month: str):
     path = data_dir / "proposed" / f"{month}.json"
     if not path.exists():
         raise HTTPException(status_code=404, detail=f"Proposed file not found for {month}")
-    return _load_json(path)
+    data = _load_json(path)
+    if isinstance(data, dict):
+        _mark_soaps_in_catalog(data.get("proposals") or [])
+    return data
+
+
+@router.get("/link-checks/{month}")
+def get_link_checks(month: str, field: str, refresh: bool = False):
+    """Open the links of a month's pending proposals, each once until ``refresh``.
+
+    Returns the checks by proposal index.
+    """
+    data_dir = _get_data_dir()
+    path = data_dir / "proposed" / f"{month}.json"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail=f"Proposed file not found for {month}")
+    proposals = _load_json(path).get("proposals") or []
+    _mark_soaps_in_catalog(proposals)
+    pending = {
+        index: p
+        for index, p in enumerate(proposals)
+        if p.get("field") == field
+        and not p.get("_status")
+        and not p.get("_in_catalog")
+        and (p.get("source_url") or p.get("type") != "new_pattern")
+    }
+    keys = {
+        index: (p.get("brand") or "", p.get("model") or "", p.get("source_url") or "")
+        for index, p in pending.items()
+    }
+    due = [i for i in pending if refresh or keys[i] not in _link_checks]
+    soaps = [pending[i] for i in due]
+    for index, check in zip(due, add_listings(data_dir, soaps, check_links(soaps))):
+        _link_checks[keys[index]] = check
+    return {"checks": {index: asdict(_link_checks[key]) for index, key in keys.items()}}
 
 
 @router.get("/months")
@@ -184,9 +246,15 @@ async def accept_proposal(request: AcceptProposalRequest):
     # Determine which proposal to apply
     apply_proposal = request.edited_proposal if request.edited_proposal is not None else proposal
 
-    # Apply to catalog
+    # Apply to catalog, unless the soap was already added by hand
+    message = "Proposal accepted and applied to catalog"
     try:
-        updater.apply_proposal(apply_proposal)
+        if apply_proposal["type"] == "new_scent" and updater.has_soap_scent(
+            apply_proposal["brand"], apply_proposal["model"]
+        ):
+            message = "Proposal accepted; the soap was already in the catalog"
+        else:
+            updater.apply_proposal(apply_proposal)
     except Exception as e:
         logger.error(f"Failed to apply proposal: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Failed to apply proposal: {e}")
@@ -197,7 +265,27 @@ async def accept_proposal(request: AcceptProposalRequest):
     proposed_data["proposals"] = proposals
     _save_json(proposed_path, proposed_data)
 
-    return ActionResponse(success=True, message="Proposal accepted and applied to catalog")
+    return ActionResponse(success=True, message=message)
+
+
+@router.post("/update-link", response_model=ActionResponse)
+def update_link(request: UpdateLinkRequest):
+    """Replace the link that a pending proposal cites."""
+    url = request.source_url.strip()
+    if not https_url(url):
+        raise HTTPException(status_code=400, detail="Enter a full address starting with https://")
+    path = _get_data_dir() / "proposed" / f"{request.month}.json"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail=f"Proposed file not found for {request.month}")
+    data = _load_json(path)
+    proposals = data.get("proposals") or []
+    if request.proposal_index >= len(proposals):
+        raise HTTPException(status_code=400, detail="Invalid proposal_index")
+    if proposals[request.proposal_index].get("_status"):
+        raise HTTPException(status_code=409, detail="Proposal is already reviewed")
+    proposals[request.proposal_index]["source_url"] = url
+    _save_json(path, data)
+    return ActionResponse(success=True, message="Link replaced")
 
 
 @router.post("/reject-proposal", response_model=ActionResponse)

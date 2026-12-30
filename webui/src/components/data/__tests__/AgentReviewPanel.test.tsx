@@ -1,0 +1,148 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import AgentReviewPanel from '../AgentReviewPanel';
+import { getLinkChecks, LinkCheck, ProposalItem, ProposedData, updateLink } from '@/services/api';
+
+jest.mock('@/services/api', () => ({
+  getLinkChecks: jest.fn(),
+  updateLink: jest.fn(),
+  acceptProposal: jest.fn(),
+  rejectProposal: jest.fn(),
+  bulkApproveVerified: jest.fn(),
+}));
+
+const mockChecks = getLinkChecks as jest.Mock;
+const mockUpdateLink = updateLink as jest.Mock;
+
+const proposal = (model: string, extra: Partial<ProposalItem> = {}): ProposalItem => ({
+  type: 'new_scent',
+  field: 'soap',
+  brand: 'Stirling',
+  model,
+  suggested_pattern: 'x',
+  evidence: [],
+  source_url: `https://store.example/${model.toLowerCase()}`,
+  confidence: 0.9,
+  comment_id: 'a',
+  ...extra,
+});
+
+const check = (status: LinkCheck['status'], extra: Partial<LinkCheck> = {}): LinkCheck => ({
+  status,
+  title: '',
+  image_url: '',
+  detail: '',
+  listed_title: '',
+  listed_url: '',
+  listed_last_seen: '',
+  ...extra,
+});
+
+const data = (proposals: ProposalItem[], month = '2026-12'): ProposedData => ({
+  metadata: { month, processed_at: '2026-12-26T10:00:00', proposal_count: proposals.length },
+  proposals,
+});
+
+const panel = (proposedData: ProposedData | null, props = {}) => (
+  <AgentReviewPanel
+    verifiedData={null}
+    proposedData={proposedData}
+    loading={false}
+    month='2026-12'
+    field='soap'
+    onDataRefresh={jest.fn()}
+    {...props}
+  />
+);
+
+const card = (model: string) => within(screen.getByRole('article', { name: `Stirling ${model}` }));
+
+describe('AgentReviewPanel proposals', () => {
+  beforeEach(() => {
+    mockChecks.mockResolvedValue({});
+    mockUpdateLink.mockResolvedValue({ success: true, message: '' });
+  });
+
+  test('opens on the proposals when there are no verifications', async () => {
+    render(panel(data([proposal('Yue')])));
+    expect(await screen.findByRole('article', { name: 'Stirling Yue' })).toBeInTheDocument();
+  });
+
+  test('shows the page title and photo of a working link', async () => {
+    mockChecks.mockResolvedValue({
+      0: check('found', { title: 'Yue - Shave Soap', image_url: 'https://cdn.example/yue.jpg' }),
+    });
+    render(panel(data([proposal('Yue')])));
+    expect(await screen.findByText('Yue - Shave Soap')).toBeInTheDocument();
+    expect(card('Yue').getByText('page confirms it')).toBeInTheDocument();
+    const photo = card('Yue').getByRole('img');
+    expect(photo).toHaveAttribute('src', 'https://cdn.example/yue.jpg');
+    expect(photo).toHaveAttribute('referrerpolicy', 'no-referrer');
+  });
+
+  test('a store listing confirms a soap whose link is dead', async () => {
+    mockChecks.mockResolvedValue({
+      0: check('gone', {
+        listed_title: 'Stirling Eggnog Soap',
+        listed_url: 'https://shop.example/products/eggnog',
+        listed_last_seen: '2026-12-30T01:00:00+00:00',
+      }),
+    });
+    render(panel(data([proposal('Eggnog')])));
+    expect(await screen.findByText('listed by a store')).toBeInTheDocument();
+    expect(card('Eggnog').getByRole('link', { name: 'Stirling Eggnog Soap' })).toHaveAttribute(
+      'href',
+      'https://shop.example/products/eggnog'
+    );
+    expect(card('Eggnog').queryByText('dead link')).not.toBeInTheDocument();
+  });
+
+  test('lists confirmed soaps first and counts both groups', async () => {
+    mockChecks.mockResolvedValue({ 0: check('gone'), 1: check('found') });
+    render(panel(data([proposal('Dead'), proposal('Yue')])));
+    expect(await screen.findByText('dead link')).toBeInTheDocument();
+    const names = screen.getAllByRole('article').map(a => a.getAttribute('aria-label'));
+    expect(names).toEqual(['Stirling Yue', 'Stirling Dead']);
+    expect(screen.getByText('1 confirmed, 1 to look at')).toBeInTheDocument();
+  });
+
+  test('hides soaps already in the catalog', async () => {
+    render(panel(data([proposal('Yue', { _in_catalog: true }), proposal('Mellon')])));
+    await screen.findByText('0 confirmed, 1 to look at');
+    expect(screen.getByRole('article', { name: 'Stirling Mellon' })).toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Stirling Yue' })).not.toBeInTheDocument();
+  });
+
+  test('a replaced link is saved and checked again', async () => {
+    mockChecks.mockResolvedValueOnce({ 0: check('gone') });
+    mockChecks.mockResolvedValueOnce({ 0: check('found', { title: 'Better page' }) });
+    const onDataRefresh = jest.fn();
+    render(panel(data([proposal('Yue')]), { onDataRefresh }));
+    await screen.findByText('dead link');
+    await userEvent.click(screen.getByRole('button', { name: 'Replace link' }));
+    await userEvent.type(screen.getByLabelText('New link'), 'https://new.example/yue');
+    await userEvent.click(screen.getByRole('button', { name: 'Save link' }));
+    expect(mockUpdateLink).toHaveBeenCalledWith('2026-12', 0, 'https://new.example/yue');
+    expect(await screen.findByText('Better page')).toBeInTheDocument();
+    expect(onDataRefresh).toHaveBeenCalled();
+    expect(await screen.findByRole('button', { name: 'Replace link' })).toBeInTheDocument();
+  });
+
+  test('says so when the links could not be checked', async () => {
+    mockChecks.mockRejectedValue(new Error('down'));
+    render(panel(data([proposal('Yue')])));
+    expect(await screen.findByText(/could not be checked/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeEnabled();
+  });
+
+  test('stays in place while the same month reloads, but not for another month', async () => {
+    const { rerender } = render(panel(data([proposal('Yue')])));
+    await screen.findByText('0 confirmed, 1 to look at');
+    expect(mockChecks).toHaveBeenCalledTimes(1);
+    rerender(panel(data([proposal('Yue')]), { loading: true }));
+    expect(screen.getByRole('article', { name: 'Stirling Yue' })).toBeInTheDocument();
+    expect(mockChecks).toHaveBeenCalledTimes(1);
+    rerender(panel(data([proposal('Yue')]), { loading: true, month: '2026-11' }));
+    expect(screen.queryByRole('article')).not.toBeInTheDocument();
+  });
+});

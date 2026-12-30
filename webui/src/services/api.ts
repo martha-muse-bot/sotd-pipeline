@@ -1296,6 +1296,7 @@ export interface ProposalItem {
   confidence: number;
   comment_id: string;
   _status?: 'accepted' | 'rejected';
+  _in_catalog?: boolean;
   _accepted_at?: number;
   _rejected_at?: number;
 }
@@ -1307,6 +1308,16 @@ export interface ProposedData {
     proposal_count: number;
   };
   proposals: ProposalItem[];
+}
+
+export interface LinkCheck {
+  status: 'found' | 'wsdb' | 'mentioned' | 'not_mentioned' | 'gone' | 'unknown' | 'no_link';
+  title: string;
+  image_url: string;
+  detail: string;
+  listed_title: string;
+  listed_url: string;
+  listed_last_seen: string;
 }
 
 export interface ValidatedMonths {
@@ -1343,6 +1354,31 @@ export const getValidatedMonths = async (): Promise<ValidatedMonths> => {
     console.error('Failed to fetch validated months:', error);
     throw error;
   }
+};
+
+/** Check the links of a month's pending proposals; the result is keyed by proposal index. */
+export const getLinkChecks = async (
+  month: string,
+  field: string,
+  refresh = false
+): Promise<Record<number, LinkCheck>> => {
+  const response = await api.get(`/validation/link-checks/${month}`, {
+    params: { field, refresh },
+  });
+  return response.data.checks;
+};
+
+export const updateLink = async (
+  month: string,
+  proposalIndex: number,
+  sourceUrl: string
+): Promise<{ success: boolean; message: string }> => {
+  const response = await api.post('/validation/update-link', {
+    month,
+    proposal_index: proposalIndex,
+    source_url: sourceUrl,
+  });
+  return response.data;
 };
 
 export const acceptProposal = async (

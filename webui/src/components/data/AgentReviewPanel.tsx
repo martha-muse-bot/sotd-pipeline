@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   ColumnDef,
   SortingState,
@@ -36,6 +36,9 @@ import {
   ProposedData,
   VerificationItem,
   ProposalItem,
+  LinkCheck,
+  getLinkChecks,
+  updateLink,
   bulkApproveVerified,
   acceptProposal,
   rejectProposal,
@@ -92,6 +95,102 @@ function ProposalStatusBadge({ item }: { item: ProposalItem }) {
     return <Badge className='bg-red-100 text-red-800 border-red-300'>rejected</Badge>;
   }
   return <Badge className='bg-gray-100 text-gray-800 border-gray-300'>pending</Badge>;
+}
+
+// --- Link Check ---
+
+const isConfirmed = (check?: LinkCheck) => check?.status === 'found' || !!check?.listed_url;
+
+const isOpen = (proposal: ProposalItem) => !proposal._status && !proposal._in_catalog;
+
+const LINK_LABELS: Record<LinkCheck['status'], [string, string]> = {
+  found: ['page confirms it', 'bg-green-100 text-green-800 border-green-300'],
+  wsdb: ['WSDB only', 'bg-amber-100 text-amber-800 border-amber-300'],
+  mentioned: [
+    'named on the page, not in its title',
+    'bg-amber-100 text-amber-800 border-amber-300',
+  ],
+  not_mentioned: ['page does not name it', 'bg-red-100 text-red-800 border-red-300'],
+  gone: ['dead link', 'bg-red-100 text-red-800 border-red-300'],
+  unknown: ["couldn't check", 'bg-gray-100 text-gray-800 border-gray-300'],
+  no_link: ['no link', 'bg-gray-100 text-gray-800 border-gray-300'],
+};
+
+function LinkBadge({ check }: { check: LinkCheck }) {
+  const [label, className] = check.listed_url
+    ? ['listed by a store', LINK_LABELS.found[1]]
+    : LINK_LABELS[check.status];
+  return (
+    <Badge className={className} title={check.detail || undefined}>
+      {label}
+    </Badge>
+  );
+}
+
+function Photo({ url, alt }: { url: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!url || failed) {
+    return (
+      <div className='w-40 h-40 shrink-0 rounded border bg-gray-50 text-gray-400 text-xs flex items-center justify-center'>
+        No photo
+      </div>
+    );
+  }
+  return (
+    <a href={url} target='_blank' rel='noopener noreferrer' className='shrink-0'>
+      <img
+        src={url}
+        alt={alt}
+        loading='lazy'
+        referrerPolicy='no-referrer'
+        onError={() => setFailed(true)}
+        className='w-40 h-40 rounded border object-contain bg-white'
+      />
+    </a>
+  );
+}
+
+function ReplaceLink({ onSave }: { onSave: (url: string) => Promise<void> }) {
+  const [editing, setEditing] = useState(false);
+  const [url, setUrl] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  if (!editing) {
+    return (
+      <Button size='sm' variant='outline' onClick={() => setEditing(true)}>
+        Replace link
+      </Button>
+    );
+  }
+  const save = async () => {
+    setSaving(true);
+    try {
+      await onSave(url.trim());
+      setEditing(false);
+      setUrl('');
+    } catch {
+      // The table shows the error; keep what was typed
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className='flex items-center gap-2'>
+      <Input
+        aria-label='New link'
+        placeholder='https://'
+        value={url}
+        onChange={e => setUrl(e.target.value)}
+        className='w-72 h-8 text-sm'
+      />
+      <Button size='sm' onClick={save} disabled={saving || !url.trim()}>
+        {saving ? 'Checking...' : 'Save link'}
+      </Button>
+      <Button size='sm' variant='ghost' onClick={() => setEditing(false)}>
+        Cancel
+      </Button>
+    </div>
+  );
 }
 
 // --- Expandable Text ---
@@ -453,15 +552,57 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
     [proposals, field]
   );
 
-  // Filter out already-acted-on proposals unless showAll
-  const filteredProposals = useMemo(() => {
-    if (showAll) return fieldProposals;
-    return fieldProposals.filter(p => !p._status);
-  }, [fieldProposals, showAll]);
+  const [checks, setChecks] = useState<Record<number, LinkCheck>>({});
+  const [checking, setChecking] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const latestCheck = useRef(0); // an answer to an older request is ignored
 
-  const pendingCount = useMemo(
-    () => fieldProposals.filter(p => !p._status).length,
-    [fieldProposals]
+  const checkLinks = useCallback(
+    async (refresh = false) => {
+      const request = ++latestCheck.current;
+      setChecking(true);
+      setCheckFailed(false);
+      try {
+        const result = await getLinkChecks(month, field, refresh);
+        if (request === latestCheck.current) setChecks(result);
+      } catch {
+        if (request === latestCheck.current) setCheckFailed(true);
+      } finally {
+        if (request === latestCheck.current) setChecking(false);
+      }
+    },
+    [month, field]
+  );
+
+  useEffect(() => {
+    setChecks({});
+    checkLinks();
+  }, [checkLinks]);
+
+  // Open proposals unless showAll, confirmed ones first
+  const filteredProposals = useMemo(() => {
+    const shown = showAll ? fieldProposals : fieldProposals.filter(isOpen);
+    const rank = (p: ProposalItem) => (isConfirmed(checks[proposals.indexOf(p)]) ? 0 : 1);
+    return [...shown].sort((a, b) => rank(a) - rank(b));
+  }, [fieldProposals, showAll, checks, proposals]);
+
+  const open = useMemo(() => fieldProposals.filter(isOpen), [fieldProposals]);
+  const pendingCount = open.length;
+  const confirmedCount = open.filter(p => isConfirmed(checks[proposals.indexOf(p)])).length;
+
+  const handleReplaceLink = useCallback(
+    async (proposalIndex: number, url: string) => {
+      setActionError(null);
+      try {
+        await updateLink(month, proposalIndex, url);
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : 'Failed to replace the link');
+        throw err;
+      }
+      await checkLinks();
+      onDataRefresh();
+    },
+    [month, checkLinks, onDataRefresh]
   );
 
   const handleAccept = useCallback(
@@ -507,9 +648,23 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
           {pendingCount !== 1 ? 's' : ''}
         </span>
         <span className='text-sm text-gray-400'>({fieldProposals.length} total)</span>
+        {checking ? (
+          <span className='text-sm text-gray-500'>Checking links...</span>
+        ) : checkFailed ? (
+          <span className='text-sm text-red-600'>The links could not be checked.</span>
+        ) : (
+          pendingCount > 0 && (
+            <span className='text-sm text-gray-600'>
+              {`${confirmedCount} confirmed, ${pendingCount - confirmedCount} to look at`}
+            </span>
+          )
+        )}
+        <Button size='sm' variant='outline' disabled={checking} onClick={() => checkLinks(true)}>
+          Check links again
+        </Button>
         <label className='flex items-center gap-1 text-sm text-gray-600 ml-auto cursor-pointer'>
           <Checkbox checked={showAll} onCheckedChange={v => setShowAll(!!v)} className='h-4 w-4' />
-          Show accepted/rejected
+          Show reviewed and already added
         </label>
       </div>
 
@@ -533,6 +688,8 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
               <ProposalCard
                 key={realIndex}
                 proposal={proposal}
+                check={checks[realIndex]}
+                onReplaceLink={handleReplaceLink}
                 index={realIndex}
                 onAccept={handleAccept}
                 onReject={handleReject}
@@ -554,6 +711,8 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
 
 interface ProposalCardProps {
   proposal: ProposalItem;
+  check?: LinkCheck;
+  onReplaceLink: (index: number, url: string) => Promise<void>;
   index: number;
   onAccept: (index: number) => void;
   onReject: (index: number) => void;
@@ -566,6 +725,8 @@ interface ProposalCardProps {
 
 function ProposalCard({
   proposal,
+  check,
+  onReplaceLink,
   index,
   onAccept,
   onReject,
@@ -576,116 +737,148 @@ function ProposalCard({
   actionLoading,
 }: ProposalCardProps) {
   const isActedOn = !!proposal._status;
+  const name = `${proposal.brand} ${proposal.model}`;
   const isLoading = actionLoading === index;
 
   return (
-    <div className={`border rounded-lg p-4 ${isActedOn ? 'bg-gray-50 opacity-75' : 'bg-white'}`}>
-      <div className='flex flex-wrap gap-2 items-center mb-2'>
-        <ProposalTypeBadge type={proposal.type} />
-        <span className='capitalize text-sm font-medium text-gray-700'>{proposal.field}</span>
-        <ProposalStatusBadge item={proposal} />
-        <span className='text-sm text-gray-500 ml-auto tabular-nums'>
-          Confidence: {proposal.confidence.toFixed(2)}
-        </span>
-      </div>
-
-      <div className='grid grid-cols-1 md:grid-cols-2 gap-3 text-sm'>
-        <div>
-          <span className='text-gray-500'>Brand:</span>{' '}
-          <span className='font-medium'>{proposal.brand}</span>
+    <article
+      aria-label={name}
+      className={`border rounded-lg p-4 flex gap-4 ${isActedOn ? 'bg-gray-50 opacity-75' : 'bg-white'}`}
+    >
+      {check && <Photo key={check.image_url} url={check.image_url} alt={name} />}
+      <div className='flex-1 min-w-0'>
+        <div className='flex flex-wrap gap-2 items-center mb-2'>
+          <ProposalTypeBadge type={proposal.type} />
+          <span className='capitalize text-sm font-medium text-gray-700'>{proposal.field}</span>
+          <ProposalStatusBadge item={proposal} />
+          {proposal._in_catalog && <Badge variant='outline'>already in the catalog</Badge>}
+          {check && <LinkBadge check={check} />}
+          <span className='text-sm text-gray-500 ml-auto tabular-nums'>
+            Confidence: {proposal.confidence.toFixed(2)}
+          </span>
         </div>
-        <div>
-          <span className='text-gray-500'>Model/Scent:</span>{' '}
-          <span className='font-medium'>{proposal.model}</span>
-        </div>
-        {proposal.suggested_pattern && (
-          <div className='md:col-span-2'>
-            <span className='text-gray-500'>Suggested pattern:</span>{' '}
-            <code className='bg-gray-100 px-2 py-0.5 rounded text-xs font-mono'>
-              {proposal.suggested_pattern}
-            </code>
-          </div>
-        )}
-        {proposal.research && (
-          <div className='md:col-span-2'>
-            <span className='text-gray-500'>Research:</span>{' '}
-            <ExpandableText text={proposal.research} maxLength={120} />
-          </div>
-        )}
-        {proposal.source_url && (
-          <div className='md:col-span-2'>
-            <span className='text-gray-500'>Source:</span>{' '}
-            <a
-              href={proposal.source_url}
-              target='_blank'
-              rel='noopener noreferrer'
-              className='text-blue-600 hover:text-blue-800 underline text-xs'
-            >
-              {proposal.source_url}
-            </a>
-          </div>
-        )}
-        {proposal.evidence.length > 0 && (
-          <div className='md:col-span-2'>
-            <span className='text-gray-500'>Evidence ({proposal.evidence.length}):</span>
-            <EvidenceList evidence={proposal.evidence} />
-          </div>
-        )}
-      </div>
 
-      {/* Actions */}
-      {!isActedOn && (
-        <div className='mt-3 flex flex-wrap gap-2 items-center'>
-          <Button
-            size='sm'
-            className='bg-green-600 hover:bg-green-700 text-white'
-            onClick={() => onAccept(index)}
-            disabled={isLoading}
-          >
-            {isLoading ? 'Accepting...' : 'Accept'}
-          </Button>
-
-          {rejectingIndex === index ? (
-            <div className='flex items-center gap-2'>
-              <Input
-                placeholder='Reason (optional)'
-                value={rejectReason}
-                onChange={e => setRejectReason(e.target.value)}
-                className='w-48 h-8 text-sm'
-              />
-              <Button
-                size='sm'
-                variant='destructive'
-                onClick={() => onReject(index)}
-                disabled={isLoading}
+        <div className='grid grid-cols-1 md:grid-cols-2 gap-3 text-sm'>
+          <div>
+            <span className='text-gray-500'>Brand:</span>{' '}
+            <span className='font-medium'>{proposal.brand}</span>
+          </div>
+          <div>
+            <span className='text-gray-500'>Model/Scent:</span>{' '}
+            <span className='font-medium'>{proposal.model}</span>
+          </div>
+          {check?.listed_url && (
+            <div className='md:col-span-2'>
+              <span className='text-gray-500'>Store listing:</span>{' '}
+              <a
+                href={check.listed_url}
+                target='_blank'
+                rel='noopener noreferrer'
+                className='text-blue-600 hover:text-blue-800 underline'
               >
-                {isLoading ? 'Rejecting...' : 'Confirm'}
-              </Button>
-              <Button
-                size='sm'
-                variant='ghost'
-                onClick={() => {
-                  setRejectingIndex(null);
-                  setRejectReason('');
-                }}
-              >
-                Cancel
-              </Button>
+                {check.listed_title}
+              </a>{' '}
+              <span className='text-gray-500'>
+                (last seen {check.listed_last_seen.slice(0, 10)})
+              </span>
             </div>
-          ) : (
-            <Button
-              size='sm'
-              variant='outline'
-              className='text-red-600 border-red-300 hover:bg-red-50'
-              onClick={() => setRejectingIndex(index)}
-              disabled={isLoading}
-            >
-              Reject
-            </Button>
+          )}
+          {check?.title && (
+            <div className='md:col-span-2'>
+              <span className='text-gray-500'>Page title:</span>{' '}
+              <span className='font-medium'>{check.title}</span>
+            </div>
+          )}
+          {proposal.suggested_pattern && (
+            <div className='md:col-span-2'>
+              <span className='text-gray-500'>Suggested pattern:</span>{' '}
+              <code className='bg-gray-100 px-2 py-0.5 rounded text-xs font-mono'>
+                {proposal.suggested_pattern}
+              </code>
+            </div>
+          )}
+          {proposal.research && (
+            <div className='md:col-span-2'>
+              <span className='text-gray-500'>Research:</span>{' '}
+              <ExpandableText text={proposal.research} maxLength={120} />
+            </div>
+          )}
+          {proposal.source_url && (
+            <div className='md:col-span-2'>
+              <span className='text-gray-500'>Source:</span>{' '}
+              <a
+                href={proposal.source_url}
+                target='_blank'
+                rel='noopener noreferrer'
+                className='text-blue-600 hover:text-blue-800 underline text-xs break-all'
+              >
+                {proposal.source_url}
+              </a>
+            </div>
+          )}
+          {proposal.evidence.length > 0 && (
+            <div className='md:col-span-2'>
+              <span className='text-gray-500'>Evidence ({proposal.evidence.length}):</span>
+              <EvidenceList evidence={proposal.evidence} />
+            </div>
           )}
         </div>
-      )}
-    </div>
+
+        {/* Actions */}
+        {!isActedOn && (
+          <div className='mt-3 flex flex-wrap gap-2 items-center'>
+            <Button
+              size='sm'
+              className='bg-green-600 hover:bg-green-700 text-white'
+              onClick={() => onAccept(index)}
+              disabled={isLoading}
+            >
+              {isLoading ? 'Accepting...' : 'Accept'}
+            </Button>
+
+            {rejectingIndex === index ? (
+              <div className='flex items-center gap-2'>
+                <Input
+                  placeholder='Reason (optional)'
+                  value={rejectReason}
+                  onChange={e => setRejectReason(e.target.value)}
+                  className='w-48 h-8 text-sm'
+                />
+                <Button
+                  size='sm'
+                  variant='destructive'
+                  onClick={() => onReject(index)}
+                  disabled={isLoading}
+                >
+                  {isLoading ? 'Rejecting...' : 'Confirm'}
+                </Button>
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  onClick={() => {
+                    setRejectingIndex(null);
+                    setRejectReason('');
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            ) : (
+              <Button
+                size='sm'
+                variant='outline'
+                className='text-red-600 border-red-300 hover:bg-red-50'
+                onClick={() => setRejectingIndex(index)}
+                disabled={isLoading}
+              >
+                Reject
+              </Button>
+            )}
+            <ReplaceLink onSave={url => onReplaceLink(index, url)} />
+          </div>
+        )}
+      </div>
+    </article>
   );
 }
 
@@ -727,7 +920,9 @@ const AgentReviewPanel: React.FC<AgentReviewPanelProps> = ({
   field,
   onDataRefresh,
 }) => {
-  if (loading) {
+  // Keep showing a month while it reloads after an action, but never another month's data
+  const shownMonth = proposedData?.metadata.month ?? verifiedData?.metadata.month;
+  if (loading && shownMonth !== month) {
     return (
       <div className='bg-white rounded-lg shadow p-8 text-center'>
         <div className='text-gray-400 text-4xl mb-4'>...</div>
@@ -749,7 +944,7 @@ const AgentReviewPanel: React.FC<AgentReviewPanelProps> = ({
   const verificationCount = verifiedData?.verifications?.filter(v => v.field === field).length ?? 0;
   const proposalCount = proposedData?.proposals?.filter(p => p.field === field).length ?? 0;
   const pendingProposals =
-    proposedData?.proposals?.filter(p => p.field === field && !p._status).length ?? 0;
+    proposedData?.proposals?.filter(p => p.field === field && isOpen(p)).length ?? 0;
 
   return (
     <div className='bg-white rounded-lg shadow'>
@@ -770,7 +965,11 @@ const AgentReviewPanel: React.FC<AgentReviewPanelProps> = ({
       </div>
 
       <div className='p-6'>
-        <Tabs defaultValue='verifications'>
+        <Tabs
+          defaultValue={
+            verificationCount === 0 && proposalCount > 0 ? 'proposals' : 'verifications'
+          }
+        >
           <TabsList>
             <TabsTrigger value='verifications'>Verifications ({verificationCount})</TabsTrigger>
             <TabsTrigger value='proposals'>

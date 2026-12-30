@@ -60,14 +60,21 @@ class Response:
     retry_after: str = ""
 
 
-def fetch(url: str, *, run: Callable[..., Any] = subprocess.run) -> Response:
+def fetch(
+    url: str,
+    *,
+    run: Callable[..., Any] = subprocess.run,
+    max_seconds: int = 60,
+    user_agent: str = USER_AGENT,
+) -> Response:
     """GET a page with curl.
 
     Not a Python HTTP library: Shopify's edge answers those with 429 at almost any speed, over
     HTTP/1.1 and HTTP/2 alike, while curl with the same User-Agent is served normally.
     """
-    command = ["curl", "-sSL", "--globoff", "--compressed", "--proto", "=https", "--max-time", "60"]
-    command += ["-A", USER_AGENT, "-w", "\n%{http_code} %header{retry-after}", url]
+    command = ["curl", "-sSL", "--globoff", "--compressed", "--proto", "=https"]
+    command += ["--max-time", str(max_seconds), "-A", user_agent]
+    command += ["-w", "\n%{http_code} %header{retry-after}", url]
     try:
         result = run(command, capture_output=True, text=True, errors="replace")
     except FileNotFoundError as e:

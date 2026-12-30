@@ -401,3 +401,96 @@ class TestBulkApprove:
             },
         )
         assert resp.status_code == 400
+
+
+# ---------------------------------------------------------------------------
+# Reviewing proposed soaps: link checks, replaced links, soaps already added
+# ---------------------------------------------------------------------------
+class TestProposalLinks:
+    PAGE = (
+        "<title>Cerulean Soap</title><meta property='og:image' content='https://x.example/a.jpg'>"
+    )
+
+    @pytest.fixture
+    def opened(self, monkeypatch):
+        """Serve every link from memory and record which ones were opened."""
+        import webui.api.validation as validation_mod
+        from sotd.match.tools import proposal_links
+        from sotd.store_feeds.client import Response
+
+        validation_mod._link_checks.clear()
+        urls = []
+
+        def get(url):
+            urls.append(url)
+            return Response(404 if "dead" in url else 200, self.PAGE)
+
+        monkeypatch.setattr(proposal_links, "_open", get)
+        return urls
+
+    @staticmethod
+    def set_proposal(data_dir, **values):
+        path = data_dir / "proposed" / "2026-02.json"
+        data = json.loads(path.read_text())
+        data["proposals"][0].update(values)
+        path.write_text(json.dumps(data))
+
+    def checks(self, client, query=""):
+        resp = client.get(f"/api/validation/link-checks/2026-02?field=soap{query}")
+        assert resp.status_code == 200
+        return resp.json()["checks"]
+
+    def test_checks_pending_proposals_by_index(self, client, tmp_data_dir, opened):
+        self.set_proposal(tmp_data_dir, source_url="https://x.example/cerulean")
+        checks = self.checks(client)
+        assert list(checks) == ["0"]
+        assert checks["0"]["status"] == "found"
+        assert checks["0"]["image_url"] == "https://x.example/a.jpg"
+
+    def test_opens_a_link_again_only_when_asked(self, client, tmp_data_dir, opened):
+        self.set_proposal(tmp_data_dir, source_url="https://x.example/cerulean")
+        self.checks(client)
+        self.checks(client)
+        assert len(opened) == 1
+        self.checks(client, "&refresh=true")
+        assert len(opened) == 2
+
+    def test_skips_reviewed_proposals(self, client, tmp_data_dir, opened):
+        self.set_proposal(tmp_data_dir, source_url="https://x.example/a", _status="rejected")
+        assert self.checks(client) == {} and opened == []
+
+    def test_missing_month(self, client):
+        assert client.get("/api/validation/link-checks/2020-01?field=soap").status_code == 404
+
+    def test_replacing_a_link_saves_it(self, client, tmp_data_dir, opened):
+        self.set_proposal(tmp_data_dir, source_url="https://x.example/dead")
+        assert self.checks(client)["0"]["status"] == "gone"
+        body = {"month": "2026-02", "proposal_index": 0, "source_url": " https://x.example/new "}
+        assert client.post("/api/validation/update-link", json=body).status_code == 200
+        saved = json.loads((tmp_data_dir / "proposed" / "2026-02.json").read_text())
+        assert saved["proposals"][0]["source_url"] == "https://x.example/new"
+        assert self.checks(client)["0"]["status"] == "found"
+
+    @pytest.mark.parametrize("url", ["", "javascript:alert(1)", "store.example/a"])
+    def test_replacement_must_be_a_web_address(self, client, url):
+        body = {"month": "2026-02", "proposal_index": 0, "source_url": url}
+        assert client.post("/api/validation/update-link", json=body).status_code == 400
+
+    def test_soap_already_in_the_catalog_is_marked(self, client, tmp_data_dir):
+        proposals = client.get("/api/validation/proposed/2026-02").json()["proposals"]
+        assert [p.get("_in_catalog") for p in proposals] == [False, None]
+        self.set_proposal(tmp_data_dir, model="tobacconist")
+        proposals = client.get("/api/validation/proposed/2026-02").json()["proposals"]
+        assert proposals[0]["_in_catalog"] is True
+
+    def test_accepting_a_soap_already_in_the_catalog_leaves_the_catalog_alone(
+        self, client, tmp_data_dir
+    ):
+        self.set_proposal(tmp_data_dir, model="Tobacconist")
+        before = (tmp_data_dir / "soaps.yaml").read_text()
+        body = {"month": "2026-02", "proposal_index": 0}
+        resp = client.post("/api/validation/accept-proposal", json=body)
+        assert resp.status_code == 200 and "already" in resp.json()["message"]
+        assert (tmp_data_dir / "soaps.yaml").read_text() == before
+        saved = json.loads((tmp_data_dir / "proposed" / "2026-02.json").read_text())
+        assert saved["proposals"][0]["_status"] == "accepted"
