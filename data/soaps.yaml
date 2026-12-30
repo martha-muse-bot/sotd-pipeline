@@ -107,7 +107,7 @@ Abbate Y La Mantia:
       wsdb_slug: abbate-y-la-mantia-garden-soap
     Garibaldi:
       patterns:
-      - (abbate|aylm).*gar+ibaldi
+      - (ab+ate|aylm).*gar+ibaldi
       wsdb_slug: abbate-y-la-mantia-garibaldi-soap
     Hadad:
       patterns:
@@ -1547,6 +1547,9 @@ Big Al's Shaving:
     Citron:
       patterns:
       - big al.*citron
+    Naranja Andaluza: # https://www.bigalshaving.com/
+      patterns:
+      - big al'?s.*naranja andaluza?
 Biggis Seifenküche:
   patterns:
   - biggis seifenk[üu]e?che
@@ -2659,9 +2662,9 @@ Cold Blade:
   patterns:
   - cold blade
   scents:
-    Rofaza:
+    Rozafa: #  https://www.instagram.com/wtw_shaves/p/DSIsp1XkplJ/
       patterns:
-      - cold blade.*rofaza
+      - cold blade.*ro[fz]a[zf]a
 Cold River Soap Works:
   patterns:
   - 'cold river(?: soap)? ?works'
@@ -3583,6 +3586,9 @@ Ethos:
       patterns:
       - ethos.*laven.*supr[eê]me
       wsdb_slug: ethos-lavender-supreme-soap
+    Orange Patchouli: # https://www.therazorcompany.com/products/ethos-grooming-essentials-orange-patchouli-f-base-premium-shave-soap-4-5oz
+      patterns:
+      - ethos.*orange.*patchouli
     Ravello:
       patterns:
       - ethos.*ravello
@@ -3702,6 +3708,13 @@ Extrò Cosmesi:
       patterns:
       - extr.*vetiver
       wsdb_slug: extro-cosmesi-vetiver-soap
+Farm House North:
+  patterns:
+  - farm house north
+  scents:
+    Bamboo & Teakwood: # https://farmhousenorth.com/products/wet-shave-soaps
+      patterns:
+      - farm ?house north.*bamboo.*teak
 FSC:
   patterns:
   - ^fsc\b
@@ -4451,7 +4464,6 @@ Hearth and Altar:
     High Olympus Fougère (Zeus):
       patterns:
       - high.*olympus.*foug[eè]re
-      - hearth.*zeus
     Liminal Black Fig & Tobacco (Hecate):
       patterns:
       - limi?nal.*black.*fig.*tobacco
@@ -4479,6 +4491,9 @@ Hearth and Altar:
       patterns:
       - wildwood huntress
       - hearth.*artemis
+    Xenios (Zeus): # https://hearthandaltarshop.com/products/xenios-shave-soap
+      patterns:
+      - hearth.*xenios
 Hendrix Classics & Co:
   patterns:
   - hendri(?:.*classic?)?(.*\bco.?)?
@@ -7304,6 +7319,10 @@ Scentsy:
   patterns:
   - scentsy
   scents:
+    Blue Agave & Melon: # https://www.incandescentwaxmelts.com/product/blue-agave-melon-scentsy-cream-shave-soap/
+      format: Cream
+      patterns:
+      - scentsy.*blue agave.*melon
     Perfect Gentleman:
       patterns:
       - scentsy.*perfect.*gentleman
@@ -9352,6 +9371,9 @@ The Black Stuff:
     Black Stout:
       patterns:
       - black stuff.*black.*stout
+    Dogs Bay Beach: # https://therazorcompany.com/products/the-black-stuff-dogs-bay-beach-shaving-soap-5-5oz
+      patterns:
+      - black stuff.*dogs? bay beach
     Dublin Rose:
       patterns:
       - black stuff.*dublin rose
