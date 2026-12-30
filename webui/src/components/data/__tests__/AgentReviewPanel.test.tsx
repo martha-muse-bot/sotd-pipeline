@@ -9,6 +9,7 @@ import {
   previewEntry,
   ProposalItem,
   ProposedData,
+  rejectProposal,
   updateLink,
 } from '@/services/api';
 
@@ -277,5 +278,33 @@ describe('editing a soap', () => {
     rerender(panel(data([proposal('Yue')], '2026-11'), { month: '2026-11' }));
     expect(card('Yue').getByLabelText('Scent')).toHaveValue('Yue');
     await screen.findByText(/to look at/);
+  });
+});
+
+describe('catalog problems', () => {
+  const warning = "The catalog says 'Rofaza', but the tin says 'Rozafa'. Rename the scent.";
+  const problem = proposal('Rofaza', {
+    type: 'catalog_problem',
+    suggested_pattern: undefined,
+    warning,
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockChecks.mockResolvedValue({ 0: check('found') });
+  });
+
+  test('come first, in full, and can only be dismissed', async () => {
+    render(panel(data([proposal('Yue'), problem])));
+    expect(await screen.findByText('1 catalog problem to fix')).toBeInTheDocument();
+    const names = screen.getAllByRole('article').map(a => a.getAttribute('aria-label'));
+    expect(names).toEqual(['Stirling Rofaza', 'Stirling Yue']);
+    expect(card('Rofaza').getByText(warning)).toBeInTheDocument();
+    const buttons = card('Rofaza').getAllByRole('button');
+    expect(buttons.map(b => b.textContent)).toEqual(['Dismiss']);
+    expect(await screen.findByText('1 confirmed, 0 to look at')).toBeInTheDocument();
+    await userEvent.click(buttons[0]);
+    expect(rejectProposal).toHaveBeenCalledWith('2026-12', 1, undefined);
+    expect(await card('Rofaza').findByRole('status')).toHaveTextContent('Dismissed');
   });
 });

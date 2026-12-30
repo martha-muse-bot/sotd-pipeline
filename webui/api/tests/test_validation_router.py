@@ -632,3 +632,16 @@ class TestEditedEntry:
         )
         (post,) = self.post("preview-entry").json()["posts"]
         assert post["before"] == "House of Mammoth - Azure"
+
+
+def test_a_catalog_problem_is_only_a_warning(client, tmp_data_dir):
+    TestProposalLinks.set_proposal(
+        tmp_data_dir, type="catalog_problem", warning="Misspelled", source_url="https://x.example/a"
+    )
+    before = (tmp_data_dir / "soaps.yaml").read_text()
+    checks = client.get("/api/validation/link-checks/2026-02?field=soap").json()["checks"]
+    assert checks == {}
+    body = {"month": "2026-02", "proposal_index": 0}
+    assert client.post("/api/validation/accept-proposal", json=body).status_code == 400
+    assert (tmp_data_dir / "soaps.yaml").read_text() == before
+    assert client.post("/api/validation/reject-proposal", json=body).status_code == 200

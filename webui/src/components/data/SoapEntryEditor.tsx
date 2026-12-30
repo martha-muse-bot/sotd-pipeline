@@ -17,7 +17,7 @@ export interface SoapDraft {
 export const draftOf = (proposal: ProposalItem): SoapDraft => ({
   brand: proposal.brand,
   model: proposal.model,
-  patterns: proposal.patterns ?? [proposal.suggested_pattern],
+  patterns: proposal.patterns ?? [proposal.suggested_pattern ?? ''],
   format: proposal.format ?? '',
 });
 
@@ -26,7 +26,7 @@ export const editedSoap = (draft: SoapDraft): EditedSoap => ({
   patterns: draft.patterns.filter(pattern => pattern.trim()),
 });
 
-export const hasPattern = (draft: SoapDraft) => draft.patterns.some(pattern => pattern?.trim());
+export const hasPattern = (draft: SoapDraft) => draft.patterns.some(pattern => pattern.trim());
 
 interface SoapEntryEditorProps {
   month: string;

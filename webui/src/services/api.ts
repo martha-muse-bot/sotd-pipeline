@@ -1284,11 +1284,13 @@ export interface VerifiedData {
 }
 
 export interface ProposalItem {
-  type: 'new_scent' | 'new_pattern' | 'new_product';
+  type: 'new_scent' | 'new_pattern' | 'new_product' | 'catalog_problem';
   field: string;
   brand: string;
   model: string;
-  suggested_pattern: string;
+  suggested_pattern?: string;
+  /** What is wrong in the catalog and how to fix it (catalog_problem) */
+  warning?: string;
   patterns?: string[];
   format?: string;
   suggested_entry?: Record<string, unknown>;

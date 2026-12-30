@@ -132,7 +132,10 @@ Missing `data/proposed/{MONTH}.json` files are reported on stderr; present month
 
 ## Step 3: Wrap up
 
-Remind the user:
+List every `catalog_problem` first, with its warning: these are mistakes in the catalog that the user
+fixes by hand. They are not in the YAML file.
+
+Then remind the user:
 
 - Review `data/proposed/soaps.yaml` (range) or `data/proposed/soaps/{MONTH}.yaml` (single month).
 - Or review them with photos in the WebUI: **Match Analyzer**, field soap, the month, **Agent Review**.

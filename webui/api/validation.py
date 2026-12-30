@@ -277,6 +277,7 @@ def get_link_checks(month: str, field: str, refresh: bool = False):
         if p.get("field") == field
         and not p.get("_status")
         and not p.get("_in_catalog")
+        and p.get("type") != "catalog_problem"
         and (p.get("source_url") or p.get("type") != "new_pattern")
     }
     checks = _check(list(pending.values()), refresh)
@@ -300,6 +301,8 @@ def accept_proposal(request: AcceptProposalRequest):
     updater = _get_catalog_updater()
     path, data, proposal = _pending_proposal(request.month, request.proposal_index)
 
+    if proposal.get("type") == "catalog_problem":
+        raise HTTPException(status_code=400, detail="Fix this in the catalog, then dismiss it")
     message = "Proposal accepted and applied to catalog"
     try:
         if proposal.get("field") == "soap":

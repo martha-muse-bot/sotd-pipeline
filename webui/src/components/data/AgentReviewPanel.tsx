@@ -83,6 +83,8 @@ function ProposalTypeBadge({ type }: { type: ProposalItem['type'] }) {
       return <Badge className='bg-purple-100 text-purple-800 border-purple-300'>new pattern</Badge>;
     case 'new_product':
       return <Badge className='bg-green-100 text-green-800 border-green-300'>new product</Badge>;
+    case 'catalog_problem':
+      return <Badge className='bg-red-100 text-red-800 border-red-300'>catalog problem</Badge>;
     default:
       return <Badge variant='outline'>{type}</Badge>;
   }
@@ -103,6 +105,8 @@ function ProposalStatusBadge({ item }: { item: ProposalItem }) {
 // --- Link Check ---
 
 const isConfirmed = (check?: LinkCheck) => check?.status === 'found' || !!check?.listed_url;
+
+const isProblem = (proposal: ProposalItem) => proposal.type === 'catalog_problem';
 
 const isOpen = (proposal: ProposalItem) => !proposal._status && !proposal._in_catalog;
 
@@ -585,16 +589,21 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
     checkLinks();
   }, [checkLinks]);
 
-  // Open proposals unless showAll, confirmed ones first
+  // Open proposals unless showAll: catalog problems first, then confirmed ones
   const filteredProposals = useMemo(() => {
     const shown = showAll
       ? fieldProposals
       : fieldProposals.filter(p => isOpen(p) || proposals.indexOf(p) in reviewed);
-    const rank = (p: ProposalItem) => (isConfirmed(checks[proposals.indexOf(p)]) ? 0 : 1);
+    const rank = (p: ProposalItem) =>
+      isProblem(p) ? 0 : isConfirmed(checks[proposals.indexOf(p)]) ? 1 : 2;
     return [...shown].sort((a, b) => rank(a) - rank(b));
   }, [fieldProposals, showAll, checks, proposals, reviewed]);
 
-  const open = useMemo(() => fieldProposals.filter(isOpen), [fieldProposals]);
+  const problemCount = fieldProposals.filter(p => isOpen(p) && isProblem(p)).length;
+  const open = useMemo(
+    () => fieldProposals.filter(p => isOpen(p) && !isProblem(p)),
+    [fieldProposals]
+  );
   const pendingCount = open.length;
   const confirmedCount = open.filter(p => isConfirmed(checks[proposals.indexOf(p)])).length;
 
@@ -636,7 +645,10 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
       setActionError(null);
       try {
         await rejectProposal(month, proposalIndex, rejectReason || undefined);
-        setReviewed(messages => ({ ...messages, [proposalIndex]: 'Rejected' }));
+        setReviewed(messages => ({
+          ...messages,
+          [proposalIndex]: isProblem(proposals[proposalIndex]) ? 'Dismissed' : 'Rejected',
+        }));
         setRejectingIndex(null);
         setRejectReason('');
         onDataRefresh();
@@ -646,7 +658,7 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
         setActionLoading(null);
       }
     },
-    [month, rejectReason, onDataRefresh]
+    [month, proposals, rejectReason, onDataRefresh]
   );
 
   return (
@@ -658,6 +670,11 @@ function ProposalsTable({ proposals, field, month, onDataRefresh }: ProposalsTab
           {pendingCount !== 1 ? 's' : ''}
         </span>
         <span className='text-sm text-gray-400'>({fieldProposals.length} total)</span>
+        {problemCount > 0 && (
+          <span className='text-sm font-semibold text-red-700'>
+            {`${problemCount} catalog problem${problemCount === 1 ? '' : 's'} to fix`}
+          </span>
+        )}
         {checking ? (
           <span className='text-sm text-gray-500'>Checking links...</span>
         ) : checkFailed ? (
@@ -756,12 +773,18 @@ function ProposalCard({
   const name = `${proposal.brand} ${proposal.model}`;
   const isLoading = actionLoading === index;
   const [draft, setDraft] = useState(() => draftOf(proposal));
-  const isEditable = proposal.field === 'soap' && isOpen(proposal);
+  const isEditable = proposal.field === 'soap' && isOpen(proposal) && !isProblem(proposal);
 
   return (
     <article
       aria-label={name}
-      className={`border rounded-lg p-4 flex gap-4 ${isActedOn ? 'bg-gray-50 opacity-75' : 'bg-white'}`}
+      className={`border rounded-lg p-4 flex gap-4 ${
+        isActedOn
+          ? 'bg-gray-50 opacity-75'
+          : isProblem(proposal)
+            ? 'bg-red-50 border-red-300'
+            : 'bg-white'
+      }`}
     >
       {check && <Photo key={check.image_url} url={check.image_url} alt={name} />}
       <div className='flex-1 min-w-0'>
@@ -777,6 +800,11 @@ function ProposalCard({
         </div>
 
         <div className='grid grid-cols-1 md:grid-cols-2 gap-3 text-sm'>
+          {isProblem(proposal) && (
+            <p className='md:col-span-2 text-base font-medium text-red-800'>
+              {proposal.warning || proposal.research || 'Something is wrong with this entry.'}
+            </p>
+          )}
           {isEditable ? (
             <SoapEntryEditor
               month={month}
@@ -865,16 +893,27 @@ function ProposalCard({
         {/* Actions */}
         {!isActedOn && (
           <div className='mt-3 flex flex-wrap gap-2 items-center'>
-            <Button
-              size='sm'
-              className='bg-green-600 hover:bg-green-700 text-white'
-              onClick={() => onAccept(index, isEditable ? editedSoap(draft) : undefined)}
-              disabled={isLoading || (isEditable && !hasPattern(draft))}
-            >
-              {isLoading ? 'Accepting...' : 'Accept'}
-            </Button>
+            {!isProblem(proposal) && (
+              <Button
+                size='sm'
+                className='bg-green-600 hover:bg-green-700 text-white'
+                onClick={() => onAccept(index, isEditable ? editedSoap(draft) : undefined)}
+                disabled={isLoading || (isEditable && !hasPattern(draft))}
+              >
+                {isLoading ? 'Accepting...' : 'Accept'}
+              </Button>
+            )}
 
-            {rejectingIndex === index ? (
+            {isProblem(proposal) ? (
+              <Button
+                size='sm'
+                variant='outline'
+                onClick={() => onReject(index)}
+                disabled={isLoading}
+              >
+                Dismiss
+              </Button>
+            ) : rejectingIndex === index ? (
               <div className='flex items-center gap-2'>
                 <Input
                   placeholder='Reason (optional)'
@@ -912,7 +951,7 @@ function ProposalCard({
                 Reject
               </Button>
             )}
-            <ReplaceLink onSave={url => onReplaceLink(index, url)} />
+            {!isProblem(proposal) && <ReplaceLink onSave={url => onReplaceLink(index, url)} />}
           </div>
         )}
       </div>

@@ -148,11 +148,12 @@ Each agent must return a JSON object with this exact structure:
   ],
   "proposals": [
     {
-      "type": "new_scent|new_pattern|new_product",
+      "type": "new_scent|new_pattern|new_product|catalog_problem",
       "field": "soap",
       "brand": "Brand Name",
       "model": "Model or Scent Name",
       "suggested_pattern": "regex.*pattern",
+      "warning": "catalog_problem only: what is wrong and how to fix it",
       "suggested_entry": {},
       "evidence": ["comment abc123: 'original text'"],
       "source_url": "https://...",
@@ -246,6 +247,7 @@ Proposals: {N} total
   new_scent:   {N}
   new_pattern: {N}
   new_product: {N}
+  catalog_problem: {N}
 
 Output:
   data/verified/{MONTH}.json
@@ -279,6 +281,10 @@ PROPOSAL TYPES:
 - "new_scent": A new soap scent that should be added to the catalog. Include: field, brand, model (scent name), suggested_pattern, evidence, source_url (REQUIRED — from web search), research, confidence, comment_id.
 - "new_pattern": An existing catalog entry needs an additional regex pattern. Include: field, brand, model, suggested_pattern, evidence, confidence, comment_id.
 - "new_product": A genuinely new product (razor, blade, or brush) that should be added to the catalog. Include: field, brand, model, suggested_pattern, suggested_entry (with format/fiber/knot_size_mm as appropriate), evidence, source_url, research, confidence, comment_id.
+- "catalog_problem": An existing catalog entry is itself wrong, such as a misspelled name, a scent under the wrong brand, or two entries for one product. It is a warning for the author, who fixes the catalog by hand. Include: field, brand and model (as the catalog has them now), warning (one or two sentences: what is wrong and the correct value), evidence, source_url, research, confidence, comment_id. Leave out suggested_pattern.
+  - Do NOT also propose a new_pattern or new_scent for that product: it would build on the wrong entry.
+  - Example: the catalog has "Rofaza" and the maker's label says "Rozafa" → a catalog_problem for "Rofaza", never a pattern added to it.
+  - An alternate spelling that only a commenter used is not a catalog problem; propose a new_pattern for that.
 
 CRITICAL — REGEX PATTERN VALIDATION:
 Before including ANY proposed regex pattern, you MUST test it against the original text. Run it in Python:
