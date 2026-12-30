@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import threading
 import time
+import zlib
 from collections.abc import Callable, Sequence
-from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from queue import SimpleQueue
 
 from sotd.store_feeds.client import FeedResult
 from sotd.store_feeds.client import download as download_feed
@@ -19,7 +17,7 @@ from sotd.utils.data_dir import get_data_dir
 
 MAX_AGE = timedelta(hours=24)
 TIME_LIMIT = timedelta(hours=6)
-WORKERS = 4
+FULL_READ_DAYS = 7
 NEVER = datetime.min.replace(tzinfo=timezone.utc)
 
 
@@ -47,6 +45,17 @@ def is_fresh(finished: datetime | None, now: datetime) -> bool:
     return finished is not None and now - finished < MAX_AGE
 
 
+def full_read_due(host: str, last: datetime | None, now: datetime) -> bool:
+    """Whether to read the whole feed, not only the newest products.
+
+    Each store has its own weekday, so full reads are spread over the week.
+    """
+    if last is None or now - last >= timedelta(days=FULL_READ_DAYS):
+        return True
+    its_day = zlib.crc32(host.encode()) % FULL_READ_DAYS == now.toordinal() % FULL_READ_DAYS
+    return its_day and now - last >= timedelta(hours=12)
+
+
 def update(
     data_dir: Path,
     *,
@@ -54,7 +63,6 @@ def update(
     hosts: Sequence[str] | None = None,
     download: Callable[..., FeedResult] = download_feed,
     now: Callable[[], datetime] = utcnow,
-    workers: int = WORKERS,
     time_limit: timedelta = TIME_LIMIT,
 ) -> bool:
     """Refresh the stores in the index, longest-waiting first, and publish it.
@@ -88,7 +96,7 @@ def update(
             (h for h in hosts if force or h not in refreshed or started - refreshed[h] >= MAX_AGE),
             key=lambda host: tried.get(host, NEVER),
         )
-        results = _download_all(index, queue, download, now, started + time_limit, workers, report)
+        results = _download_all(index, queue, download, now, started + time_limit, report)
         if queue and not any(r.products or r.error is None for r in results.values()):
             report("No store feed could be read; keeping the previous index")
             return False
@@ -123,53 +131,48 @@ def _download_all(
     download: Callable[..., FeedResult],
     now: Callable[[], datetime],
     deadline: datetime,
-    workers: int,
     report: Callable[[str], None],
 ) -> dict[str, FeedResult]:
-    """Download in parallel; save each store from this thread as soon as it finishes.
+    """Download one store at a time, saving each as soon as it finishes.
 
-    Returns the stores that were tried; those whose turn never came are absent.
+    Never in parallel: the stores share one allowance, so while one waits out a throttle nothing
+    else may be requested. Returns the stores tried; those whose turn never came are absent.
     """
-    stop = threading.Event()
     results: dict[str, FeedResult] = {}
+    read_to_end = index.last_read_to_end()
+    start = time.monotonic()
 
     def expired() -> bool:
-        return stop.is_set() or now() >= deadline
+        return now() >= deadline
 
     def pause(seconds: float) -> None:
-        stop.wait(max(0.0, min(seconds, (deadline - now()).total_seconds())))
+        time.sleep(max(0.0, min(seconds, (deadline - now()).total_seconds())))
 
-    def visit(host: str) -> FeedResult | None:
-        return None if expired() else download(host, expired=expired, sleep=pause)
-
-    finished: SimpleQueue[Future[FeedResult | None]] = SimpleQueue()
-    start = time.monotonic()
-    pool = ThreadPoolExecutor(workers)
-    try:
-        names = {pool.submit(visit, host): host for host in hosts}
-        for future in names:
-            future.add_done_callback(finished.put)
-        for count in range(1, len(names) + 1):
-            future = finished.get()
-            host = names[future]
-            try:
-                result = future.result()
-            except Exception as e:  # one odd store must not cost the others their update
-                result = FeedResult([], f"{type(e).__name__}: {e}")
-            if result is None:
-                continue  # out of time before this store's turn
-            index.save_store(host, result.products, error=result.error, now=now())
-            results[host] = result
-            elapsed = time.monotonic() - start
-            eta = elapsed / count * (len(names) - count)
-            note = f" ({result.error})" if result.error else ""
-            report(
-                f"[{count}/{len(names)}] {host}: {len(result.products)} products{note}, "
-                f"{elapsed:.0f}s elapsed, about {eta:.0f}s left"
-            )
-    finally:
-        stop.set()  # wakes waiting downloads, so Ctrl-C does not hang
-        pool.shutdown(wait=False, cancel_futures=True)
+    for count, host in enumerate(hosts, 1):
+        if expired():
+            break
+        due = full_read_due(host, read_to_end.get(host), now())
+        known = frozenset() if due else index.known_handles(host)
+        try:
+            result = download(host, expired=expired, sleep=pause, known=known)
+        except Exception as e:  # one odd store must not cost the others their update
+            result = FeedResult([], f"{type(e).__name__}: {e}")
+        index.save_store(
+            host,
+            result.products,
+            error=result.error,
+            now=now(),
+            read_to_end=result.read_to_end,
+        )
+        results[host] = result
+        elapsed = time.monotonic() - start
+        eta = elapsed / count * (len(hosts) - count)
+        what = "newest products" if result.newest_only else "products"
+        note = f" ({result.error})" if result.error else ""
+        report(
+            f"[{count}/{len(hosts)}] {host}: {len(result.products)} {what}{note}, "
+            f"{elapsed:.0f}s elapsed, about {eta:.0f}s left"
+        )
     return results
 
 

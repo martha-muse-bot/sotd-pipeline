@@ -249,3 +249,64 @@ def test_fetch_does_not_expand_braces_in_urls():
     commands = []
     fetch("https://a.com/{x,y}", run=curl("ok\n200 ", commands=commands))
     assert "--globoff" in commands[0]
+
+
+def counting(get):
+    """``get`` plus the list of URLs it was asked for."""
+    urls = []
+
+    def counted(url):
+        urls.append(url)
+        return get(url)
+
+    return counted, urls
+
+
+def known(*numbers):
+    return {f"p{n}" for n in numbers}
+
+
+def test_stops_at_the_first_page_with_nothing_new():
+    get, urls = counting(pages(3, 3, 3, 0))
+    r = download("a.com", get=get, sleep=no_sleep, known=known(*range(1, 9)))
+    assert [page_of(u) for u in urls] == [1, 2]  # p0 is new; page 2 has nothing new
+    assert (len(r.products), r.error, r.newest_only, r.read_to_end) == (6, None, True, False)
+
+
+def test_reads_to_the_end_while_pages_have_new_products():
+    r = download("a.com", get=pages(3, 3, 0), sleep=no_sleep, known=known(0, 1, 3, 4))
+    assert (len(r.products), r.error, r.newest_only, r.read_to_end) == (6, None, False, True)
+
+
+def test_nothing_known_reads_everything():
+    r = download("a.com", get=pages(3, 3, 0), sleep=no_sleep)
+    assert (len(r.products), r.read_to_end) == (6, True)
+
+
+def test_page_without_usable_products_does_not_stop_the_download():
+    def get(url):
+        items = {1: [None], 2: [product(1)]}.get(page_of(url), [])
+        return Response(200, json.dumps({"products": items}))
+
+    r = download("a.com", get=get, sleep=no_sleep, known=known(5))
+    assert [p.handle for p in r.products] == ["p1"]
+
+
+def test_very_large_store_with_nothing_new_skips_its_collections():
+    get, urls = counting(huge_store)
+    r = download("a.com", get=get, sleep=no_sleep, known=known(1))
+    assert (len(urls), r.error, r.newest_only) == (1, None, True)
+
+
+def test_read_to_end_of_a_very_large_store_needs_every_collection():
+    assert download("a.com", get=huge_store, sleep=no_sleep).read_to_end is True
+
+    def get(url):
+        return Response(500, "") if "wet-shaving" in url else huge_store(url)
+
+    assert download("a.com", get=get, sleep=no_sleep).read_to_end is False
+
+
+def test_failed_download_is_not_read_to_end():
+    r = download("a.com", get=pages(3, failures={2: 99}), sleep=no_sleep, known=known(1))
+    assert (r.error, r.read_to_end, r.newest_only) == ("page 2: HTTP 500", False, False)

@@ -81,11 +81,14 @@ python -m sotd.store_feeds add-hosts --month 2026-12          # add stores found
   store drops is kept, marked gone, with its first-seen and last-seen dates. Never delete rows.
 - **Stores**: `data/store_feed_hosts.txt` (tracked). It is not `.yaml` because `data/*.yaml` changes
   make the nightly supervisor re-run every month.
+- **Newest first**: an update stops at a store's first page with nothing new; each store is read to
+  the end once a week, and after a read that failed partway.
 - **Updates**: longest-waiting store first, stops after 6 hours, next run continues. Lookups first
   refresh an index over 24 hours old, from `SOTD_STORE_FEEDS_REMOTE` if set (see
   `deploy/README.md`), else by updating locally for up to 5 minutes.
 - **Damaged files** are moved aside as `*.damaged`, not deleted: they may still hold proof.
-- **Never use a Python HTTP client for feeds**: Shopify answers them with 429; `curl` is served.
+- **Never use a Python HTTP client for feeds**: Shopify answers them with 429; `curl` is served
+  on macOS, but heavily throttled in the NAS container.
 
 #### Community context operations
 

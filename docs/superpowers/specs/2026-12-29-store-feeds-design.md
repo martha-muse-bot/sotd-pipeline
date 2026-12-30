@@ -46,8 +46,15 @@ No hostname, address, user or path for it appears in code, tests, docs, logs or 
 `add-hosts --month` probes hosts found in that month's proposal links and appends those with a feed.
 
 **Download.** Page until an *empty* page; short pages occur mid-feed. Retry failed pages three
-times. One request at a time per store, with a pause; stores run in parallel. A store that fails
+times. One request at a time overall, never in parallel. A store that fails
 or hits the page limit is recorded as incomplete, with the reason, and never as complete.
+
+**Newest first.** Feeds list the most recently published products first (checked 2026-12-30 on
+three pages of 56 stores). An update stops at the first page whose products are all known, which
+is usually page 1. Such a read marks nothing as gone. Each store is still read to the end once a
+week, on its own weekday, to notice dropped and renamed products. If a read fails after
+saving some products, the next one goes to the end, because there may be a gap below them.
+Products' `updated_at` is no help: it changes daily whether or not anything was added.
 
 **History.** Each product has `first_seen` and `last_seen`. Listings are never deleted. A product
 counts as gone only when a *complete* later download of that store did not include it.
@@ -55,13 +62,19 @@ counts as gone only when a *complete* later download of that store did not inclu
 The index is permanent proof: a dropped product still counts, with the dates it was seen. A copied
 snapshot is merged with the local index, never swapped for it, so neither machine loses history.
 
-**Throttling.** Stores share one limit and answer 429 with `Retry-After`. Wait that long and carry
-on. Requests go through the `curl` program: Python HTTP clients are answered 429 at almost any
-speed, while curl with the same User-Agent is served normally (measured 2026-12-29).
+**Throttling.** Stores share one limit and answer 429 with `Retry-After`. Wait that long, with no
+other request in the meantime, and carry on. Requests go through the `curl` program: Python HTTP
+clients are answered 429 at almost any speed, while macOS's curl with the same User-Agent is served
+normally.
+
+Shopify gives unsigned bots its strictest limits. In the supervisor's Debian image, one request at
+a time with every wait respected got 2 pages in 15 minutes (measured 2026-12-30). The remedy is to
+sign requests with [Web Bot Auth](https://shopify.dev/docs/api/usage/web-bot-auth). The public site
+serves the public key (`webui/nginx/web-bot-keys.json`); the private key is never committed.
 
 **Very large stores.** Shopify serves only a feed's first 25,000 products. For stores past that
-(Pasteur, Country Club Prep) also read every collection named after shaving or soap. They count as
-incomplete, so their products are never marked gone.
+(Pasteur, Country Club Prep) the weekly read to the end also reads every collection named after
+shaving or soap. It is reported as incomplete, so their products are never marked gone.
 
 **Continuing.** Each store commits on its own and records when it was last refreshed. A run takes
 the longest-waiting stores first and stops after 6 hours; the next run carries on from there. A store

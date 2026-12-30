@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from sotd.store_feeds.db import FeedIndex, Product
-from sotd.store_feeds.freshness import ensure_fresh, remote_source
+from sotd.store_feeds.freshness import REMOTE_SETTING, ensure_fresh, remote_source
 
 NOW = datetime(2026, 12, 29, 12, tzinfo=timezone.utc)
 FRESH, STALE = NOW - timedelta(hours=3), NOW - timedelta(days=3)
@@ -163,3 +163,9 @@ def test_env_var_beats_env_file(tmp_path):
 
 def test_missing_env_file_means_no_remote(tmp_path):
     assert remote_source({}, tmp_path / ".env") is None
+
+
+def test_empty_environment_value_overrides_the_env_file(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text(f"{REMOTE_SETTING}=user@host:/path/latest.db\n")
+    assert remote_source({REMOTE_SETTING: ""}, env_file) is None

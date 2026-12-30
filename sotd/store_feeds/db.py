@@ -15,7 +15,9 @@ CREATE TABLE IF NOT EXISTS stores (
     host TEXT PRIMARY KEY,
     completed_at TEXT,
     error TEXT,
-    attempted_at TEXT NOT NULL
+    attempted_at TEXT NOT NULL,
+    refreshed_at TEXT,
+    read_to_end_at TEXT
 );
 CREATE TABLE IF NOT EXISTS products (
     store TEXT NOT NULL,
@@ -32,6 +34,14 @@ CREATE TABLE IF NOT EXISTS products (
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
+# completed_at: last read with every product present, so a product not in it is gone.
+# refreshed_at: last read that went well, even if it only covered the newest products.
+# read_to_end_at: last read to the end, unless a later one failed and may have left a gap.
+_ADDED_COLUMNS = {
+    "refreshed_at": "completed_at",
+    "read_to_end_at": "CASE WHEN error IS NULL THEN completed_at END",
+}
+
 _MERGE_PRODUCTS = """
 INSERT INTO main.products SELECT * FROM other.products WHERE true
 ON CONFLICT (store, handle) DO UPDATE SET
@@ -45,11 +55,18 @@ ON CONFLICT (store, handle) DO UPDATE SET
 """
 
 _MERGE_STORES = """
-INSERT INTO main.stores SELECT * FROM other.stores WHERE true
+INSERT INTO main.stores
+SELECT host, completed_at, error, attempted_at, refreshed_at, read_to_end_at
+FROM other.stores WHERE true
 ON CONFLICT (host) DO UPDATE SET
     completed_at = NULLIF(
         MAX(COALESCE(completed_at, ''), COALESCE(excluded.completed_at, '')), ''
     ),
+    refreshed_at = NULLIF(
+        MAX(COALESCE(refreshed_at, ''), COALESCE(excluded.refreshed_at, '')), ''
+    ),
+    read_to_end_at = CASE WHEN excluded.attempted_at > attempted_at
+        THEN excluded.read_to_end_at ELSE read_to_end_at END,
     error = CASE WHEN excluded.attempted_at > attempted_at THEN excluded.error ELSE error END,
     attempted_at = MAX(attempted_at, excluded.attempted_at)
 """
@@ -91,6 +108,7 @@ class FeedIndex:
         self._db = sqlite3.connect(path)
         try:
             self._db.executescript(_SCHEMA)
+            self._add_missing_columns()
         except sqlite3.DatabaseError:
             self._db.close()
             raise
@@ -101,11 +119,32 @@ class FeedIndex:
     def __exit__(self, *exc: object) -> None:
         self._db.close()
 
+    def _add_missing_columns(self) -> None:
+        """Upgrade an index written by an older version."""
+        present = {row[1] for row in self._db.execute("PRAGMA table_info(stores)")}
+        with self._db:
+            for column, value in _ADDED_COLUMNS.items():
+                if column not in present:
+                    self._db.execute(f"ALTER TABLE stores ADD COLUMN {column} TEXT")
+                    self._db.execute(f"UPDATE stores SET {column} = {value}")
+
     def save_store(
-        self, host: str, products: list[Product], *, error: str | None, now: datetime
+        self,
+        host: str,
+        products: list[Product],
+        *,
+        error: str | None,
+        now: datetime,
+        read_to_end: bool | None = None,
     ) -> None:
-        """Record one store's download. ``error=None`` means the download was complete."""
+        """Record one store's download.
+
+        ``read_to_end`` defaults to whether there was no error. Pass False when only the newest
+        products were read, and True with an error for a store past Shopify's product limit.
+        """
         seen = _text(now)
+        to_end = error is None if read_to_end is None else read_to_end
+        ok = error is None or to_end
         with self._db:
             self._db.executemany(
                 """
@@ -135,18 +174,38 @@ class FeedIndex:
             )
             self._db.execute(
                 """
-                INSERT INTO stores VALUES (?, ?, ?, ?)
+                INSERT INTO stores VALUES (:host, :completed, :error, :now, :refreshed, :to_end)
                 ON CONFLICT (host) DO UPDATE SET
                     completed_at = COALESCE(excluded.completed_at, completed_at),
                     error = excluded.error,
-                    attempted_at = excluded.attempted_at
+                    attempted_at = excluded.attempted_at,
+                    refreshed_at = COALESCE(excluded.refreshed_at, refreshed_at),
+                    read_to_end_at = CASE WHEN :no_gap
+                        THEN COALESCE(excluded.read_to_end_at, read_to_end_at) END
                 """,
-                (host, seen if error is None else None, error, seen),
+                {
+                    "host": host,
+                    "completed": seen if to_end and error is None else None,
+                    "error": error,
+                    "now": seen,
+                    "refreshed": seen if ok else None,
+                    "to_end": seen if to_end else None,
+                    # products saved before a failure hide any new ones below them
+                    "no_gap": ok or not products,
+                },
             )
 
     def last_refreshed(self) -> dict[str, datetime]:
-        """When each store was last read completely; stores never completed are absent."""
-        return self._store_times("completed_at")
+        """When each store was last read without trouble; stores that never were are absent."""
+        return self._store_times("refreshed_at")
+
+    def last_read_to_end(self) -> dict[str, datetime]:
+        """When each store was last read to the end; absent if a later read failed."""
+        return self._store_times("read_to_end_at")
+
+    def known_handles(self, host: str) -> set[str]:
+        rows = self._db.execute("SELECT handle FROM products WHERE store = ?", (host,))
+        return {handle for (handle,) in rows}
 
     def last_attempted(self) -> dict[str, datetime]:
         """When each store was last tried, whether or not it could be read completely."""
@@ -158,6 +217,8 @@ class FeedIndex:
 
     def merge_history(self, other: Path) -> None:
         """Add everything another index has seen; the most recent sighting wins on details."""
+        with FeedIndex(other):
+            pass  # upgrades an older file, so that the columns match
         self._db.execute("ATTACH DATABASE ? AS other", (str(other),))
         try:
             with self._db:

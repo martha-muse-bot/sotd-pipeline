@@ -6,7 +6,7 @@ import json
 import re
 import subprocess
 import time
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
@@ -26,7 +26,14 @@ USER_AGENT = "sotd-store-feeds"
 @dataclass(frozen=True)
 class FeedResult:
     products: list[Product]
-    error: str | None  # None means every page was read
+    error: str | None  # None means nothing went wrong
+    newest_only: bool = False  # stopped at a page with nothing new
+    past_limit: bool = False  # read as far as Shopify allows; ``error`` says so
+
+    @property
+    def read_to_end(self) -> bool:
+        """Whether the store was read as far as it can be."""
+        return self.past_limit or (self.error is None and not self.newest_only)
 
 
 class _PageError(Exception):
@@ -79,26 +86,34 @@ def download(
     sleep: Callable[[float], object] = time.sleep,
     expired: Callable[[], bool] = lambda: False,
     max_pages: int = MAX_PAGES,
+    known: Collection[str] = frozenset(),
 ) -> FeedResult:
-    """Read a store's whole feed, waiting as long as a throttling store asks.
+    """Read a store's feed, waiting as long as a throttling store asks.
+
+    Feeds list the newest products first, so reading stops at the first page whose products are
+    all in ``known`` (handles). With nothing known, the whole feed is read.
 
     Shopify serves only a feed's first 25,000 products. Past that, the store's shaving
     collections are read as well, since each has its own limit.
     """
 
-    def read(path: str, key: str, limit: int = MAX_PAGES) -> Iterator[dict[str, Any]]:
+    def read(path: str, key: str, limit: int = MAX_PAGES) -> Iterator[list[Any]]:
         return _read_pages(f"https://{host}{path}", key, limit, get, sleep, expired)
 
     products: dict[str, Product] = {}
 
-    def collect(items: Iterable[dict[str, Any]]) -> None:
-        for item in items:
-            if isinstance(item, dict) and item.get("handle"):
-                product = _to_product(item)
-                products.setdefault(product.handle, product)
+    def collect(items: Iterable[Any]) -> list[str]:
+        """Add the usable products and return their handles."""
+        page = [_to_product(i) for i in items if isinstance(i, dict) and i.get("handle")]
+        for product in page:
+            products.setdefault(product.handle, product)
+        return [product.handle for product in page]
 
     try:
-        collect(read("/products.json", "products", max_pages))
+        for items in read("/products.json", "products", max_pages):
+            handles = collect(items)
+            if handles and all(handle in known for handle in handles):
+                return FeedResult(list(products.values()), None, newest_only=True)
         return FeedResult(list(products.values()), None)
     except _PageLimit as e:
         error = str(e)
@@ -107,21 +122,25 @@ def download(
 
     if max_pages == MAX_PAGES:
         error = "over 25000 products; read the newest and the shaving collections"
+        failed = False
         try:
-            handles = [
+            collections = [
                 c["handle"]
-                for c in read("/collections.json", "collections")
+                for page in read("/collections.json", "collections")
+                for c in page
                 if isinstance(c, dict)
                 and c.get("products_count")
                 and re.search("shav|soap", c.get("handle") or "")
             ]
         except _PageError as e:
             return FeedResult(list(products.values()), f"collections, {e}")
-        for handle in handles:
+        for handle in collections:
             try:
-                collect(read(f"/collections/{quote(handle)}/products.json", "products"))
+                for items in read(f"/collections/{quote(handle)}/products.json", "products"):
+                    collect(items)
             except _PageError as e:
-                error = f"collection {handle}, {e}"
+                error, failed = f"collection {handle}, {e}", True
+        return FeedResult(list(products.values()), error, past_limit=not failed)
     return FeedResult(list(products.values()), error)
 
 
@@ -132,8 +151,8 @@ def _read_pages(
     get: Callable[..., Any],
     sleep: Callable[[float], object],
     expired: Callable[[], bool],
-) -> Iterator[dict[str, Any]]:
-    """Yield items until an empty page. A short page is not the end: stores hide some products."""
+) -> Iterator[list[Any]]:
+    """Yield pages until an empty one. A short page is not the end: stores hide some products."""
     for page in range(1, limit + 1):
         if page > 1:
             sleep(PAGE_PAUSE)
@@ -143,7 +162,7 @@ def _read_pages(
             raise _PageError(f"page {page}: {e}") from e
         if not items:
             return
-        yield from items
+        yield items
     raise _PageLimit(f"page limit {limit} reached")
 
 

@@ -293,9 +293,9 @@ published bundle, and the public site reflects the new run.
 ### Store feed index
 
 After each nightly run, the supervisor updates the store feed index at
-`store_feeds/latest.db` in its data volume (`python run.py stores --force`). It can take up to
-6 hours; stores it did not reach go first the next night. Follow it in
-`store_feeds/update.log`. Its result is
+`store_feeds/latest.db` in its data volume (`python run.py stores --force`). It reads only
+each store's newest products, and one store in seven in full. It stops after 6 hours at most;
+stores it did not reach go first the next night. Follow it in `store_feeds/update.log`. Its result is
 `sotd_pipeline_last_run_status{phase="stores"}` and never counts as a failed run. **Back this file
 up**: it keeps proof of products that stores have since dropped, which cannot be downloaded again.
 

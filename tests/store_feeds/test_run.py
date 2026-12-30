@@ -35,9 +35,7 @@ class Downloads:
 
 
 def run_update(data_dir, downloads, *, force=True, now=NOW, hosts=HOSTS):
-    return update(
-        data_dir, force=force, hosts=hosts, download=downloads, now=lambda: now, workers=1
-    )
+    return update(data_dir, force=force, hosts=hosts, download=downloads, now=lambda: now)
 
 
 def stores_in(path):
@@ -94,7 +92,6 @@ def test_time_limit_stops_run_and_next_run_continues(tmp_path):
             hosts=HOSTS,
             download=downloads,
             now=lambda: clock[0],
-            workers=1,
         )
 
     first, second = Slow(), Slow()
@@ -191,7 +188,6 @@ def test_failing_stores_do_not_go_first_every_night(tmp_path):
             hosts=HOSTS,
             download=downloads,
             now=lambda: clock[0],
-            workers=1,
         )
     assert [n.calls for n in nights] == [["a.com", "b.com"], ["c.com", "a.com"], ["b.com", "c.com"]]
 
@@ -227,7 +223,7 @@ def test_cut_short_update_is_published_but_not_counted_as_fresh(tmp_path):
         clock[0] += timedelta(hours=4)
         return FeedResult([product(f"{host}-new")], None)
 
-    update(tmp_path, force=False, hosts=HOSTS, download=slow, now=lambda: clock[0], workers=1)
+    update(tmp_path, force=False, hosts=HOSTS, download=slow, now=lambda: clock[0])
     latest = tmp_path / "store_feeds" / "latest.db"
     with FeedIndex(latest) as index:
         assert "a.com-new" in {row.product.handle for row in index.listings()}
@@ -253,3 +249,100 @@ def test_progress_is_written_to_a_log_file(tmp_path):
     log = (tmp_path / "store_feeds" / "update.log").read_text()
     assert "[1/3] a.com: 1 products" in log
     assert "Store index updated: 2/3" in log
+
+
+class Recorder(Downloads):
+    """Records which stores were read in full (nothing passed as already known)."""
+
+    def __init__(self, fail=None):
+        super().__init__(fail)
+        self.full = []
+
+    def __call__(self, host, *, known, **kwargs):
+        result = super().__call__(host, **kwargs)
+        if not known:
+            self.full.append(host)
+            return result
+        return FeedResult(result.products, result.error, newest_only=result.error is None)
+
+
+def test_known_products_are_passed_after_a_full_read(tmp_path):
+    seen = {}
+
+    def download(host, *, known, **_kwargs):
+        seen[host] = known
+        return FeedResult([product(f"{host}-soap")], None)
+
+    run_update(tmp_path, download, hosts=["a.com"])
+    assert not seen["a.com"]
+    run_update(tmp_path, download, hosts=["a.com"], now=NOW + timedelta(hours=1))
+    assert seen["a.com"] == {"a.com-soap"}
+
+
+def test_every_store_is_read_in_full_once_a_week_and_not_all_on_one_night(tmp_path):
+    hosts = [f"store{n}.com" for n in range(40)]
+    run_update(tmp_path, first := Recorder(), hosts=hosts)
+    assert len(first.full) == 40
+    weeks = []
+    for week in range(2):
+        nights = []
+        for night in range(1, 8):
+            # runs start a little earlier or later each night
+            when = NOW + timedelta(days=7 * week + night, minutes=(-1) ** night * 20)
+            run_update(tmp_path, recorder := Recorder(), hosts=hosts, now=when)
+            assert len(recorder.calls) == 40
+            nights.append(recorder.full)
+        weeks.append(nights)
+    for nights in weeks:
+        assert sorted(sum(nights, [])) == sorted(hosts)
+        assert max(len(n) for n in nights) < 15
+
+
+def test_store_overdue_for_a_full_read_gets_one(tmp_path):
+    run_update(tmp_path, Recorder())
+    run_update(tmp_path, late := Recorder(), now=NOW + timedelta(days=30))
+    assert late.full == HOSTS
+
+
+def test_store_that_failed_partway_is_read_in_full_next_time(tmp_path):
+    def partway(host, **_kwargs):
+        error = "page 2: x" if host == "b.com" else None
+        return FeedResult([product(f"{host}-new")], error, newest_only=error is None)
+
+    run_update(tmp_path, Recorder())
+    run_update(tmp_path, partway, now=NOW + timedelta(hours=1))
+    run_update(tmp_path, after := Recorder(), now=NOW + timedelta(hours=2))
+    assert after.full == ["b.com"]
+
+
+def test_store_that_failed_on_its_first_page_is_not_read_in_full(tmp_path):
+    run_update(tmp_path, Recorder())
+    run_update(tmp_path, Recorder({"b.com": "page 1: x"}), now=NOW + timedelta(hours=1))
+    run_update(tmp_path, after := Recorder(), now=NOW + timedelta(hours=2))
+    assert after.full == []
+
+
+def test_newest_only_store_counts_as_refreshed(tmp_path):
+    run_update(tmp_path, Recorder())
+    later = NOW + timedelta(hours=1)
+    run_update(tmp_path, Recorder(), now=later)
+    log = (tmp_path / "store_feeds" / "update.log").read_text()
+    assert "a.com: 1 newest products" in log
+    assert "Store index updated: 3/3" in log
+    with FeedIndex(tmp_path / "store_feeds" / "latest.db") as index:
+        assert set(index.last_refreshed().values()) == {later}
+
+
+def test_nothing_else_is_requested_while_a_throttled_store_waits(tmp_path):
+    """Stores share one allowance, so a request during a wait could prolong the block."""
+    active, overlaps = [], []
+
+    def throttled(host, *, sleep, **_kwargs):
+        overlaps.extend(active)
+        active.append(host)
+        sleep(0.05)
+        active.remove(host)
+        return FeedResult([product(host)], None)
+
+    assert update(tmp_path, force=True, hosts=HOSTS, download=throttled) is True
+    assert overlaps == []

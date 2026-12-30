@@ -132,3 +132,84 @@ def test_publish_refuses_a_damaged_index(tmp_path):
     with pytest.raises(sqlite3.DatabaseError):
         publish(work, latest)
     assert latest.read_bytes() == good
+
+
+def test_newest_only_read_refreshes_but_marks_nothing_gone(index):
+    index.save_store("a.com", [SOAP, other("old")], error=None, now=D1)
+    index.save_store("a.com", [SOAP], error=None, now=D2, read_to_end=False)
+    assert not any(r.gone for r in index.listings())
+    assert index.last_refreshed() == {"a.com": D2}
+    assert index.last_read_to_end() == {"a.com": D1}
+
+
+def test_failed_read_requires_reading_to_the_end_again(index):
+    index.save_store("a.com", [SOAP], error=None, now=D1)
+    index.save_store("a.com", [other("new")], error="page 2: HTTP 500", now=D2)
+    assert index.last_read_to_end() == {}
+    assert index.last_refreshed() == {"a.com": D1}
+
+
+def test_very_large_store_read_to_end_is_refreshed_but_never_marks_gone(index):
+    index.save_store("a.com", [SOAP, other("old")], error="over", now=D1, read_to_end=True)
+    index.save_store("a.com", [SOAP], error="over", now=D2, read_to_end=True)
+    assert not any(r.gone for r in index.listings())
+    assert index.last_refreshed() == index.last_read_to_end() == {"a.com": D2}
+
+
+def test_known_handles(index):
+    index.save_store("a.com", [SOAP, other("x")], error=None, now=D1)
+    index.save_store("b.com", [other("y")], error=None, now=D1)
+    assert index.known_handles("a.com") == {SOAP.handle, "x"}
+
+
+def test_merge_does_not_hide_a_failed_read(index, tmp_path):
+    index.save_store("a.com", [other("new")], error="page 2: HTTP 500", now=D2)
+    with FeedIndex(tmp_path / "other.db") as older:
+        older.save_store("a.com", [SOAP], error=None, now=D1)
+    index.merge_history(tmp_path / "other.db")
+    assert index.last_read_to_end() == {}
+    assert index.last_refreshed() == {"a.com": D1}
+
+
+def old_index(path):
+    """An index written before newest-only reads existed."""
+    db = sqlite3.connect(path)
+    db.executescript("""
+        CREATE TABLE stores (host TEXT PRIMARY KEY, completed_at TEXT, error TEXT,
+                             attempted_at TEXT NOT NULL);
+        CREATE TABLE products (store TEXT NOT NULL, handle TEXT NOT NULL, title TEXT NOT NULL,
+            vendor TEXT NOT NULL, product_type TEXT NOT NULL, created_at TEXT NOT NULL,
+            image_url TEXT NOT NULL, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL,
+            PRIMARY KEY (store, handle)) WITHOUT ROWID;
+        CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        """)
+    when = D1.isoformat(timespec="microseconds")
+    db.execute("INSERT INTO stores VALUES ('ok.com', ?, NULL, ?)", (when, when))
+    db.execute("INSERT INTO stores VALUES ('failed.com', ?, 'page 5: x', ?)", (when, when))
+    db.execute(
+        "INSERT INTO products VALUES ('ok.com', 'h', 'T', 'V', '', '', '', ?, ?)", (when, when)
+    )
+    db.commit()
+    db.close()
+
+
+def test_older_index_is_upgraded_on_opening(tmp_path):
+    old_index(tmp_path / "old.db")
+    for _ in range(2):  # opening it again changes nothing
+        with FeedIndex(tmp_path / "old.db") as idx:
+            assert idx.last_read_to_end() == {"ok.com": D1}
+            assert idx.last_refreshed() == {"ok.com": D1, "failed.com": D1}
+            assert len(list(idx.listings())) == 1
+
+
+def test_merges_an_older_index(index, tmp_path):
+    old_index(tmp_path / "old.db")
+    index.merge_history(tmp_path / "old.db")
+    assert index.last_read_to_end() == {"ok.com": D1}
+    assert index.known_handles("ok.com") == {"h"}
+
+
+def test_failure_that_saved_nothing_leaves_no_gap(index):
+    index.save_store("a.com", [SOAP], error=None, now=D1)
+    index.save_store("a.com", [], error="page 1: still throttled after 30 waits", now=D2)
+    assert index.last_read_to_end() == {"a.com": D1}

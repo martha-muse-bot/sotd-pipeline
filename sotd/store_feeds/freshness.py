@@ -24,8 +24,8 @@ UPDATE_LIMIT = timedelta(minutes=5)  # someone is waiting for this lookup
 
 def remote_source(env: Mapping[str, str] = os.environ, env_file: Path = ENV_FILE) -> str | None:
     """Where to copy a snapshot from, or None. The value is private: never print it."""
-    if value := env.get(REMOTE_SETTING):
-        return value
+    if REMOTE_SETTING in env:
+        return env[REMOTE_SETTING] or None  # empty turns copying off, whatever .env says
     if not env_file.is_file():
         return None
     for line in env_file.read_text().splitlines():
