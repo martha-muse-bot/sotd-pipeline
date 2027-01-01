@@ -133,6 +133,35 @@ class TestBladeCountEnricher:
 
         assert result == {}
 
+    def test_enrich_with_no_count_but_remainder_keeps_remainder(self, enricher):
+        """nmrs review on PR #44: a remainder with no count pattern is a
+        finding for scripts/extract_remainders.py, so it is kept — the
+        {} return must not discard it."""
+        field_data = {
+            "original": "Astra SP (new)",
+            "normalized": "Astra SP",
+            "matched": {"brand": "Astra", "model": "SP"},
+        }
+        original_comment = "Astra SP (new)"
+
+        result = enricher.enrich(field_data, original_comment)
+
+        assert result == {"extraction_remainder": "(new)"}
+
+    def test_enrich_over_cap_keeps_cap_marker_as_remainder(self, enricher):
+        """The >899 cap path likewise keeps its marker as the remainder
+        instead of dropping it with the rejected count."""
+        field_data = {
+            "original": "Astra SP (1000)",
+            "normalized": "Astra SP",
+            "matched": {"brand": "Astra", "model": "SP"},
+        }
+        original_comment = "Astra SP (1000)"
+
+        result = enricher.enrich(field_data, original_comment)
+
+        assert result == {"extraction_remainder": "Exceeded max use count limit (899)"}
+
     def test_enrich_with_multiple_numbers(self, enricher):
         """Test extraction when multiple numbers are present (should get first match)."""
         field_data = {
