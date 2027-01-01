@@ -293,6 +293,42 @@ class TestEnricherRegistry:
         assert stats["soap_enriched"] == 0
         assert stats["total_enriched"] == 0
 
+    def test_remainder_only_blade_keeps_enriched_key(self, tmp_path):
+        """nmrs review on PR #44: a blade with a remainder but no count
+        still writes an `enriched` key carrying only the remainder, so
+        scripts/extract_remainders.py can read it — the {} return must
+        not shrink the tool's input to nothing. The remainder is a real
+        finding, so the record counts as blade-enriched."""
+        registry = EnricherRegistry()
+        registry.register(BladeCountEnricher())
+        registry.register(SoapSampleEnricher())
+        registry.register(SoapMashupEnricher(soaps_path=tmp_path / "no-such-soaps.yaml"))
+
+        record = {
+            "id": "x3",
+            "author": "u1",
+            "blade": {
+                "original": "Astra SP (new)",
+                "normalized": "Astra SP",
+                "matched": {"brand": "Astra", "model": "SP"},
+            },
+            "blade_extracted": "Astra SP (new)",
+            "soap": {
+                "original": "summer break soaps - steady",
+                "normalized": "summer break soaps - steady",
+                "matched": {"brand": "Summer Break Soaps", "scent": "Steady"},
+            },
+            "soap_extracted": "summer break soaps - steady",
+        }
+        result = registry.enrich_record(record, "")
+
+        assert result["blade"]["enriched"] == {"extraction_remainder": "(new)"}
+        assert "enriched" not in result["soap"]
+        stats = calculate_enrichment_stats([result])
+        assert stats["blade_enriched"] == 1
+        assert stats["soap_enriched"] == 0
+        assert stats["total_enriched"] == 1
+
     def test_finding_record_still_enriches_and_counts(self, tmp_path):
         """Positive control: a use count, a sample and a mashup still
         write `enriched` keys and count in the stats."""
