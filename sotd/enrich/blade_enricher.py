@@ -63,14 +63,16 @@ class BladeCountEnricher(BaseEnricher):
             use_count = None
             extraction_remainder = f"Exceeded max use count limit ({self.MAX_USE_COUNT})"
 
-        # A blade with no use count is not enrichment: return {} so the
-        # registry writes no `enriched` key and the record is not counted
-        # as blade-enriched in the run stats. Previously this returned
-        # {"use_count": None, "extraction_remainder": ...}, a non-empty
-        # dict that counted nearly every blade record as enriched. (A
-        # candidate rejected by the max-count cap is likewise not a
-        # finding; nothing downstream reads extraction_remainder.)
+        # A blade with no use count is not enrichment — unless the
+        # extraction left a remainder. scripts/extract_remainders.py reads
+        # blade.enriched.extraction_remainder to enumerate unmatched
+        # remainder patterns for authoring fixes, so a non-empty remainder
+        # is kept (the >899 cap marker too); the record then carries an
+        # `enriched` key and counts as blade-enriched. An empty/absent
+        # remainder stays {} so a plain blade string is not counted.
         if use_count is None:
+            if extraction_remainder:
+                return {"extraction_remainder": extraction_remainder}
             return {}
 
         # Create enriched data
